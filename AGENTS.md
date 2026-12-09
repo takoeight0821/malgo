@@ -250,7 +250,7 @@ Malgo has two self-hosting levels:
 | Level 1 | The Malgo evaluator written in Malgo (`runtime/malgo/compiler/`) evaluates arbitrary Malgo programs | `scripts/selfhost-golden.sh` | `lean-selfhost` |
 | Level 2 | Level 1 evaluator evaluates `Main.mlg` which evaluates a Malgo program (metacircular interpreter) | `scripts/selfhost-level2.sh` | `l2-build` + `l2-case` (matrix) |
 
-**Level 2 runs all five cases on master pushes and the nightly cron, and one case
+**Level 2 runs all five cases on master pushes and manual dispatches, and one case
 (`Fib`) on a pull request that touches the Zig backend, `runtime/zig/`,
 `runtime/malgo/`, the L2 harness, or `lean.yml`** — the inputs Level 2 has that
 Level 1 does not. `LEAN_SELFHOST_L2=1` in `lean/ci-gates.env` is the kill switch;

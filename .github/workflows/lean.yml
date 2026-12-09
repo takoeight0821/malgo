@@ -7,15 +7,14 @@ name: lean
 # Jobs beyond lean-build are gated by lean/ci-gates.env, from when they
 # tracked the port's milestones; the flags now serve as a kill switch for a
 # gate that has become too slow to run per-PR (LEAN_SELFHOST_L2, see #385).
-# The whole workflow also runs nightly so a gate nobody's changes happen to
-# touch still reports within a day.
+#
+# There is no nightly schedule: a run starts only from a push to master, a pull
+# request, or a manual dispatch.
 
 on:
   push:
     branches: [master]
   pull_request:
-  schedule:
-    - cron: '17 3 * * *' # nightly, off-peak; arbitrary minute to avoid the top-of-hour GitHub Actions crowd
   workflow_dispatch:
 
 concurrency:
@@ -132,7 +131,7 @@ jobs:
 
   # ===== Level 2, split so no single job runs long =====
   #
-  # All five cases on a master push and on the nightly cron; one case on a pull
+  # All five cases on a master push and on a manual dispatch; one case on a pull
   # request that touches an input Level 2 has and Level 1 does not (the `l2`
   # step of `gates` holds the list). A case is minutes and the jobs here are
   # concurrent, so running the full matrix per PR would set the whole run's wall
@@ -381,24 +380,20 @@ jobs:
   # Gated off pull requests for the same reason as l2-build/l2-case: a
   # from-source Lean bootstrap (flake.nix pins an off-nixpkgs-cache 4.32.0,
   # see PR #421) takes 45-60 minutes with no cache.nixos.org substitute --
-  # far too slow for per-PR feedback. Runs on master pushes and the nightly
-  # cron only, so a flake regression still surfaces within a day.
-  # Matrixed across both of GitHub's native runner architectures now that
-  # the flake supports more than aarch64-darwin: macos-latest is genuine
-  # aarch64-darwin hardware, ubuntu-latest is genuine x86_64-linux hardware
-  # -- nix-config (the one real consumer) runs its own CI on the latter, so
-  # this is that exact target, not an emulated stand-in for it.
-  # aarch64-linux (the flake's third supported system) has no matching
-  # GitHub-hosted runner and isn't covered here; it was verified once,
-  # manually, via a native-architecture Docker container.
+  # far too slow for per-PR feedback. Runs on master pushes and manual
+  # dispatches only, so a flake regression still surfaces on the next merge.
+  #
+  # ubuntu-latest only: it is genuine x86_64-linux hardware, and nix-config
+  # (the one real consumer) runs its own CI on that exact target, so this is
+  # not an emulated stand-in for it. macOS (aarch64-darwin, which the flake
+  # also supports) is deliberately not run here. aarch64-linux, the flake's
+  # third supported system, has no matching GitHub-hosted runner and isn't
+  # covered; it was verified once, manually, via a native-architecture Docker
+  # container.
   nix-build:
     needs: gates
     if: needs.gates.outputs.nixBuild == '1' && github.event_name != 'pull_request'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

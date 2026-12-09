@@ -94,8 +94,9 @@ are both present, toggled by inline JS instead of Haskell's server-side
 | Malgo source lint | `bash scripts/lint-sources.sh examples/malgo test/testcases runtime/malgo` | 0 findings |
 
 All of the above except L2 run in CI (`.github/workflows/lean.yml`), on
-every PR and again on a nightly schedule, so a gate nobody's changes
-happen to touch still reports within a day.
+every PR and on every push to master. There is no scheduled run: a gate
+nobody's changes happen to touch is re-run by hand with
+`workflow_dispatch`.
 
 ## Haskell retirement: what the criteria were, and how the decision was made
 

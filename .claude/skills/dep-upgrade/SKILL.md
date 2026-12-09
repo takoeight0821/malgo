@@ -238,7 +238,7 @@ bump and report it. Also update the comments and the overlay's binding name in
 Then run `nix build .#default -L` locally. It builds Lean from source, which
 takes 45-60 minutes on an M-series Mac. Do not rely on CI for this: the
 `nix-build` job in `lean.yml` does not run on pull requests, only on master
-pushes, the nightly schedule and manual dispatch.
+pushes and manual dispatch.
 
 #### GitHub Actions
 

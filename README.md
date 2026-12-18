@@ -5,10 +5,14 @@
 
 A statically typed functional programming language.
 
-## Requirement
+## Requirements
 
-* [elan](https://github.com/leanprover/elan) (the Lean 4 toolchain manager; the toolchain version itself is pinned by `lean/lean-toolchain`)
-* [Zig](https://ziglang.org/) 0.16, to compile Malgo programs to native executables
+* [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean/lean-toolchain`
+* Chez Scheme to evaluate with `--target scheme`
+* [Zig](https://ziglang.org/) to evaluate or compile with `--target zig`
+* Go to evaluate or compile with `--target go`
+
+Tool versions are pinned in `mise.toml`.
 
 ## Installation
 
@@ -30,33 +34,28 @@ docs/          # Documentation and references
 examples/      # Example Malgo source files
 runtime/malgo/ # Malgo runtime and standard library, and the self-hosted compiler
 runtime/zig/   # The Zig backend's runtime (reference counting, primitives)
+runtime/go/    # The Go backend's runtime
 scripts/       # CI gates (golden parity, self-hosting, lint)
 test/          # Testcases and golden fixtures
 ```
 
 ## Usage
 
-To evaluate programs:
+The CLI provides interpreter and backend evaluation, native compilation,
+source linting, and a compiler trace:
 
 ```sh
-malgo eval [OPTIONS] SOURCE
+malgo eval SOURCE [--target eval|scheme|zig|go] [--eval-mode smallstep|bigstep]
+malgo compile SOURCE [-o OUT] [--target zig|go] [--opt debug|release-safe|release-fast]
+malgo lint SOURCE [--deny-warnings]
+malgo debug-trace SOURCE [-o trace.html] [--infer] [--malgo2025]
 ```
 
-- `eval` — Evaluate a Malgo program.
-- `SOURCE` — Path to the source file to evaluate (required).
-
-#### Options
-- `--no-opt` — Disable optimizations during compilation.
-- `--lambdalift` — Enable lambda lifting.
-- `--debug-mode` — Enable debug mode for verbose output.
-
-#### Example
+For example, the following command evaluates a source file with the interpreter:
 
 ```sh
-malgo eval --no-opt --debug-mode examples/malgo/Hello.mlg
+malgo eval examples/malgo/Hello.mlg --target eval
 ```
-
-This will evaluate `examples/malgo/Hello.mlg` with optimizations disabled and debug mode enabled.
 
 ## Examples
 
@@ -167,9 +166,11 @@ Run these with `mise run <task>`:
 - `test` — Run the test suite. Filter with `-- --match <pattern>`.
 - `exec` — Run the compiler (`-- eval examples/malgo/Hello.mlg`).
 - `cli-gate` — Drive the CLI over the whole corpus.
-- `zig-golden` — Byte-parity sweep of the Zig backend against the interpreter.
-- `selfhost-golden` — Level 1 self-hosting (the Malgo evaluator written in Malgo).
+- `zig-golden`, `go-golden` — Compare backend output with the interpreter.
+- `selfhost-golden`, `selfhost-level2` — Run the two self-hosting levels.
 - `lint-sources` — Lint every `.mlg` under `examples/`, `test/testcases/` and `runtime/`.
+- `zig-deep-recursion`, `go-deep-recursion` — Verify backend recursion behavior.
+- `perf-baseline` — Check deterministic runtime performance counters.
 - `changelog` — Generate the changelog using `git-chglog`.
 
 See `mise.toml` for more details and customization.
@@ -182,10 +183,8 @@ See `mise.toml` for more details and customization.
 - **Publish:** Merging a `release/*` PR to `master` tags the commit and publishes the GitHub Release.
 - **Notes:** Releases use generated notes; excluded labels: `duplicate`, `invalid`. (The workflow's exclusion list also names `skip-changelog`, but no such label exists, so it never matches.)
 
-**Current hold:** the `v4.0.0` release PR (#398) is a draft and the `Create Release PR`
-workflow is disabled until milestone `v4.0.0` is done (#385). Do not merge #398 before
-then, and refresh the draft release's notes before you do — `release.yml` publishes
-whatever draft exists, and the current one was generated at `v3.0.0..bf7c682f`.
+The workflows in `.github/workflows/` define the current release steps and
+label handling.
 
 To create labels via GitHub CLI:
 

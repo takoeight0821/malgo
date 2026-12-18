@@ -4,7 +4,8 @@
 (Darwin arm64). The script and the Haskell implementation it measured against
 are both gone, and the trampoline (#360) has since changed the Zig backend's
 calling convention, so these numbers describe neither implementation as it
-stands. Kept as the last recorded comparison; see `PORTING.md`.
+stands. Kept as the last recorded comparison; see
+`https://github.com/takoeight0821/monorepo/blob/main/wiki/repos/malgo-history.md`.
 Fixture: `bench/fixtures/BenchFib.mlg` (naive recursive fib(15), un-memoized — a CPU-bound
 workload; `examples/malgo/Fib.mlg` only computes fib(5), too small to
 produce a stable wall-clock difference). `n = 15` (not larger) because

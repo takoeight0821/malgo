@@ -64,9 +64,8 @@ source text (`lean/Malgo/Backend/Scheme.lean`, `Driver.compileScheme`) — no
 closure-conversion/RC pass in between, since Scheme has native closures and
 GC. [nix-config](https://github.com/takoeight0821/nix-config) is a standing
 consumer: it compiles `.mlg` task scripts to `.scm` and runs them with
-`chez-scheme` (`docs/plans/2026-08-11-chez-scheme-backend-and-nix-config-scripting.md`
-has the rationale). Correctness gate: `bash scripts/scheme-golden.sh`,
-mirroring `zig-golden.sh`'s structure.
+`chez-scheme`. Correctness gate: `bash scripts/scheme-golden.sh`, mirroring
+`zig-golden.sh`'s structure.
 
 Two invariants in `lean/Malgo/Backend/Scheme.lean`:
 
@@ -127,13 +126,13 @@ Join IR (already saturated — see SaturateCtor above) → Normalize (Mu/Label e
   which already run those binaries, so CI pays ~1s rather than a new job.
 - Small `int32`s (`-128..1024`) are interned as `IMMORTAL` statics by `rt.mkInt32`,
   so they cost no allocation and no RC traffic; and RC tracing is compiled out of
-  `release-fast` entirely. `docs/perceus-gc.md` describes both.
+  `release-fast` entirely.
 - Calling convention is guaranteed tail calls: every call a generated function
   makes is `@call(.always_tail, ...)`, which Zig compiles to a jump or rejects
   at compile time, so the native stack stays flat. This requires a shared
   prototype for every handler (non-matching helpers are `inline fn`) and
   arguments in by-value parameters rather than a slice into the caller's
-  frame. See `docs/zig-backend.md` for the design and measurements.
+  frame.
 - Golden parity harness: `bash scripts/zig-golden.sh` (CI job `lean-zig-golden`)
   compiles every golden testcase and diffs stdout byte-for-byte against the
   interpreter's goldens, failing on any leak.
@@ -343,4 +342,5 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 
 ### Domain docs
 
-Single-context layout: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context layout: `CONTEXT.md` at the repo root. Design decisions are
+synthesized in the workspace wiki. See `docs/agents/domain.md`.

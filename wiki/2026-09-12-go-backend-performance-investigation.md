@@ -288,7 +288,7 @@ Go に musttail は無く、呼び出し規約も選べない。Go アセンブ�
 
 ### Zig バックエンドへの示唆（実測で検証済み）
 
-`docs/zig-backend.md:109-113` は `@call(.always_tail)` を 2 つの理由で却下している。
+当時の[Zig backend 文書](https://github.com/takoeight0821/malgo/blob/b05375e430bbe5974c55c127c6a4cced0ddeff66/docs/zig-backend.md)は `@call(.always_tail)` を 2 つの理由で却下していた。
 
 > `@call(.always_tail)` is not a substitute: Zig requires the callee's signature to match the caller's, which rules out helpers like `applyCovalue(Value, Value)`, and a genuine tail call would release the frame holding the `&[_]rt.Value{...}` argument slice before the callee read it.
 
@@ -300,7 +300,7 @@ Go に musttail は無く、呼び出し規約も選べない。Go アセンブ�
 - **関数ポインタ経由でも通る。** 継続の識別子は静的に決まらないので、これは必須条件だった。
 - 速度は 3000 万ステップの ReleaseFast で **トランポリン 4.67 ns/step に対し musttail 0.67 ns/step、7 倍**。
 
-つまり `docs/zig-backend.md` の却下理由は「現在の設計では正しい」が、Deegen の言うとおり設計側を変えれば解消する。
+後続の Zig 実装は、handler の prototype を統一し、引数を固定長の値渡しにしてこの2点を解消した。現在の構成では `lean/Malgo/Backend/Zig/Toolchain.lean` が LLVM backend を選び、tail call による dispatch を使う。
 
 Zig バックエンドへの影響見積もり:
 

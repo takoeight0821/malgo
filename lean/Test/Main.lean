@@ -1545,7 +1545,7 @@ term-level reference already resolves to a binding before Infer ever sees \
 it; the one plausible non-recursive-scope gap (a local self-referencing \
 `let`) is already rejected at Rename, not Infer. No construct was found \
 that reaches Infer.lean's `env.get? name == none` branches while Rename \
-still succeeds -- see docs/plans/2026-08-30-type-system-error-test-coverage.md."
+still succeeds -- see test/testcases/malgo/error/README.md."
   | .occursCheckError .. =>
     .unreachable "the unifier resolves a genuine occurs-check situation \
 into an equirecursive `tMu` type (Infer/Unify.lean's `unifyInternal`, the \

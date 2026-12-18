@@ -24,15 +24,11 @@ This chat mode is specialized for updating, maintaining, and improving documenta
 5. **Cross-references**: Maintain proper linking between related documentation
 
 ### Documentation Structure
-The project has the following documentation hierarchy:
-- `README.md` - Main project overview, installation, usage
-- `docs/architecture.md` - Compiler architecture and design
-- `docs/reference.md` - Language reference and syntax
-- `docs/tour.md` - Language tutorial and examples
-- `docs/c-style.md` - C-style syntax documentation  
-- `docs/copatterns.md` - Copattern feature documentation
-- `examples/malgo/` - Executable code examples
-- `.github/copilot-instructions.md` - Development guide for contributors
+The maintained repository guidance is in `README.md`, `AGENTS.md`,
+`CONTEXT.md`, `docs/agents/`, and `.github/copilot-instructions.md`. Design
+decisions are synthesized in the workspace wiki. Use the parser, tests, and
+executable files under `examples/malgo/` as the authority for implemented
+language behavior.
 
 ### Response Style
 - **Precise**: Use exact technical terminology from the Malgo codebase

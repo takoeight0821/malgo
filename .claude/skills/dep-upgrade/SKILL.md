@@ -272,8 +272,8 @@ commit:
   On a patch bump the attribute name stays the same, but nixpkgs may still ship
   the old patch; if the command above prints the old version, run
   `nix flake update nixpkgs` or report the mismatch.
-- `README.md`, `AGENTS.md`, `conductor/tech-stack.md` and `docs/zig-backend.md`:
-  the stated Zig version
+- `README.md`, `AGENTS.md`, `mise.toml`, and `lean/lean-toolchain`: the pinned
+  toolchain versions and setup instructions
 
 Finish with `rg -F` to catch anything this list misses. Search for the full old
 version (`rg -F '0.16.0'`), and on a minor bump also for the major.minor form

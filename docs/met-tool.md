@@ -79,8 +79,9 @@ Only `InferPass` is conditionally run (`--infer`) *without* a dedicated stage of
 own — its output feeds `ToFunPass` the same way `RefinePass`'s would in the
 production pipeline, but MET does not currently render a `Refine`/typed-AST stage.
 
-See [`zig-backend.md`](zig-backend.md) for what each pass after `Join` actually
-does, and [`perceus-gc.md`](perceus-gc.md) for `Perceus`/`Reuse`/`RcCheck` in detail.
+The backend stages are implemented in `lean/Malgo/Backend/Zig.lean` and
+`lean/Malgo/Backend/Zig/`; the ownership passes are in `Perceus.lean`,
+`Reuse.lean`, and `RcCheck.lean` in that directory.
 
 ## Architecture
 

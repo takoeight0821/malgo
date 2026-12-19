@@ -25,7 +25,7 @@
 #   type-error  a smoke check that `InferError.render`'s text actually
 #               reaches the real CLI's stderr unmangled end-to-end (flag
 #               parsing -> MalgoM.run -> IO.eprintln), complementing the
-#               fast in-process goldens at test/Malgo/InferSpec/errors/.
+#               fast in-process goldens at test/fixtures/malgo/infer-errors/.
 #               Substring match, not exact-text: the message's absolute
 #               source path varies by checkout location, so only the
 #               fixed portion of the text is asserted.
@@ -152,12 +152,12 @@ run_infer_ok_mode() {
 }
 
 # Fixture and stable substrings for the "type-error" smoke check. Picked
-# from test/Malgo/InferSpec/errors/ (self-contained, no Builtin/Prelude
+# from test/fixtures/malgo/infer-errors/ (self-contained, no Builtin/Prelude
 # import) rather than test/testcases/malgo/error/InvalidPattern.mlg: that
 # fixture's message embeds an internal fresh-type-variable counter that
 # shifts with unrelated Builtin.mlg/Prelude.mlg edits, which would make an
 # exact-text check fail for reasons unrelated to what it's meant to guard.
-TYPE_ERROR_CASE="test/Malgo/InferSpec/errors/ConstructorMismatch.mlg"
+TYPE_ERROR_CASE="test/fixtures/malgo/infer-errors/ConstructorMismatch.mlg"
 TYPE_ERROR_SUBSTRINGS=(
   "[Infer] Type error: Cannot unify type constructors 'Foo' and 'Bar'"
   "Expected: Foo"

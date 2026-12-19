@@ -22,15 +22,19 @@ The compiler lands at `.lake/build/bin/malgo`.
 ## Project Structure
 
 - `Malgo/` - the compiler (modules `Malgo.*`)
-- `Main.lean` - CLI entry point (`malgo eval ...`)
+- `Malgo/Cli.lean` - CLI argument parsing and command dispatch
+- `Malgo/Debug/Fingerprint.lean` - IR fingerprints used by debugging and tests
+- `Main.lean` - thin executable entry point for the CLI
 - `test/Test/Main.lean` - the whole test suite: golden cases plus the
   non-golden gates (infer, zig-reuse, zig-corpus, ir-invariants,
   reuse-specialize, parser-surface, panic-gate, primitive-coverage)
+- `test/fixtures/malgo/` - focused Malgo inputs for compiler checks
 - `runtime/malgo/` - Malgo runtime/stdlib (`Builtin.mlg`, `Prelude.mlg`)
 - `runtime/zig/runtime.zig` - the Zig backend's runtime
 - `runtime/go/runtime.go` - the Go backend's runtime
 - `examples/malgo/` - Sample `.mlg` programs
-- `test/testcases/` - Test input files; `.golden/` - golden test outputs
+- `test/testcases/` - Shared backend and self-hosting test corpus
+- `.golden/` - Golden test outputs
 
 ## Compilation Pipeline Architecture
 

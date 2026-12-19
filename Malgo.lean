@@ -62,5 +62,6 @@ import Malgo.Lint
 import Malgo.Driver
 import Malgo.Debug.DiffView
 import Malgo.Debug.PrettyIR
+import Malgo.Debug.Fingerprint
 import Malgo.Debug.Pipeline
 import Malgo.Debug.MetPage

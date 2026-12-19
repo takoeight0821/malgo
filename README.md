@@ -29,15 +29,24 @@ The compiler lands at `.lake/build/bin/malgo`.
 A brief overview of the main directories and files:
 
 ```
-Malgo/         # The compiler, written in Lean 4 (all passes)
-Test/          # The Lean test suite
-docs/          # Documentation and references
-examples/      # Example Malgo source files
-runtime/malgo/ # Malgo runtime and standard library, and the self-hosted compiler
-runtime/zig/   # The Zig backend's runtime (reference counting, primitives)
-runtime/go/    # The Go backend's runtime
-scripts/       # CI gates (golden parity, self-hosting, lint)
-test/          # Testcases and golden fixtures
+Malgo/                 # Compiler modules, written in Lean 4
+  Cli.lean             # CLI implementation
+  Debug/Fingerprint.lean # IR fingerprinting for CLI debugging and parity tests
+Malgo.lean             # Library root module
+Main.lean              # CLI executable entry point
+test/
+  Test/                # Lean test modules and test runner
+  fixtures/malgo/      # Focused Malgo inputs for compiler tests
+  testcases/           # Shared backend and self-hosting test corpus
+.golden/              # Expected output for golden tests
+docs/                 # Documentation and references
+examples/malgo/       # Example Malgo source files
+runtime/malgo/        # Runtime, standard library, and self-hosted compiler
+runtime/zig/          # Zig backend runtime
+runtime/go/           # Go backend runtime
+scripts/              # Development and CI scripts
+bench/                # Benchmarks and performance fixtures
+editors/vscode/       # Visual Studio Code extension
 ```
 
 ## Usage

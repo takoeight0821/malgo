@@ -26,7 +26,7 @@ private def parseGoldenAt (path : System.FilePath) : IO String := do
 private def parserCaseAt (name : String) (path : System.FilePath) : GoldenCase :=
   { group := "Malgo.Parser", name, run := parseGoldenAt path }
 
-/-! ### Parser error cases (`test/Malgo/ParserSpec/errors/*.mlg`)
+/-! ### Parser error cases (`test/fixtures/malgo/parser-errors/*.mlg`)
 
 The goldens here are `PError.render`'s single line. Haskell's
 `driveErrorParse` dumped megaparsec's `errorBundlePretty` — the offending
@@ -34,7 +34,7 @@ source line with a caret under the column — so these were the last cases to
 transfer when that implementation retired. -/
 
 private def parserErrorCaseDir : System.FilePath :=
-  System.FilePath.mk "test/Malgo/ParserSpec/errors"
+  System.FilePath.mk "test/fixtures/malgo/parser-errors"
 
 private def parseErrorGolden (path : System.FilePath) : IO String := do
   let ws ← Workspace.setup
@@ -89,14 +89,14 @@ private def renameGolden (path : System.FilePath) : IO String := do
 private def renameCase (name : String) (path : System.FilePath) : GoldenCase :=
   { group := "Malgo.Rename", name, run := renameGolden path }
 
-/-! ### Rename error cases (`test/Malgo/RenameSpec/errors/*.mlg`)
+/-! ### Rename error cases (`test/fixtures/malgo/rename-errors/*.mlg`)
 
 Haskell's `driveErrorRename` `show`s the `CompileError` it caught; Lean's
 `CompileError.render` names the pass in the text and formats the range
 differently, so these transferred alongside the parser errors above. -/
 
 private def renameErrorCaseDir : System.FilePath :=
-  System.FilePath.mk "test/Malgo/RenameSpec/errors"
+  System.FilePath.mk "test/fixtures/malgo/rename-errors"
 
 private def renameErrorGolden (path : System.FilePath) : IO String := do
   try
@@ -227,8 +227,8 @@ def toCoreCases (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
   names.flatMap fun n =>
     let p := testcasePath n
     [ coreCase memo s!"golden/{n}/join" p (fun ir => sShow ir.join),
-      coreCase memo s!"flat-fingerprint/{n}" p (fun ir => Malgo.Test.Fingerprint.fingerprintFlat ir.flat),
-      coreCase memo s!"join-fingerprint/{n}" p (fun ir => Malgo.Test.Fingerprint.fingerprintJoin ir.join) ]
+      coreCase memo s!"flat-fingerprint/{n}" p (fun ir => Malgo.Debug.Fingerprint.fingerprintFlat ir.flat),
+      coreCase memo s!"join-fingerprint/{n}" p (fun ir => Malgo.Debug.Fingerprint.fingerprintJoin ir.join) ]
 
 /-! ## Eval gate (captured stdout, per `EvalSpec`)
 
@@ -458,15 +458,15 @@ def cases : List GoldenCase :=
   parserCases
     ++ renameCases ++ elaborateCases ++ toFunCases
 
-/-! ## Lint gate (per `Malgo.LintSpec`)
+/-! ## Lint gate
 
-Each `test/Malgo/LintSpec/cases/*.mlg` runs `Malgo.Lint.lintFile` (a relative
+Each `test/fixtures/malgo/lint/*.mlg` runs `Malgo.Lint.lintFile` (a relative
 path, matching the Haskell spec's own `caseDir </> tc` — NOT the CLI's
 `makeAbsolute`, so the golden text's path prefix is `./test/...`, not an
 absolute path) and the golden is `unlines` of every diagnostic's rendered
 text (`unlines [] = ""`, matching a c/parse-error case's empty golden). -/
 
-private def lintCaseDir : System.FilePath := System.FilePath.mk "./test/Malgo/LintSpec/cases"
+private def lintCaseDir : System.FilePath := System.FilePath.mk "./test/fixtures/malgo/lint"
 
 private def lintGolden (name : String) : IO String := do
   try
@@ -477,7 +477,7 @@ private def lintGolden (name : String) : IO String := do
 private def lintCase (name : String) : GoldenCase :=
   { group := "Malgo.Lint", name, run := lintGolden name }
 
-/-- Base names of `test/Malgo/LintSpec/cases/*.mlg` (Haskell `listDirectory
+/-- Base names of `test/fixtures/malgo/lint/*.mlg` (Haskell `listDirectory
 caseDir`), sorted for stable output. -/
 def enumerateLintCases : IO (List String) := do
   let entries ← lintCaseDir.readDir
@@ -1400,7 +1400,7 @@ def runBoundaryTests : IO Nat := do
     IO.println s!"FAIL Malgo.Infer/boundary/single-main: found {mainNames.length}"
   return failed
 
-/-! ## Infer error golden cases (`test/Malgo/InferSpec/errors/*.mlg`)
+/-! ## Infer error golden cases (`test/fixtures/malgo/infer-errors/*.mlg`)
 
 Mirrors the Parser/Rename error-golden pattern above: each fixture is
 driven through the same Parse → Rename → (Elaborate) → Infer pipeline as
@@ -1409,7 +1409,7 @@ driven through the same Parse → Rename → (Elaborate) → Infer pipeline as
 Unlike `runInferGate`, these testcases are deliberately negative. -/
 
 private def inferErrorCaseDir : System.FilePath :=
-  System.FilePath.mk "test/Malgo/InferSpec/errors"
+  System.FilePath.mk "test/fixtures/malgo/infer-errors"
 
 private def inferErrorGolden (path : System.FilePath) : IO String := do
   let ws ← Workspace.setup
@@ -1528,7 +1528,7 @@ addressed here the moment a constructor is added or removed to
 go unnoticed. -/
 
 /-- Whether an `InferError` constructor is exercised by a golden fixture
-under `test/Malgo/InferSpec/errors/`, or explicitly known-unreachable
+under `test/fixtures/malgo/infer-errors/`, or explicitly known-unreachable
 (with why). -/
 inductive InferErrorCoverage where
   | tested (fixture : String)

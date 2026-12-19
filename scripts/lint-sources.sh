@@ -8,9 +8,9 @@
 #   MALGO    Optional path to the malgo executable (default: the Lean build).
 set -uo pipefail
 
-malgo="${MALGO:-lean/.lake/build/bin/malgo}"
+malgo="${MALGO:-.lake/build/bin/malgo}"
 if [ ! -x "$malgo" ]; then
-  echo "malgo executable not found at '$malgo' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$malgo' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 

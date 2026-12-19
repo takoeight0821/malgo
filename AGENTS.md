@@ -9,7 +9,7 @@ Malgo is a statically typed functional programming language with an interpreter 
 ## Build, Test, and Development Commands
 
 ```bash
-mise run setup            # Install elan (toolchain pinned by lean/lean-toolchain)
+mise run setup            # Install elan (toolchain pinned by lean-toolchain)
 mise run build            # lake build
 mise run test             # Run the test suite
 mise run test -- --match Parser   # Run cases matching "Parser"
@@ -17,24 +17,28 @@ mise run test -- --update # Regenerate golden outputs in place
 mise run exec -- eval examples/malgo/Hello.mlg
 ```
 
-The compiler lands at `lean/.lake/build/bin/malgo`.
+The compiler lands at `.lake/build/bin/malgo`.
 
 ## Project Structure
 
-- `lean/Malgo/` - the compiler (modules `Malgo.*`)
-- `lean/Main.lean` - CLI entry point (`malgo eval ...`)
-- `lean/Test/Main.lean` - the whole test suite: golden cases plus the
+- `Malgo/` - the compiler (modules `Malgo.*`)
+- `Malgo/Cli.lean` - CLI argument parsing and command dispatch
+- `Malgo/Debug/Fingerprint.lean` - IR fingerprints used by debugging and tests
+- `Main.lean` - thin executable entry point for the CLI
+- `test/Test/Main.lean` - the whole test suite: golden cases plus the
   non-golden gates (infer, zig-reuse, zig-corpus, ir-invariants,
   reuse-specialize, parser-surface, panic-gate, primitive-coverage)
+- `test/fixtures/malgo/` - focused Malgo inputs for compiler checks
 - `runtime/malgo/` - Malgo runtime/stdlib (`Builtin.mlg`, `Prelude.mlg`)
 - `runtime/zig/runtime.zig` - the Zig backend's runtime
 - `runtime/go/runtime.go` - the Go backend's runtime
 - `examples/malgo/` - Sample `.mlg` programs
-- `test/testcases/` - Test input files; `.golden/` - golden test outputs
+- `test/testcases/` - Shared backend and self-hosting test corpus
+- `.golden/` - Golden test outputs
 
 ## Compilation Pipeline Architecture
 
-The pipeline is orchestrated in `lean/Malgo/Driver.lean`:
+The pipeline is orchestrated in `Malgo/Driver.lean`:
 
 ```
 Source (.mlg)
@@ -60,14 +64,14 @@ constructor's own curried closure. This is shared by every backend
 ### Chez Scheme Backend
 
 `malgo eval --target scheme SOURCE` lowers Join IR directly to Chez Scheme
-source text (`lean/Malgo/Backend/Scheme.lean`, `Driver.compileScheme`) — no
+source text (`Malgo/Backend/Scheme.lean`, `Driver.compileScheme`) — no
 closure-conversion/RC pass in between, since Scheme has native closures and
 GC. [nix-config](https://github.com/takoeight0821/nix-config) is a standing
 consumer: it compiles `.mlg` task scripts to `.scm` and runs them with
 `chez-scheme`. Correctness gate: `bash scripts/scheme-golden.sh`, mirroring
 `zig-golden.sh`'s structure.
 
-Two invariants in `lean/Malgo/Backend/Scheme.lean`:
+Two invariants in `Malgo/Backend/Scheme.lean`:
 
 - `schemeRuntime`'s `malgo-print-value` must match `Eval.lean`'s
   `valueToText`: `Name(arg1, arg2)` for tagged constructors, `{arg1, arg2}`
@@ -84,7 +88,7 @@ Two invariants in `lean/Malgo/Backend/Scheme.lean`:
 
 `malgo compile SOURCE [-o OUT] [--opt debug|release-safe|release-fast]` compiles
 via Zig to a native executable (Zig 0.16 pinned in `mise.toml`). Pipeline inside
-`ZigPass` (`lean/Malgo/Backend/Zig/`):
+`ZigPass` (`Malgo/Backend/Zig/`):
 
 ```
 Join IR (already saturated — see SaturateCtor above) → Normalize (Mu/Label elimination)
@@ -215,12 +219,10 @@ source path: path length changes the self-hosted evaluator's work by up to 3x.
 Go's dispatch count is at parity with Zig's; the remaining gap is per-dispatch
 cost. Chez recompiles the script on every run, so it loses end to end on short
 programs but executes long pure computation fastest.
-`wiki/2026-09-12-go-backend-performance-investigation.md` has the measurements
-and what was tried and rejected.
 
 ### Intermediate Representations
 
-All under `lean/Malgo/`.
+All under `Malgo/`.
 
 | IR | Module | Purpose |
 |----|--------|---------|
@@ -252,7 +254,7 @@ Malgo has two self-hosting levels:
 **Level 2 runs all five cases on master pushes and manual dispatches, and one case
 (`Fib`) on a pull request that touches the Zig backend, `runtime/zig/`,
 `runtime/malgo/`, the L2 harness, or `lean.yml`** — the inputs Level 2 has that
-Level 1 does not. `LEAN_SELFHOST_L2=1` in `lean/ci-gates.env` is the kill switch;
+Level 1 does not. `LEAN_SELFHOST_L2=1` in `ci-gates.env` is the kill switch;
 the `l2` step of the `gates` job decides the rest and publishes it as
 `l2Run`/`l2Cases`. To keep every CI job under 10 minutes, `l2-build` compiles
 the evaluator once (~3 min) and uploads it as an artifact, and `l2-case` runs
@@ -294,16 +296,16 @@ EVAL_BIN=.malgo-work/malgoc L2_CASES=Fib bash scripts/selfhost-level2.sh
 
 ## Coding Style
 
-- **Module naming**: `Malgo.Foo.Bar` → `lean/Malgo/Foo/Bar.lean`
+- **Module naming**: `Malgo.Foo.Bar` → `Malgo/Foo/Bar.lean`
 - Prefer `def`/`abbrev` over `partial def`; a `partial def` is a place a
   termination argument was skipped, and #379 tracks the ones that block
   proofs.
 - `#guard` for build-time assertions is the house style for pure functions;
-  a gate in `lean/Test/Main.lean` for anything needing `IO`/`MalgoM`.
+  a gate in `test/Test/Main.lean` for anything needing `IO`/`MalgoM`.
 
 ## Testing
 
-- One executable: `lean/Test/Main.lean`, run by `mise run test`.
+- One executable: `test/Test/Main.lean`, run by `mise run test`.
 - Golden tests under `.golden/`, as
   `<Group>/<Case>/golden`. `mise run test -- --update` rewrites them;
   a mismatch also drops an `actual` next to the `golden`.
@@ -324,9 +326,9 @@ retirement criteria were overridden.
 
 These documents record the state at the time they were written, and some
 describe the Haskell period: the dated files under `docs/plans/`,
-`docs/reports/` and `wiki/`, the measurement notes under `bench/` (everything
+Historical reports and measurement notes under `bench/` (everything
 except `perf-baseline.json` and `fixtures/`), and the milestone tables in
-`PORTING.md` and `lean/README.md`. Leave existing ones as written — do not
+`PORTING.md` and `README.md`. Leave existing ones as written — do not
 "correct" them to the current layout. New plans go in `docs/plans/` as new
 dated files (see the `design` skill).
 

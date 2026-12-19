@@ -19,13 +19,13 @@
 #               These exercise Query.Engine.buildDepsEnv's real strict fold
 #               directly through the CLI binary -- the Lean test suite's own
 #               infer gate uses a separate, deliberately lenient fold
-#               (`buildDepsEnvLenient` in lean/Test/Main.lean) that never
+#               (`buildDepsEnvLenient` in test/Test/Main.lean) that never
 #               touches the code path these guard (see #429 and that
 #               directory's README.md).
 #   type-error  a smoke check that `InferError.render`'s text actually
 #               reaches the real CLI's stderr unmangled end-to-end (flag
 #               parsing -> MalgoM.run -> IO.eprintln), complementing the
-#               fast in-process goldens at test/Malgo/InferSpec/errors/.
+#               fast in-process goldens at test/fixtures/malgo/infer-errors/.
 #               Substring match, not exact-text: the message's absolute
 #               source path varies by checkout location, so only the
 #               fixed portion of the text is asserted.
@@ -47,7 +47,7 @@ set -u
 # chain instead of the hardcoded Builtin/Prelude one: it imports
 # TaggedRecordDiamondDef.mlg both directly and transitively (through
 # TaggedRecordDiamondMid.mlg) -- see that file and
-# lean/Test/Main.lean's evalHarnessUnsupported for why this is the only
+# test/Test/Main.lean's evalHarnessUnsupported for why this is the only
 # place its real (multi-module-linked) behavior gets automated coverage at
 # all, since every golden-listing-driven script excludes it the same way
 # it excludes TaggedRecordCrossModuleUse.
@@ -61,13 +61,13 @@ INFER_OK_CASES=(
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-MALGO="${MALGO:-lean/.lake/build/bin/malgo}"
+MALGO="${MALGO:-.lake/build/bin/malgo}"
 export MALGO_WORK_DIR="${MALGO_WORK_DIR:-.malgo-work}"
 CASE_TIMEOUT="${CASE_TIMEOUT:-60}"
 MODES="${MODES:-eval bigstep error infer-ok type-error}"
 
 if [ ! -x "$MALGO" ]; then
-  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 
@@ -152,12 +152,12 @@ run_infer_ok_mode() {
 }
 
 # Fixture and stable substrings for the "type-error" smoke check. Picked
-# from test/Malgo/InferSpec/errors/ (self-contained, no Builtin/Prelude
+# from test/fixtures/malgo/infer-errors/ (self-contained, no Builtin/Prelude
 # import) rather than test/testcases/malgo/error/InvalidPattern.mlg: that
 # fixture's message embeds an internal fresh-type-variable counter that
 # shifts with unrelated Builtin.mlg/Prelude.mlg edits, which would make an
 # exact-text check fail for reasons unrelated to what it's meant to guard.
-TYPE_ERROR_CASE="test/Malgo/InferSpec/errors/ConstructorMismatch.mlg"
+TYPE_ERROR_CASE="test/fixtures/malgo/infer-errors/ConstructorMismatch.mlg"
 TYPE_ERROR_SUBSTRINGS=(
   "[Infer] Type error: Cannot unify type constructors 'Foo' and 'Bar'"
   "Expected: Foo"

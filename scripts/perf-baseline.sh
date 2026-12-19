@@ -59,7 +59,7 @@ set -u
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-MALGO="${MALGO:-lean/.lake/build/bin/malgo}"
+MALGO="${MALGO:-.lake/build/bin/malgo}"
 BASELINE="${BASELINE:-bench/perf-baseline.json}"
 COMPILE_TIMEOUT="${COMPILE_TIMEOUT:-600}"
 CASE_TIMEOUT="${CASE_TIMEOUT:-900}"
@@ -95,7 +95,7 @@ for tool in jq zig; do
 done
 
 if [ ! -x "$MALGO" ]; then
-  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 

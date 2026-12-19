@@ -23,36 +23,34 @@ go = "1.26.7"
 _.path = ["~/.local/bin", "~/.elan/bin"]
 
 [tasks.setup]
-description = "Install elan (Lean toolchain manager); the toolchain itself is pinned by lean/lean-toolchain"
+description = "Install elan (Lean toolchain manager); the toolchain itself is pinned by lean-toolchain"
 run = "command -v elan >/dev/null 2>&1 || curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none"
 
 [tasks.bust-runtime]
 description = "Force a re-embed of the Zig and Go runtimes (Lake does not reliably track include_str)"
 run = """
-rm -f lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
-      lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
-      lean/.lake/build/ir/Malgo/Backend/Zig/Runtime.c \
-      lean/.lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
-      lean/.lake/build/lib/lean/Malgo/Backend/Go/Runtime.trace \
-      lean/.lake/build/ir/Malgo/Backend/Go/Runtime.c
+rm -f .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
+      .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
+      .lake/build/ir/Malgo/Backend/Zig/Runtime.c \
+      .lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
+      .lake/build/lib/lean/Malgo/Backend/Go/Runtime.trace \
+      .lake/build/ir/Malgo/Backend/Go/Runtime.c
 """
 
 [tasks.build]
 description = "Build the compiler"
-dir = "lean"
 run = "lake build"
 
 [tasks.test]
 description = "Run the test suite (extra args after --, e.g. mise run test -- --match PAT)"
 depends = ["build"]
-dir = "lean"
 run = "lake test --"
 
 [tasks.golden-update]
 description = "Regenerate and commit golden test files"
 depends = ["build"]
 run = """
-(cd lean && lake test -- --update)
+lake test -- --update
 git add .golden/
 git commit -m 'chore: regenerate golden files'
 """
@@ -109,34 +107,8 @@ run = "bash scripts/perf-baseline.sh"
 [tasks.exec]
 description = "Run the compiler (extra args after --, e.g. mise run exec -- eval examples/malgo/Hello.mlg)"
 depends = ["build"]
-run = "lean/.lake/build/bin/malgo"
+run = ".lake/build/bin/malgo"
 
 [tasks.changelog]
 description = "Generate changelog"
 run = "git-chglog -o CHANGELOG.md"
-
-[tasks.wiki]
-description = "Create a new wiki file with date prefix"
-run = """
-    TITLE='{{option(name="title")}}'
-    if [ -z "$TITLE" ]; then
-        echo "Error: Please provide a title with --option title=\"your-title\""
-        exit 1
-    fi
-    DATE=$(date +%Y-%m-%d)
-    FILENAME="wiki/${DATE}-${TITLE}.md"
-
-    if [ -f "$FILENAME" ]; then
-        echo "File $FILENAME already exists!"
-        exit 1
-    fi
-
-    cat > "$FILENAME" << EOF
-# $TITLE
-
-Created: $DATE
-
-EOF
-
-    echo "Created: $FILENAME"
-"""

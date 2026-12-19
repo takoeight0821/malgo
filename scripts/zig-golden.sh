@@ -16,7 +16,7 @@ set -u
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-MALGO="${MALGO:-lean/.lake/build/bin/malgo}"
+MALGO="${MALGO:-.lake/build/bin/malgo}"
 COMPILE_TIMEOUT="${COMPILE_TIMEOUT:-60}"
 CASE_TIMEOUT="${CASE_TIMEOUT:-10}"
 MAX_FAILURES="${MAX_FAILURES:-999999}"
@@ -31,7 +31,7 @@ if ! command -v zig >/dev/null 2>&1; then
 fi
 
 if [ ! -x "$MALGO" ]; then
-  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 
@@ -133,12 +133,12 @@ echo "leak:         $leak_fail ${leak_names[*]:-}"
 
 # Panic gate (regression test for malgo#426/#452, not part of the golden
 # sweep above -- `Panic`/`CondPanic`/`PanicNamedImport` are excluded from
-# `.golden/Malgo.Sequent.Eval/*` by lean/Test/Main.lean's
+# `.golden/Malgo.Sequent.Eval/*` by test/Test/Main.lean's
 # evalHarnessUnsupported precisely because they never return normally, so
 # the sweep above -- which discovers cases by listing that directory --
 # never runs them, leaving this backend's own `runtime/zig/runtime.zig`
 # `panic()` (writes "Malgo: <msg>\n" to stderr, exits 1) entirely
-# unverified. Mirrors `PanicGate` in lean/Test/Main.lean and the self-hosted
+# unverified. Mirrors `PanicGate` in test/Test/Main.lean and the self-hosted
 # panic gate in scripts/selfhost-golden.sh.
 panic_fail=0
 panic_scenarios=(

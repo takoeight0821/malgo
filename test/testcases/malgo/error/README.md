@@ -33,7 +33,7 @@ error. Kept here for anyone who finds a reference to the old behavior:
 `buildDepsEnv` folds each dependency's exported `TyEnv` into an accumulator
 and throws on any name two dependencies both export — a deliberate,
 oracle-matching check for a genuine cross-module `Id` collision (see the
-doc comment on `buildDepsEnv` in `lean/Malgo/Query/Engine.lean`). The bug
+doc comment on `buildDepsEnv` in `Malgo/Query/Engine.lean`). The bug
 was that its dependency set, a `Std.TreeSet ModuleName`, could list the
 *same file* under two different `ModuleName` aliases — `.moduleName
 "Builtin"` for a bare `import Builtin` and the `.artifact` form a
@@ -47,7 +47,7 @@ file folded in twice under two different keys, tripping the check on every
 name Builtin exports. It stayed latent because the test suite's own infer
 gate never went through the real `buildDepsEnv` — it uses a separate,
 deliberately lenient left-biased fold (`buildDepsEnvLenient` in
-`lean/Test/Main.lean`, inherited from the Haskell test suite's own
+`test/Test/Main.lean`, inherited from the Haskell test suite's own
 `InferSpec.runInferCapturing`) — so only the CLI binary's `--infer` path
 ever hit it (confirmed to crash an *ordinary* testcase too, `Undefined.mlg`,
 which has the identical Prelude+Builtin diamond).
@@ -67,7 +67,7 @@ folds each dependency's `.sqt` into the linked program rather than into a
 collision check to trip -- but it silently loaded and concatenated the
 aliased dependency's definitions twice per diamond edge. Both functions
 now dedupe through one shared helper, `Workspace.dedupeByArtifactPath`
-(`lean/Malgo/Module.lean`), so a future third caller with the same
+(`Malgo/Module.lean`), so a future third caller with the same
 fold-over-`ModuleName`-set shape has one place to reuse rather than a
 third copy to write from scratch. — their `.expect` sidecars were removed, and they are
 now ordinary `error`-mode-excluded `.mlg` files, like the six below.

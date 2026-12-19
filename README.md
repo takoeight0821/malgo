@@ -7,9 +7,9 @@ A statically typed functional programming language.
 
 ## Requirements
 
-* [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean/lean-toolchain`
+* [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean-toolchain`
 * Chez Scheme to evaluate with `--target scheme`
-* [Zig](https://ziglang.org/) to evaluate or compile with `--target zig`
+* [Zig](https://ziglang.org/) 0.16 to evaluate or compile with `--target zig`
 * Go to evaluate or compile with `--target go`
 
 Tool versions are pinned in `mise.toml`.
@@ -19,24 +19,34 @@ Tool versions are pinned in `mise.toml`.
 ```sh
 git clone https://github.com/malgo-lang/malgo
 cd malgo
-cd lean && lake build
+lake build
 ```
 
-The compiler lands at `lean/.lake/build/bin/malgo`.
+The compiler lands at `.lake/build/bin/malgo`.
 
 ## Directory Structure
 
 A brief overview of the main directories and files:
 
 ```
-lean/          # The compiler, written in Lean 4 (CLI entry point, all passes)
-docs/          # Documentation and references
-examples/      # Example Malgo source files
-runtime/malgo/ # Malgo runtime and standard library, and the self-hosted compiler
-runtime/zig/   # The Zig backend's runtime (reference counting, primitives)
-runtime/go/    # The Go backend's runtime
-scripts/       # CI gates (golden parity, self-hosting, lint)
-test/          # Testcases and golden fixtures
+Malgo/                 # Compiler modules, written in Lean 4
+  Cli.lean             # CLI implementation
+  Debug/Fingerprint.lean # IR fingerprinting for CLI debugging and parity tests
+Malgo.lean             # Library root module
+Main.lean              # CLI executable entry point
+test/
+  Test/                # Lean test modules and test runner
+  fixtures/malgo/      # Focused Malgo inputs for compiler tests
+  testcases/           # Shared backend and self-hosting test corpus
+.golden/              # Expected output for golden tests
+docs/                 # Documentation and references
+examples/malgo/       # Example Malgo source files
+runtime/malgo/        # Runtime, standard library, and self-hosted compiler
+runtime/zig/          # Zig backend runtime
+runtime/go/           # Go backend runtime
+scripts/              # Development and CI scripts
+bench/                # Benchmarks and performance fixtures
+editors/vscode/       # Visual Studio Code extension
 ```
 
 ## Usage
@@ -153,7 +163,7 @@ https://github.com/malgo-lang/minilisp
 This project uses [mise](https://github.com/jdx/mise) for managing development tools and tasks. The `mise.toml` file defines tool versions and common development workflows.
 
 ### Toolchain
-- **Lean 4** (via elan; version pinned by `lean/lean-toolchain`)
+- **Lean 4** (via elan; version pinned by `lean-toolchain`)
 - **Zig** 0.16 (pinned in `mise.toml`; the native backend's toolchain)
 - **watchexec** (for file watching)
 - **git-chglog** (for changelog generation)

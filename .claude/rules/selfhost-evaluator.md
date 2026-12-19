@@ -130,11 +130,11 @@ perf tier `l2-ratio` は `scripts/perf-baseline.sh` の中で Chez 用の評価�
 for f in runtime/malgo/Builtin.mlg runtime/malgo/Prelude.mlg \
           runtime/malgo/Either.mlg \
           runtime/malgo/compiler/{AST,Token,Diagnostic,Lexer,Parser,Value,Eval,FunIR,Rename,ToFun,Main}.mlg; do
-  lean/.lake/build/bin/malgo eval "$f" </dev/null >/dev/null
+  .lake/build/bin/malgo eval "$f" </dev/null >/dev/null
 done
 
 # 2. Level 1 評価器をネイティブバイナリにコンパイル
-lean/.lake/build/bin/malgo compile runtime/malgo/compiler/Main.mlg -o /tmp/malgoc --opt release-fast
+.lake/build/bin/malgo compile runtime/malgo/compiler/Main.mlg -o /tmp/malgoc --opt release-fast
 
 # 3. Level 2 テスト（例: Echo）
 printf 'Hello\n' | /tmp/malgoc \

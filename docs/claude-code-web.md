@@ -33,7 +33,7 @@ mise.jdx.dev
 `lake build`. `ziglang.org` is required for the Zig backend (`malgo
 compile`, `zig-golden`, self-hosting) but not for the plain Lean test
 suite (`lake test` only shells out to `zig` from the `malgo compile`
-code path — see `lean/Malgo/Backend/Zig/Toolchain.lean` — not from the
+code path — see `Malgo/Backend/Zig/Toolchain.lean` — not from the
 golden/gate tests `lake test` itself runs). `mise.jdx.dev` is required to
 install `mise` itself, which this repo's `mise.toml` uses to pin `zig`
 and `chezscheme` versions.
@@ -60,12 +60,12 @@ VM-level provisioning only (no dependency on the repo being cloned yet —
 see [Setup scripts vs. SessionStart hooks](https://code.claude.com/docs/en/cloud-environments#setup-scripts-vs-sessionstart-hooks)),
 so it's cached across sessions in this environment for about a week
 instead of re-running every time. It installs elan, mise, and pre-fetches
-the exact toolchain versions this repo pins — `lean/lean-toolchain` and
+the exact toolchain versions this repo pins — `lean-toolchain` and
 `mise.toml`'s `zig`/`chezscheme` — so update the hardcoded versions below
 if those files change. If you forget: it isn't a correctness bug, only a
 speed one. The SessionStart hook below reconciles against the actual
 checkout every session (`lake build` auto-resolves the toolchain from
-`lean/lean-toolchain`; `mise install` re-resolves `zig`/`chezscheme` from
+`lean-toolchain`; `mise install` re-resolves `zig`/`chezscheme` from
 `mise.toml`), so a stale pre-fetch here just means that reconciliation
 falls back to a network fetch instead of using the cached one.
 
@@ -91,7 +91,7 @@ if ! command -v elan >/dev/null 2>&1; then
     | sh -s -- -y --default-toolchain none || true
 fi
 export PATH="$HOME/.elan/bin:$PATH"
-# Keep in sync with lean/lean-toolchain.
+# Keep in sync with lean-toolchain.
 elan toolchain install leanprover/lean4:v4.32.0 || true
 
 # mise (pins zig/chezscheme for this repo's tasks; see mise.toml).

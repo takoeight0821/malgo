@@ -79,25 +79,25 @@ Only `InferPass` is conditionally run (`--infer`) *without* a dedicated stage of
 own — its output feeds `ToFunPass` the same way `RefinePass`'s would in the
 production pipeline, but MET does not currently render a `Refine`/typed-AST stage.
 
-The backend stages are implemented in `lean/Malgo/Backend/Zig.lean` and
-`lean/Malgo/Backend/Zig/`; the ownership passes are in `Perceus.lean`,
+The backend stages are implemented in `Malgo/Backend/Zig.lean` and
+`Malgo/Backend/Zig/`; the ownership passes are in `Perceus.lean`,
 `Reuse.lean`, and `RcCheck.lean` in that directory.
 
 ## Architecture
 
-- **`Malgo.Debug.Pipeline`** (`lean/Malgo/Debug/Pipeline.lean`) drives a single module
+- **`Malgo.Debug.Pipeline`** (`Malgo/Debug/Pipeline.lean`) drives a single module
   through every pass above, capturing each stage's rendered text into a `Stage {name,
   rendered}` list. This is also what MET's own golden tests use, independent of any
   page rendering.
-- **`Malgo.Debug.PrettyIR`** (`lean/Malgo/Debug/PrettyIR.lean`) is a best-effort,
+- **`Malgo.Debug.PrettyIR`** (`Malgo/Debug/PrettyIR.lean`) is a best-effort,
   non-round-trippable renderer for every IR from surface syntax through
   `Core.Full`/`Flat`/`Join` to the Zig backend's own IR — the source of the ASCII
   notation the sidebar legend explains.
-- **`Malgo.Debug.DiffView`** (`lean/Malgo/Debug/DiffView.lean`) implements the
+- **`Malgo.Debug.DiffView`** (`Malgo/Debug/DiffView.lean`) implements the
   line-then-word diffing described above, independent of HTML rendering.
-- **`Malgo.Debug.MetPage`** (`lean/Malgo/Debug/MetPage.lean`) renders the precomputed
+- **`Malgo.Debug.MetPage`** (`Malgo/Debug/MetPage.lean`) renders the precomputed
   `[Stage]` into the single HTML document, inlining its own CSS and the view-toggle
-  script. `lean/Test/MetPage.lean` gates that the generated page lists every stage
+  script. `Test/MetPage.lean` gates that the generated page lists every stage
   transition.
 
 ## Known limitations

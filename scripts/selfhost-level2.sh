@@ -25,7 +25,7 @@
 # that runs one case would otherwise spend more time building than testing. The
 # built evaluator needs nothing from `.malgo-work` -- it reads `Main.mlg` and its
 # imports as source at run time, and `.malgo-work` is the Lean compiler's own
-# workspace (lean/Malgo/Module.lean) -- so the binary alone is enough to hand to
+# workspace (Malgo/Module.lean) -- so the binary alone is enough to hand to
 # another machine.
 #
 # This script verifies the metacircular property: the Malgo evaluator
@@ -36,7 +36,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
-MALGO=${MALGO:-lean/.lake/build/bin/malgo}
+MALGO=${MALGO:-.lake/build/bin/malgo}
 TARGET=${TARGET:-zig}
 SCHEME=${SCHEME:-scheme}
 # Level 2 is ~50-200x slower than Level 1, and the Zig backend is a further
@@ -120,7 +120,7 @@ if [[ -z "$EVAL_BIN" ]]; then
   fi
 
   if [[ ! -x "$MALGO" ]]; then
-    echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+    echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
     exit 1
   fi
 fi

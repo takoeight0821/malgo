@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
-MALGO=${MALGO:-lean/.lake/build/bin/malgo}
+MALGO=${MALGO:-.lake/build/bin/malgo}
 CASE_TIMEOUT=${CASE_TIMEOUT:-20}
 PRECOMPILE_TIMEOUT=${PRECOMPILE_TIMEOUT:-180}
 KEEP_WORK=${KEEP_WORK:-0}
@@ -25,7 +25,7 @@ if [[ "$KEEP_WORK" != "1" ]]; then
 fi
 
 if [[ ! -x "$MALGO" ]]; then
-  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 
@@ -80,7 +80,7 @@ log "native compilation done"
 # defines its own `main`, so this file can't have one too. The primary Lean
 # interpreter treats a missing main as a silent no-op (empty golden), but
 # the self-hosted evaluator errors on it, so it's excluded here the same way
-# lean/Test/Main.lean's evalHarnessUnsupported excludes its companion.
+# test/Test/Main.lean's evalHarnessUnsupported excludes its companion.
 # TaggedRecordDiamondDef.mlg/TaggedRecordDiamondMid.mlg are the same shape,
 # one hop further (see evalHarnessUnsupported's doc comment). Their "Use"
 # companions (TaggedRecordCrossModuleUse.mlg, TaggedRecordDiamondUse.mlg)
@@ -222,7 +222,7 @@ printf 'PASS: %s\nFAIL: %s\nTIMEOUT: %s\n' "$pass" "$fail" "$timeout_count"
 #
 # Not part of the golden sweep above because `panic` *by design* never
 # returns normally (mirroring the Lean interpreters' `PanicGate` in
-# `lean/Test/Main.lean`, whose `evalHarnessUnsupported` excludes these same
+# `test/Test/Main.lean`, whose `evalHarnessUnsupported` excludes these same
 # three cases from ever getting a `.golden/Malgo.Sequent.Eval/*` entry --
 # which is also why the sweep above, which discovers its cases by listing
 # that directory, never runs them). Unlike the Lean/Zig/Scheme backends,

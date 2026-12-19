@@ -1,9 +1,9 @@
 # Malgo: Haskell → Lean 4 porting status
 
-Full-port tracking for the Lean 4 rewrite under `lean/` (plan:
+Full-port tracking for the Lean 4 rewrite under `/` (plan:
 `docs/`-external, milestone/gate details and conventions in
-`lean/README.md`, which is the authoritative day-to-day status doc — this
-file is the per-module completeness ledger `lean/README.md`'s own
+`README.md`, which is the authoritative day-to-day status doc — this
+file is the per-module completeness ledger `README.md`'s own
 milestone table doesn't spell out file-by-file).
 
 **Status: complete, and the Haskell implementation has been removed**
@@ -14,12 +14,12 @@ compiler stress test, or a fresh test where no Haskell equivalent existed
 to byte-diff against (noted per row).
 
 This file is now a historical ledger of what was ported from where. The
-day-to-day status doc is `lean/README.md`; module paths in the left-hand
+day-to-day status doc is `README.md`; module paths in the left-hand
 columns below refer to files that no longer exist and are kept so a
 question of the form "where did X go?" still has an answer, in this
 repository's history if not its working tree.
 
-## Core compiler (`src/Malgo/*.hs` ↔ `lean/Malgo/*.lean`)
+## Core compiler (`src/Malgo/*.hs` ↔ `Malgo/*.lean`)
 
 All 58 Haskell modules under `src/Malgo/` have a Lean counterpart. Five are
 organized under different module boundaries in Lean (functionality is
@@ -34,7 +34,7 @@ still fully ported — verified by the same gates as everything else):
 
 Every other Haskell module has an identically-pathed Lean file
 (`Sequent/ToFun.hs` → `Sequent/ToFun.lean`, `Backend/Zig/Perceus.hs` →
-`Backend/Zig/Perceus.lean`, etc.) — see `lean/README.md`'s "Conventions"
+`Backend/Zig/Perceus.lean`, etc.) — see `README.md`'s "Conventions"
 section for the naming rule.
 
 ### Lean-only infrastructure (no single corresponding Haskell file)
@@ -48,20 +48,20 @@ plan's zero-external-Lake-deps decision):
 | `Data/IntMap.lean` | a proof-free Patricia trie (Haskell: `Data.IntMap` from `containers`) |
 | `Data/Graph.lean` | Tarjan SCC (Haskell: `Data.Graph` from `containers`) |
 | `Data/ShowFloat.lean` | shortest-round-trip float formatting (Haskell: GHC's native `Double`/`Float` `show`) |
-| `Doc.lean` | the Wadler/Leijen `layoutSmart` layout algorithm (Haskell: the `prettyprinter` package) — see `lean/README.md`'s M6 entry for the two lost-laziness bugs found porting this |
+| `Doc.lean` | the Wadler/Leijen `layoutSmart` layout algorithm (Haskell: the `prettyprinter` package) — see `README.md`'s M6 entry for the two lost-laziness bugs found porting this |
 | `Parser/Prim.lean` | megaparsec's combinator primitives (`attempt`/`sepBy`/`chainl1`/etc.) |
 | `Sequent/Core/Json.lean` | the `.mlgi`/`.sqt` artifact codec (Haskell: the `binary` package) |
 
 ## LSP server: not ported (removed 2026-07-19)
 
-`malgo-lsp/src/Malgo/LSP/*.hs` was ported to `lean/Malgo/LSP/*.lean` in M7,
-but the port has since been **removed**. `lean/Test/LspSession.lean`'s
+`malgo-lsp/src/Malgo/LSP/*.hs` was ported to `Malgo/LSP/*.lean` in M7,
+but the port has since been **removed**. `Test/LspSession.lean`'s
 scripted stdio session reproducibly hung in CI (Linux runners only, never
 locally) on a stdout write partway through a session; two rounds of
 checkpoint-based narrowing localized it to `sendMessage`'s `IO.FS.Stream`
 write path but didn't find a root cause. Rather than ship a permanently
 flaky or disabled gate, the whole `malgo-lsp` executable and `LSP/*.lean`
-were deleted — see the "LSP removed" row in `lean/README.md`'s porting
+were deleted — see the "LSP removed" row in `README.md`'s porting
 status table for the full account.
 
 Haskell's `malgo-lsp` is unaffected and is the only `malgo-lsp`
@@ -75,10 +75,10 @@ Haskell's `met` is a live `servant` web server (`app/met/{Main,Server}.hs`).
 Per the plan's M8 decision (Lean networking is still `Std.Internal`), the
 Lean port is not a server: `malgo debug-trace SOURCE [-o trace.html]`
 renders the whole trace into one self-contained static HTML file
-(`lean/Malgo/Debug/MetPage.lean` + the `debug-trace` subcommand in
-`lean/Main.lean`). Every stage transition's side-by-side/diff-patch views
+(`Malgo/Debug/MetPage.lean` + the `debug-trace` subcommand in
+`Main.lean`). Every stage transition's side-by-side/diff-patch views
 are both present, toggled by inline JS instead of Haskell's server-side
-`?view=diff` query param. `lean/Test/MetPage.lean` is a fresh unit test
+`?view=diff` query param. `Test/MetPage.lean` is a fresh unit test
 (the Haskell original is a live server, nothing to golden-diff).
 
 ## Verification gates (current)

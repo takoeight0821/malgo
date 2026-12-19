@@ -19,7 +19,7 @@
 #               These exercise Query.Engine.buildDepsEnv's real strict fold
 #               directly through the CLI binary -- the Lean test suite's own
 #               infer gate uses a separate, deliberately lenient fold
-#               (`buildDepsEnvLenient` in lean/Test/Main.lean) that never
+#               (`buildDepsEnvLenient` in test/Test/Main.lean) that never
 #               touches the code path these guard (see #429 and that
 #               directory's README.md).
 #   type-error  a smoke check that `InferError.render`'s text actually
@@ -47,7 +47,7 @@ set -u
 # chain instead of the hardcoded Builtin/Prelude one: it imports
 # TaggedRecordDiamondDef.mlg both directly and transitively (through
 # TaggedRecordDiamondMid.mlg) -- see that file and
-# lean/Test/Main.lean's evalHarnessUnsupported for why this is the only
+# test/Test/Main.lean's evalHarnessUnsupported for why this is the only
 # place its real (multi-module-linked) behavior gets automated coverage at
 # all, since every golden-listing-driven script excludes it the same way
 # it excludes TaggedRecordCrossModuleUse.
@@ -61,13 +61,13 @@ INFER_OK_CASES=(
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-MALGO="${MALGO:-lean/.lake/build/bin/malgo}"
+MALGO="${MALGO:-.lake/build/bin/malgo}"
 export MALGO_WORK_DIR="${MALGO_WORK_DIR:-.malgo-work}"
 CASE_TIMEOUT="${CASE_TIMEOUT:-60}"
 MODES="${MODES:-eval bigstep error infer-ok type-error}"
 
 if [ ! -x "$MALGO" ]; then
-  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' in lean/)." >&2
+  echo "malgo executable not found at '$MALGO' (set MALGO, or run 'lake build' at the repository root)." >&2
   exit 1
 fi
 

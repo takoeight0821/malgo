@@ -7,7 +7,7 @@ A statically typed functional programming language.
 
 ## Requirements
 
-* [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean/lean-toolchain`
+* [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean-toolchain`
 * Chez Scheme to evaluate with `--target scheme`
 * [Zig](https://ziglang.org/) to evaluate or compile with `--target zig`
 * Go to evaluate or compile with `--target go`
@@ -19,17 +19,18 @@ Tool versions are pinned in `mise.toml`.
 ```sh
 git clone https://github.com/malgo-lang/malgo
 cd malgo
-cd lean && lake build
+lake build
 ```
 
-The compiler lands at `lean/.lake/build/bin/malgo`.
+The compiler lands at `.lake/build/bin/malgo`.
 
 ## Directory Structure
 
 A brief overview of the main directories and files:
 
 ```
-lean/          # The compiler, written in Lean 4 (CLI entry point, all passes)
+Malgo/         # The compiler, written in Lean 4 (all passes)
+Test/          # The Lean test suite
 docs/          # Documentation and references
 examples/      # Example Malgo source files
 runtime/malgo/ # Malgo runtime and standard library, and the self-hosted compiler
@@ -153,7 +154,7 @@ https://github.com/malgo-lang/minilisp
 This project uses [mise](https://github.com/jdx/mise) for managing development tools and tasks. The `mise.toml` file defines tool versions and common development workflows.
 
 ### Toolchain
-- **Lean 4** (via elan; version pinned by `lean/lean-toolchain`)
+- **Lean 4** (via elan; version pinned by `lean-toolchain`)
 - **Zig** 0.16 (pinned in `mise.toml`; the native backend's toolchain)
 - **watchexec** (for file watching)
 - **git-chglog** (for changelog generation)

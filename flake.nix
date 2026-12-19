@@ -63,13 +63,13 @@
           # roughly 45-60 minutes measured on an M-series Mac for
           # aarch64-darwin. That tradeoff was not weighed against
           # downgrading malgo's own toolchain to nixpkgs' cached 4.30.0:
-          # `lean/lean-toolchain` has pinned 4.32.0 since the Lean port's
+          # `lean-toolchain` has pinned 4.32.0 since the Lean port's
           # original scaffold, predating this flake by months, and the M0-M9
           # port is large enough that revisiting the toolchain version is a
           # separate decision from packaging it, not a free substitution
           # here.
           lean432Overlay = lean4-nix.readToolchainFile {
-            toolchain = ./lean/lean-toolchain;
+            toolchain = ./lean-toolchain;
             binary = false;
           };
 
@@ -91,16 +91,15 @@
           zig = pkgs.zig_0_16;
         in
         # `lake-manifest.json` (empty `packages`, no Lake dependencies -- see
-        # lean/lake-manifest.json) lives under lean/, not the repo root, so
+        # lake-manifest.json lives at the repository root, so
         # lean4-nix's `lake2nix.mkPackage` (built to shadow *other packages'*
         # `.lake/packages/` from the Nix store) solves a problem this
         # project doesn't have. A plain derivation is simpler and avoids
         # fighting that machinery over the subdirectory layout.
         #
-        # `src` has to be the whole repo, not just `lean/`: Runtime.lean's
-        # `include_str "../../../../runtime/zig/runtime.zig"` reaches
-        # outside `lean/` to embed the Zig runtime source, so `runtime/`
-        # must be present alongside `lean/` in the Nix build sandbox.
+        # `src` has to be the whole repo: Runtime.lean's
+        # `include_str "../../../runtime/zig/runtime.zig"` reaches
+        # outside the compiler package to embed the Zig runtime source.
         pkgs.stdenv.mkDerivation {
           pname = "malgo";
           # Matches the latest release tag (`git tag`), not an independent
@@ -126,9 +125,7 @@
 
           buildPhase = ''
             runHook preBuild
-            cd lean
             lake build malgo
-            cd ..
             runHook postBuild
           '';
 
@@ -149,7 +146,7 @@
           installPhase = ''
             runHook preInstall
             mkdir -p "$out/bin" "$out/share/malgo/runtime/malgo"
-            cp lean/.lake/build/bin/malgo "$out/bin/malgo"
+            cp .lake/build/bin/malgo "$out/bin/malgo"
             cp runtime/malgo/Builtin.mlg runtime/malgo/Prelude.mlg runtime/malgo/Either.mlg \
               "$out/share/malgo/runtime/malgo/"
             wrapProgram "$out/bin/malgo" --prefix PATH : ${pkgs.lib.makeBinPath [ zig ]}

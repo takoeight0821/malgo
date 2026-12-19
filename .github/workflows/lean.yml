@@ -1,10 +1,10 @@
 name: lean
 
-# CI for the Malgo compiler, written in Lean 4 under lean/. This is the
+# CI for the Malgo compiler, written in Lean 4 at the repository root. This is the
 # whole of CI: the Haskell implementation it was ported from is gone, and
 # build.yml with it.
 #
-# Jobs beyond lean-build are gated by lean/ci-gates.env, from when they
+# Jobs beyond lean-build are gated by ci-gates.env, from when they
 # tracked the port's milestones; the flags now serve as a kill switch for a
 # gate that has become too slow to run per-PR (LEAN_SELFHOST_L2, see #385).
 #
@@ -37,7 +37,7 @@ jobs:
           # The Level 2 path filter below diffs against the base branch.
           fetch-depth: 0
       - id: g
-        run: grep -v '^#' lean/ci-gates.env | grep -v '^$' >> "$GITHUB_OUTPUT"
+        run: grep -v '^#' ci-gates.env | grep -v '^$' >> "$GITHUB_OUTPUT"
 
       # Whether l2-build/l2-case run, and over which cases. Off a pull
       # request that is all five, as before. On one it is a single
@@ -63,7 +63,7 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE}:refs/remotes/origin/${BASE}"
           changed="$(git diff --name-only "origin/${BASE}...HEAD")"
           echo "$changed"
-          if printf '%s\n' "$changed" | grep -qE '^(lean/Malgo/Backend/Zig/|runtime/zig/|runtime/malgo/|scripts/selfhost-level2\.sh$|\.github/workflows/lean\.yml$)'; then
+          if printf '%s\n' "$changed" | grep -qE '^(Malgo/Backend/Zig/|runtime/zig/|runtime/malgo/|scripts/selfhost-level2\.sh$|\.github/workflows/lean\.yml$)'; then
             echo 'run=1' >> "$GITHUB_OUTPUT"
           else
             echo 'run=0' >> "$GITHUB_OUTPUT"
@@ -114,12 +114,12 @@ jobs:
       # compiles Main.mlg against a cached, stale embedded runtime. That is
       # not hypothetical -- it is how this step first failed, with every one
       # of the 73 cases dying on `malgo_read_file` after that primitive had
-      # already been implemented. See lean/Malgo/Backend/Zig/Runtime.lean.
+      # already been implemented. See Malgo/Backend/Zig/Runtime.lean.
       - name: Rebuild the embedded Zig runtime
         run: |
-          rm -f lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
-                lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
-                lean/.lake/build/ir/Malgo/Backend/Zig/Runtime.c
+          rm -f .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
+                .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
+                .lake/build/ir/Malgo/Backend/Zig/Runtime.c
           cd lean && lake build malgo
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -175,12 +175,12 @@ jobs:
       # Not optional, for the same reason lean-selfhost and lean-zig-golden do
       # it: Lake does not reliably track the include_str that embeds
       # runtime.zig, so without this the evaluator can be built against a stale
-      # cached runtime. See lean/Malgo/Backend/Zig/Runtime.lean.
+      # cached runtime. See Malgo/Backend/Zig/Runtime.lean.
       - name: Rebuild the embedded Zig runtime
         run: |
-          rm -f lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
-                lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
-                lean/.lake/build/ir/Malgo/Backend/Zig/Runtime.c
+          rm -f .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
+                .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
+                .lake/build/ir/Malgo/Backend/Zig/Runtime.c
           cd lean && lake build malgo
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -263,12 +263,12 @@ jobs:
       # that is what restores the cache; rebuilding one module is negligible
       # against this job's Zig toolchain time. Unconditional on purpose — a
       # "did runtime.zig change?" guard reintroduces the bug it fixes.
-      # See lean/Malgo/Backend/Zig/Runtime.lean.
+      # See Malgo/Backend/Zig/Runtime.lean.
       - name: Rebuild the embedded Zig runtime
         run: |
-          rm -f lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
-                lean/.lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
-                lean/.lake/build/ir/Malgo/Backend/Zig/Runtime.c
+          rm -f .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
+                .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
+                .lake/build/ir/Malgo/Backend/Zig/Runtime.c
           cd lean && lake build malgo
 
       # Also caches Zig's own global cache directory, keyed on the Zig version.
@@ -341,7 +341,7 @@ jobs:
         run: bash scripts/json-check.sh
 
   # Ungated, like lean-scheme-golden: this is fast enough for per-PR feedback,
-  # so it needs no kill switch in lean/ci-gates.env.
+  # so it needs no kill switch in ci-gates.env.
   lean-go-golden:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -366,9 +366,9 @@ jobs:
       # the Zig job's.
       - name: Force a re-embed of the Go runtime
         run: |
-          rm -f lean/.lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
-                lean/.lake/build/lib/lean/Malgo/Backend/Go/Runtime.trace \
-                lean/.lake/build/ir/Malgo/Backend/Go/Runtime.c
+          rm -f .lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
+                .lake/build/lib/lean/Malgo/Backend/Go/Runtime.trace \
+                .lake/build/ir/Malgo/Backend/Go/Runtime.c
           cd lean && lake build
 
       - name: Go backend golden parity sweep

@@ -2,7 +2,7 @@
 name: dep-upgrade
 description: >
   Detect outdated dependencies, upgrade them safely, verify the build, and create a PR.
-  Covers the Lean toolchain (lean/lean-toolchain), GitHub Actions (pinned SHA versions),
+  Covers the Lean toolchain (lean-toolchain), GitHub Actions (pinned SHA versions),
   mise toolchain versions (zig/go/chezscheme pins), and Nix flake inputs. Includes security advisory checks,
   release maturity verification (avoid bleeding-edge releases), and supply chain attack
   detection.
@@ -25,7 +25,7 @@ The malgo project has four categories of dependencies:
 
 | Category | Files | How to check | How to update |
 |----------|-------|--------------|---------------|
-| Lean toolchain | `lean/lean-toolchain` (Lake has no package dependencies); `flake.nix` builds it through `lean4-nix` | Lean 4 releases on GitHub | Edit the pin, check `lean4-nix`, then `mise run build && mise run test` |
+| Lean toolchain | `lean-toolchain` (Lake has no package dependencies); `flake.nix` builds it through `lean4-nix` | Lean 4 releases on GitHub | Edit the pin, check `lean4-nix`, then `mise run build && mise run test` |
 | GitHub Actions | `.github/workflows/*.yml`, `.github/actions/*/action.yml` | `gh api` to check latest releases | Update SHA + version comment |
 | mise toolchain | `mise.toml`; Zig also in `.github/workflows/lean.yml` and `flake.nix` | `mise outdated` | Edit the pin and every place listed in §4 |
 | Nix flake inputs | `flake.lock` | `nix flake update --output-lock-file` to a temp file, then diff | `nix flake update` |
@@ -45,7 +45,7 @@ Run detection for each category. Present results as a consolidated table.
 
 #### Lean toolchain
 
-Compare `lean/lean-toolchain` against the latest `leanprover/lean4` release
+Compare `lean-toolchain` against the latest `leanprover/lean4` release
 (`gh api repos/leanprover/lean4/releases/latest --jq .tag_name`). This endpoint
 skips prereleases; never propose an `-rc` tag.
 
@@ -208,7 +208,7 @@ What to do at this gate:
    scope), use `AskUserQuestion` to confirm the exact set to apply.
 3. Confirm the scope before any file modification: which version bumps, which
    Action SHA updates, and whether to also push / open a PR later.
-4. Do **not** edit `lean/lean-toolchain`, `mise.toml`, workflow files,
+4. Do **not** edit `lean-toolchain`, `mise.toml`, workflow files,
    `.github/actions/*/action.yml`, `flake.nix`, `flake.lock`, or the version
    mentions in `README.md` and `AGENTS.md`, or create a branch, until approval
    is given.
@@ -219,10 +219,10 @@ Once approval is received, proceed to §4.
 
 #### Lean toolchain
 
-Edit `lean/lean-toolchain`, then `mise run build` (elan fetches the new toolchain).
+Edit `lean-toolchain`, then `mise run build` (elan fetches the new toolchain).
 
 `flake.nix` builds Lean from source through `lean4-nix.readToolchainFile` on
-`lean/lean-toolchain`, so the flake breaks unless `lean4-nix` has a manifest for
+`lean-toolchain`, so the flake breaks unless `lean4-nix` has a manifest for
 the new tag. Check the locked revision first:
 
 ```bash
@@ -272,7 +272,7 @@ commit:
   On a patch bump the attribute name stays the same, but nixpkgs may still ship
   the old patch; if the command above prints the old version, run
   `nix flake update nixpkgs` or report the mismatch.
-- `README.md`, `AGENTS.md`, `mise.toml`, and `lean/lean-toolchain`: the pinned
+- `README.md`, `AGENTS.md`, `mise.toml`, and `lean-toolchain`: the pinned
   toolchain versions and setup instructions
 
 Finish with `rg -F` to catch anything this list misses. Search for the full old

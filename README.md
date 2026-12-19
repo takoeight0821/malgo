@@ -9,7 +9,7 @@ A statically typed functional programming language.
 
 * [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean-toolchain`
 * Chez Scheme to evaluate with `--target scheme`
-* [Zig](https://ziglang.org/) to evaluate or compile with `--target zig`
+* [Zig](https://ziglang.org/) 0.16 to evaluate or compile with `--target zig`
 * Go to evaluate or compile with `--target go`
 
 Tool versions are pinned in `mise.toml`.

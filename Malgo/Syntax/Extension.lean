@@ -1,7 +1,7 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.SExpr
 
 /-! Port of `srcMalgo/Syntax/Extension.hs`. The Haskell trees-that-grow
 type families become `abbrev` type-level functions on `Phase`; they are

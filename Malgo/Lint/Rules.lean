@@ -1,7 +1,7 @@
 import Malgo.Lint.Diagnostic
 import Malgo.Lint.Rule
 import Malgo.Lint.Traversal
-import Malgo.Syntax
+import Malgo.Syntax.Ast
 
 /-! Port of `srcMalgo/Lint/Rules.hs`: the default set of lint rules.
 

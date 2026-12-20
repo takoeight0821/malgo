@@ -1,11 +1,11 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Monad
-import Malgo.Pass
-import Malgo.Module
-import Malgo.Syntax
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Monad
+import Malgo.Core.Pass
+import Malgo.Core.Module
+import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 import Malgo.Infer.Constraint
 import Malgo.Infer.Unify

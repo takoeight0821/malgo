@@ -1,7 +1,7 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.SExpr
 
 /-! Port of `srcMalgo/Sequent/Fun.hs`: the Fun IR — a functional IR close
 to the AST (`Program`/`Expr`/`Branch`/`Pattern` plus `Tag`/`Literal`).

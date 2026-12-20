@@ -1,5 +1,5 @@
-import Malgo.Prelude
-import Malgo.Syntax
+import Malgo.Core.Prelude
+import Malgo.Syntax.Ast
 
 /-! Port of `srcMalgo/Lint/Traversal.hs`: a `Plated`-style traversal over the
 Malgo expression tree. The Haskell version is built on `microlens`; Lean has

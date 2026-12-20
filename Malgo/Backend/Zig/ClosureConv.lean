@@ -1,9 +1,9 @@
 import Std.Data.TreeSet
 import Std.Data.TreeMap
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Monad
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Monad
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Fun
 import Malgo.Backend.Zig.Ir

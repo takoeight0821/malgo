@@ -1,8 +1,8 @@
 import Lean.Data.Json
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Interface
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Interface
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 
@@ -14,7 +14,7 @@ not work, so the codecs are hand-written as compact tagged arrays
 (`#[tag, field₀, …]`). Only the Join IR is persisted (`.sqt`); the Full/Flat
 IRs are transient and get no codec.
 
-`ModuleName`/`ArtifactPath` codecs come from `Malgo/Interface.lean`. Floats
+`ModuleName`/`ArtifactPath` codecs come from `Malgo/Core/Interface.lean`. Floats
 round-trip through their raw bits (`toBits`/`ofBits`) to stay exact — a
 decimal JSON number would lose precision. `Id` round-trips exactly, so the
 interpreter's `Id`-keyed environment behaves identically after load. -/

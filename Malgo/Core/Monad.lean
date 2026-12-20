@@ -1,6 +1,6 @@
-import Malgo.Prelude
-import Malgo.Module
-import Malgo.Features
+import Malgo.Core.Prelude
+import Malgo.Core.Module
+import Malgo.Core.Features
 
 /-! Port of `srcMalgo/Monad.hs` and the effect stack it runs
 (`Reader Flag / State Uniq / Features / State Pragma / Workspace / IOE`).

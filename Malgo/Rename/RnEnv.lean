@@ -1,9 +1,9 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Interface
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Interface
 import Malgo.Syntax.Extension
 
 /-! Port of `srcMalgo/Rename/RnEnv.hs`: the name-resolution environment
@@ -131,7 +131,7 @@ def lookupQualifiedVar (env : RnEnv) (pos : Range) (modName : ModuleName) (name 
 /-! ## Interface
 
 The real `Interface` (and `externalFromInterface`) now live in
-`Malgo/Interface.lean`. Re-export them into `Malgo.Rename` so the renamer's
+`Malgo/Core/Interface.lean`. Re-export them into `Malgo.Rename` so the renamer's
 consumption surface — and the test harness's `Malgo.Rename.Interface` —
 stays unchanged. -/
 

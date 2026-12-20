@@ -1,7 +1,7 @@
 import Std.Data.TreeMap
 import Malgo.Backend.Zig.Ir
 import Malgo.Backend.Zig.Stage
-import Malgo.Prelude
+import Malgo.Core.Prelude
 import Malgo.Sequent.Fun
 
 /-! Port of `srcMalgo/Backend/Zig/Perceus.hs`: the Perceus reference-

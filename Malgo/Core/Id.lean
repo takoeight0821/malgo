@@ -1,7 +1,7 @@
-import Malgo.Prelude
-import Malgo.Module
-import Malgo.SExpr
-import Malgo.Monad
+import Malgo.Core.Prelude
+import Malgo.Core.Module
+import Malgo.Core.SExpr
+import Malgo.Core.Monad
 
 /-! Port of `srcMalgo/Id.hs`: resolved identifiers. -/
 

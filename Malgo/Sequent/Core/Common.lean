@@ -1,6 +1,6 @@
-import Malgo.Prelude
-import Malgo.Module
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Module
+import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 
 /-! Shared wrapper types for the Core IR pipeline (Full/Flat/Join): each

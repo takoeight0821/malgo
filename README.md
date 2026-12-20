@@ -30,8 +30,18 @@ A brief overview of the main directories and files:
 
 ```
 Malgo/                 # Compiler modules, written in Lean 4
+  Core/                # Compiler-wide types and utilities
+  Syntax/Ast.lean      # Phase-indexed surface AST
+  Parser/Pass.lean     # Source parsing entry point
+  Rename/              # Name resolution and RnState
+  Elaborate/Pass.lean  # Codata elaboration
+  Infer/               # Constraint-based type inference
+  Sequent/             # Functional and sequent intermediate representations
+  Query.lean, Query/   # Query database and memoized compilation engine
+  Backend/             # Scheme, Zig, and Go backends
+  Lint/                # Linter passes and diagnostics
+  Debug/               # IR debugging and fingerprint utilities
   Cli.lean             # CLI implementation
-  Debug/Fingerprint.lean # IR fingerprinting for CLI debugging and parity tests
 Malgo.lean             # Library root module
 Main.lean              # CLI executable entry point
 test/

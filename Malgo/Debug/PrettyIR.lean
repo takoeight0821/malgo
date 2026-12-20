@@ -1,13 +1,13 @@
-import Malgo.Doc
-import Malgo.Id
-import Malgo.Module
+import Malgo.Debug.Doc
+import Malgo.Core.Id
+import Malgo.Core.Module
 import Malgo.Data.ShowFloat
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Full
 import Malgo.Sequent.Core.Flat
 import Malgo.Sequent.Core.Join
 import Malgo.Backend.Zig.Ir
-import Malgo.Syntax
+import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 
 /-! Port of `srcMalgo/Debug/PrettyIR.hs`: renders each stage of the

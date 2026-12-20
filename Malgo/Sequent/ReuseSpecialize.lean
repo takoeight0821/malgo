@@ -1,7 +1,7 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Monad
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Monad
 import Malgo.Sequent.Fun
 
 /-! Port of `srcMalgo/Sequent/ReuseSpecialize.hs`: an effectful

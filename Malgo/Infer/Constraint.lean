@@ -1,10 +1,10 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Monad
-import Malgo.Syntax
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Monad
+import Malgo.Syntax.Ast
 
 /-! Port of `srcMalgo/Infer/Constraint.hs`: the inference-internal type
 representation, substitutions, constraints, generation state, and the

@@ -1,7 +1,7 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Id
-import Malgo.Module
+import Malgo.Core.Id
+import Malgo.Core.Module
 import Malgo.Syntax.Extension
 
 /-! Port of `srcMalgo/Rename/RnState.hs`: the mutable state threaded

@@ -1,10 +1,10 @@
 import Lean.Data.Json
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Path
-import Malgo.Id
-import Malgo.Module
+import Malgo.Core.Prelude
+import Malgo.Core.Path
+import Malgo.Core.Id
+import Malgo.Core.Module
 import Malgo.Syntax.Extension
 
 /-! Port of `srcMalgo/Interface.hs`: the module interface consumed by the

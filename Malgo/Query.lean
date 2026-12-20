@@ -1,11 +1,11 @@
 import Std.Data.TreeMap
-import Malgo.Prelude
-import Malgo.Module
-import Malgo.Interface
-import Malgo.Syntax
+import Malgo.Core.Prelude
+import Malgo.Core.Module
+import Malgo.Core.Interface
+import Malgo.Syntax.Ast
 import Malgo.Rename.RnState
 import Malgo.Sequent.Core.Join
-import Malgo.Infer
+import Malgo.Infer.Pass
 
 /-! Port of `srcMalgo/Query.hs` + `srcMalgo/Query/Database.hs`.
 

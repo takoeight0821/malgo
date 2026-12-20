@@ -1,6 +1,6 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 

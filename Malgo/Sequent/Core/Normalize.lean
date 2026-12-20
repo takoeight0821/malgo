@@ -1,4 +1,4 @@
-import Malgo.Prelude
+import Malgo.Core.Prelude
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Fun
 

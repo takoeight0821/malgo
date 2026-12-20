@@ -1,4 +1,4 @@
-import Malgo.Prelude
+import Malgo.Core.Prelude
 
 /-! Megaparsec-mini: the parser-combinator core the CStyle grammar needs,
 with megaparsec's consumed-flag backtracking semantics (`<|>` only tries

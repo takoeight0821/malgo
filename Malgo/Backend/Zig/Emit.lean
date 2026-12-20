@@ -1,4 +1,4 @@
-import Malgo.Module
+import Malgo.Core.Module
 import Malgo.Data.ShowFloat
 import Malgo.Backend.Zig.Ir
 import Malgo.Backend.Zig.Runtime

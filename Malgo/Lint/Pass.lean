@@ -1,6 +1,6 @@
-import Malgo.Monad
-import Malgo.Module
-import Malgo.Parser
+import Malgo.Core.Monad
+import Malgo.Core.Module
+import Malgo.Parser.Pass
 import Malgo.Lint.Diagnostic
 import Malgo.Lint.Rule
 import Malgo.Lint.Rules

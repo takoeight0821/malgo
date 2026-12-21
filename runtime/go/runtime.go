@@ -3,12 +3,9 @@
 // package clause and no imports (Emit supplies both, plus `main`).
 //
 // Memory is Go's GC. There is no reference counting, no reuse token, no
-// leak check -- the three Zig passes that exist for those (Perceus, Reuse,
-// RcCheck) have no counterpart here, and neither does the self-passing
-// calling convention that let a callee release its own closure.
+// leak check, and no self-passing calling convention.
 //
-// What does carry over from the Zig runtime is the trampoline. Go, like
-// Zig, does not guarantee tail calls, and this IR is CPS: every call is a
+// Go does not guarantee tail calls, and this IR is CPS: every call is a
 // tail call. Emitting them as native calls grows the stack by a frame per
 // reduction step and never pops, which dies well before `debug.SetMaxStack`'s
 // 1GB default. So a generated function never performs a call; it returns an
@@ -141,9 +138,8 @@ type NamedField struct {
 
 type Record struct{ Fields []NamedField }
 
-// Fn is both a Malgo closure and a continuation. Unlike the Zig runtime
-// there is no separate Closure object carrying a captures array: a Go
-// closure captures its environment directly, and the GC keeps it alive.
+// Fn is both a Malgo closure and a continuation. A Go closure captures its
+// environment directly, and the GC keeps it alive.
 type Fn func(a, b Value) Action
 
 func (*Int32) malgoValue()  {}
@@ -161,18 +157,13 @@ const tupleTag = "tuple"
 // ===== Constructors =====
 
 // Small int32s are interned. Every scalar is otherwise a separate heap
-// object, so every arithmetic intermediate would allocate; the Zig runtime
-// measured 4.57M allocations to compute `fib 5` through a Malgo-written
-// interpreter before interning the same range.
+// object, so every arithmetic intermediate would allocate.
 const int32InternMin = -128
 const int32InternMax = 1024
 
 var int32Interned [int32InternMax - int32InternMin + 1]Int32
 
 var theUnit = &Struct{Tag: tupleTag}
-
-var gTotalAllocs uint64
-var gDispatches uint64
 
 func initRuntime() {
 	for i := range int32Interned {
@@ -184,23 +175,20 @@ func mkInt32(n int32) Value {
 	if n >= int32InternMin && n <= int32InternMax {
 		return &int32Interned[n-int32InternMin]
 	}
-	gTotalAllocs++
 	return &Int32{V: n}
 }
 
-func mkInt64(n int64) Value    { gTotalAllocs++; return &Int64{V: n} }
-func mkFloat(f float32) Value  { gTotalAllocs++; return &Float{V: f} }
-func mkDouble(f float64) Value { gTotalAllocs++; return &Double{V: f} }
-func mkChar(c rune) Value      { gTotalAllocs++; return &Char{V: c} }
-func mkString(s string) Value  { gTotalAllocs++; return &Str{V: s, nRunes: -1, lastIdx: -1} }
+func mkInt64(n int64) Value    { return &Int64{V: n} }
+func mkFloat(f float32) Value  { return &Float{V: f} }
+func mkDouble(f float64) Value { return &Double{V: f} }
+func mkChar(c rune) Value      { return &Char{V: c} }
+func mkString(s string) Value  { return &Str{V: s, nRunes: -1, lastIdx: -1} }
 
 func mkStruct(tag string, fields ...Value) Value {
-	gTotalAllocs++
 	return &Struct{Tag: tag, Fields: fields}
 }
 
 func mkRecord(fields []NamedField) Value {
-	gTotalAllocs++
 	return &Record{Fields: fields}
 }
 
@@ -324,8 +312,7 @@ func run(code Fn, a, b Value) Value {
 	cur := Action{Code: code, A: a, B: b}
 	for cur.Code != nil {
 		cur = cur.Code(cur.A, cur.B)
-		gDispatches++
-	}
+		}
 	return cur.A
 }
 
@@ -358,17 +345,8 @@ func projectField(v Value, name string, k Value) Action {
 // the dynamic nesting depth of record forcing inside a pattern match --
 // not by reduction steps. `Pattern.expand` binds several fields mid-block
 // and needs each as a plain value, which a terminator cannot supply.
-var gForceDepth int
-var gForceDepthMax int
-
 func forceField(v Value, name string) Value {
-	gForceDepth++
-	if gForceDepth > gForceDepthMax {
-		gForceDepthMax = gForceDepth
-	}
-	result := run(fieldCode(v, name), identityKont, nil)
-	gForceDepth--
-	return result
+	return run(fieldCode(v, name), identityKont, nil)
 }
 
 var identityKont Fn = func(a, b Value) Action { return done(a) }
@@ -486,7 +464,7 @@ func formatHaskellFloat(x float64, bitSize int) string {
 
 // ===== Unbuffered I/O =====
 //
-// Writes go straight to the fd, matching the Zig runtime, so stdout and
+// Writes go straight to the fd, so stdout and
 // stderr interleave in the order the program produced them and there is no
 // flush ordering to get wrong. Stdin is read one byte at a time for the
 // same reason: a buffered reader would consume input a spawned subprocess
@@ -539,11 +517,6 @@ func malgo_panic(a0 Value) Value {
 }
 
 func malgo_unsafe_cast(a0 Value) Value { return a0 }
-
-// reuseHint is inserted by Malgo.Sequent.ReuseSpecialize for the Zig
-// backend's reuse analysis. With a GC there is nothing to recycle, so it
-// is the identity.
-func reuseHint(a0 Value) Value { return a0 }
 
 // --- Int32 arithmetic ---
 
@@ -836,7 +809,7 @@ func malgo_stderr_string(a0 Value) Value {
 // --- Input ---
 
 // malgo_get_char decodes one full Unicode scalar, which may span several
-// bytes on stdin. EOF yields NUL, matching the Zig runtime.
+// bytes on stdin. EOF yields NUL.
 func malgo_get_char(a0 Value) Value {
 	_ = a0
 	lead, ok := readStdinByte()
@@ -1013,19 +986,3 @@ func malgo_exit_with_code(a0 Value) Value {
 	return nil
 }
 
-// ===== Exit accounting =====
-//
-// Counters are always collected and only the reporting is env-gated, so an
-// instrumented run and a timed run measure the same binary. `dispatches` is
-// the deterministic, machine-independent reduction-step count the perf gate
-// ratchets on; allocations are reported but not gated, since Go's own
-// allocations are invisible here.
-
-func reportStats() {
-	if os.Getenv("MALGO_RC_STATS") == "" {
-		return
-	}
-	writeStderr("MALGO-STATS: total_allocs=" + strconv.FormatUint(gTotalAllocs, 10) +
-		" dispatches=" + strconv.FormatUint(gDispatches, 10) +
-		" force_depth_max=" + strconv.Itoa(gForceDepthMax) + "\n")
-}

@@ -2,16 +2,15 @@ import Malgo.Driver
 import Malgo.Debug.PrettyIR
 
 /-! Port of `srcMalgo/Debug/Pipeline.hs`: drives a single `.mlg` file through
-the whole compilation pipeline — Parse through the Zig backend's Reuse pass —
-capturing every stage's rendered text (`Malgo.Debug.PrettyIR`). Used by the
-MET (M-exp-Tracer) debug tool and by its golden tests.
+the compilation pipeline — Parse through Join IR — capturing every stage's
+rendered text (`Malgo.Debug.PrettyIR`). Used by the MET (M-exp-Tracer) debug
+tool and by its golden tests.
 
-Mirrors the exact pass sequence `Malgo.Query.Engine`'s `LinkedProgram` handler
-and `Malgo.Backend.Zig` run in production, just without discarding the
-intermediate values. Only the target module's own definitions are traced (no
-Builtin/Prelude linking): linking in every dependency's definitions would
-bury the interesting diff in Prelude noise, and each pass rewrites
-definitions independently anyway. -/
+Mirrors the pass sequence `Malgo.Query.Engine`'s `LinkedProgram` handler
+runs in production, just without discarding the intermediate values. Only the
+target module's own definitions are traced (no Builtin/Prelude linking):
+linking in every dependency's definitions would bury the interesting diff in
+Prelude noise, and each pass rewrites definitions independently anyway. -/
 
 namespace Malgo.Debug.Pipeline
 
@@ -42,8 +41,7 @@ initialize prebuiltRef : IO.Ref (Option (Std.TreeMap ModuleName Malgo.Rename.Int
   IO.mkRef none
 
 private def tracePrebuildFlag : Flag :=
-  { noOptimize := false, lambdaLift := false, debugMode := false, testMode := true,
-    target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
+  { target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
 
 private def getPrebuiltInterfaces : IO (Std.TreeMap ModuleName Malgo.Rename.Interface) := do
   match ← prebuiltRef.get with
@@ -67,8 +65,7 @@ def runTrace (srcPath : System.FilePath) (useInfer : Bool) (malgo2025 : Bool) :
     IO (List Stage) := do
   let ws ← Workspace.setup
   let flag : Flag :=
-    { noOptimize := false, lambdaLift := false, debugMode := false, testMode := true,
-      target := .eval, evalMode := .smallStep, useInfer, programArgs := [] }
+    { target := .eval, evalMode := .smallStep, useInfer, programArgs := [] }
   let features : FeatureFlags := if malgo2025 then FeatureFlags.ofList [.malgo2025] else {}
   MalgoM.run flag features do
     let text ← IO.FS.readFile srcPath
@@ -88,35 +85,16 @@ def runTrace (srcPath : System.FilePath) (useInfer : Bool) (malgo2025 : Bool) :
           pure bg
         else pure elaborated
       let fun_ ← Malgo.Sequent.ToFun.pass mn bindGroup
-      -- Saturated-constructor inlining and reuse-hint insertion now run
-      -- first thing inside toCore (shared by every backend), not as
-      -- Join-IR-local Zig passes; traced here at the Fun IR level, where
-      -- the rewrites actually happen. `toCoreFrom specializedFun` reuses
-      -- this same specialization, so `core` reflects the real
-      -- post-specialization pipeline without re-minting its temporaries.
-      let saturatedFun := Malgo.Sequent.SaturateCtor.saturateProgram fun_
-      let specializedFun ← Malgo.Sequent.ReuseSpecialize.specializeProgram mn saturatedFun
-      let core ← Malgo.Sequent.ToCore.toCoreFrom mn specializedFun
+      let core ← Malgo.Sequent.ToCore.toCore mn fun_
       let flat ← Malgo.Sequent.Core.Flat.flatProgram mn core
       let joined ← Malgo.Sequent.Core.Join.joinProgram mn flat
-      let stages ← Malgo.Backend.Zig.runZigStages mn joined
-      let reuseNote := match Malgo.Backend.Zig.RcCheck.checkProgram stages.reuse with
-        | .ok () => ""
-        | .error violations =>
-          "-- RC CHECK VIOLATIONS:\n" ++ String.join (violations.map fun v => s!"--   {repr v}\n")
       pure <|
         [ { name := "Parse", rendered := PrettyIR.renderParsedModule parsed },
           { name := "Rename", rendered := PrettyIR.renderBindGroup renamedBindGroup } ] ++
         (if malgo2025 then [{ name := "Elaborate", rendered := PrettyIR.renderBindGroup elaborated }] else []) ++
         [ { name := "ToFun", rendered := PrettyIR.renderFun fun_ },
-          { name := "SaturateCtor", rendered := PrettyIR.renderFun saturatedFun },
-          { name := "ReuseSpecialize", rendered := PrettyIR.renderFun specializedFun },
           { name := "ToCore", rendered := PrettyIR.renderCoreFull core },
           { name := "Flat", rendered := PrettyIR.renderFlat flat },
-          { name := "Join", rendered := PrettyIR.renderJoin joined },
-          { name := "ClosureConv", rendered := PrettyIR.renderZigIr stages.closureConv.program },
-          { name := "Peephole", rendered := PrettyIR.renderZigIr stages.peephole.program },
-          { name := "Perceus", rendered := PrettyIR.renderZigIr stages.perceus.program },
-          { name := "Reuse", rendered := reuseNote ++ PrettyIR.renderZigIr stages.reuse.program } ]
+          { name := "Join", rendered := PrettyIR.renderJoin joined } ]
 
 end Malgo.Debug.Pipeline

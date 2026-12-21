@@ -10,9 +10,7 @@ import Malgo.Backend.Go.Runtime
 
 There is no intermediate IR and no closure conversion. Go has real closures
 and a garbage collector, so a Malgo lambda becomes a Go function literal and
-a record field becomes a Go closure over its environment — the machinery the
-Zig backend needs (ANF, lambda lifting, an explicit captures array, the
-self-passing convention, Perceus/Reuse/RcCheck) has no counterpart here.
+a record field becomes a Go closure over its environment.
 
 What Go does *not* give us is guaranteed tail calls, and this IR is CPS. So
 the trampoline survives: a generated function returns an `Action` naming the
@@ -20,8 +18,7 @@ call it wants and `run` dispatches in a loop. See `runtime/go/runtime.go`.
 
 Every Malgo name becomes a Go variable of type `Value`, including
 continuations — a continuation is an `Fn`, and `Fn` satisfies `Value`. That
-uniformity is what lets `cut`, `join` and `apply` share one representation
-instead of the two the Zig backend distinguishes.
+uniformity is what lets `cut`, `join` and `apply` share one representation.
 
 `Normalize` must run first. It eliminates `Cut (Mu x s) k`, and with that
 gone no `Mu` reaches a producer position the `ir-invariants` gate allows, so
@@ -184,8 +181,8 @@ partial def compileProducer (ind : String) (ownership : OwnershipMap) (env : Loc
     pure s!"Fn(func(a0, a1 Value) Action \{\n{binds}{body}{ind}})"
   | .object _ fields => do
     let inner := ind ++ "\t\t"
-    -- Ascending field order, matching the interpreter and the Zig runtime's
-    -- `NamedField` slice. The runtime never iterates a map for this reason.
+    -- Ascending field order, matching the interpreter. The runtime never
+    -- iterates a map for this reason.
     let sorted := fields.toArray.qsort (fun a b => a.1 < b.1) |>.toList
     let entries ← sorted.mapM fun (fieldName, ret, stmt) => do
       let body ← compileStatement inner (classifyJoins stmt) {} stmt
@@ -212,8 +209,7 @@ produced value, as statements in the current scope. This is what replaces a
 `Local` join: instead of allocating a closure and bouncing the trampoline
 through it, the consumer's body lands here.
 
-Mirrors the Zig backend's `ClosureConv.convertApply`. `compileConsumer` also
-routes through it, so the two paths cannot drift. -/
+`compileConsumer` also routes through it, so the two paths cannot drift. -/
 partial def applyConsumer (ind : String) (ownership : OwnershipMap) (env : LocalEnv)
     (consumer : Consumer) (value : String) : MalgoM String :=
   match consumer with
@@ -379,9 +375,8 @@ private def goPrelude : String :=
    \t\"strconv\"\n\t\"strings\"\n\t\"unicode/utf8\"\n)\n"
 
 /-- Entry point, if the module defines one. A module without `main` compiles
-to a program that does nothing, rather than to a link error — the same choice
-the Zig backend makes, and the reason the golden sweep needs no skip list for
-library-only testcases. -/
+to a program that does nothing, rather than to a link error — the reason the
+golden sweep needs no skip list for library-only testcases. -/
 private def entryCall (moduleName : ModuleName) (program : Program) : String :=
   let mainId : Malgo.Id := { name := "main", moduleName, sort := .external }
   if program.definitions.any (fun d => d.name == mainId) then
@@ -406,7 +401,7 @@ def compileToGo (moduleName : ModuleName) (program : Program) : MalgoM String :=
     ++ "\n// ===== Entry point =====\n\n"
     ++ "func main() {\n\tinitRuntime()\n\tsetArgv(os.Args)\n"
     ++ entryCall moduleName normalized
-    ++ "\treportStats()\n}\n"
+    ++ "}\n"
 
 /-! ## Unit checks -/
 

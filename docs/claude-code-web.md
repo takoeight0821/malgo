@@ -1,6 +1,6 @@
 # Claude Code on the web
 
-This repo's toolchain (elan/Lean, mise, Zig, Chez Scheme) pulls binaries
+This repo's toolchain (elan/Lean, mise, Go) pulls binaries
 from several vendor origins that Claude Code on the web's **Trusted**
 network access level does not allowlist by default. Without configuring
 the cloud environment as described here, `lake build` fails partway
@@ -25,23 +25,15 @@ common package managers** checked, and add:
 ```
 release.lean-lang.org
 elan.lean-lang.org
-ziglang.org
+go.dev
 mise.jdx.dev
 ```
 
 `release.lean-lang.org`/`elan.lean-lang.org` are required for any
-`lake build`. `ziglang.org` is required for the Zig backend (`malgo
-compile`, `zig-golden`, self-hosting) but not for the plain Lean test
-suite (`lake test` only shells out to `zig` from the `malgo compile`
-code path — see `Malgo/Backend/Zig/Toolchain.lean` — not from the
-golden/gate tests `lake test` itself runs). `mise.jdx.dev` is required to
-install `mise` itself, which this repo's `mise.toml` uses to pin `zig`
-and `chezscheme` versions.
-
-Chez Scheme (`mise run scheme-golden`) is optional and not covered above:
-`mise`'s `chezscheme` plugin builds it from source from a host we haven't
-pinned down here. If you need the Scheme backend gates, use **Full**
-network access instead of Custom for this environment.
+`lake build`. `go.dev` is required for the Go toolchain used by
+`malgo compile`, `go-golden`, and self-hosting. `mise.jdx.dev` is required
+to install `mise` itself, which this repo's `mise.toml` uses to pin the
+`go` version.
 
 ## Environment variables
 
@@ -61,11 +53,11 @@ see [Setup scripts vs. SessionStart hooks](https://code.claude.com/docs/en/cloud
 so it's cached across sessions in this environment for about a week
 instead of re-running every time. It installs elan, mise, and pre-fetches
 the exact toolchain versions this repo pins — `lean-toolchain` and
-`mise.toml`'s `zig`/`chezscheme` — so update the hardcoded versions below
+`mise.toml`'s `go` — so update the hardcoded versions below
 if those files change. If you forget: it isn't a correctness bug, only a
 speed one. The SessionStart hook below reconciles against the actual
 checkout every session (`lake build` auto-resolves the toolchain from
-`lean-toolchain`; `mise install` re-resolves `zig`/`chezscheme` from
+`lean-toolchain`; `mise install` re-resolves `go` from
 `mise.toml`), so a stale pre-fetch here just means that reconciliation
 falls back to a network fetch instead of using the cached one.
 
@@ -73,14 +65,6 @@ falls back to a network fetch instead of using the cached one.
 #!/bin/bash
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
-
-# Headers Chez Scheme's from-source build needs (see mise.toml's chezscheme
-# comment); harmless no-op if network access doesn't reach its build source.
-# apt-get update and install are split so one broken/unreachable repo in
-# update doesn't skip the install via a short-circuited &&.
-apt-get update -qq >/dev/null 2>&1 || true
-apt-get install -y -qq --no-install-recommends \
-  build-essential libx11-dev libncurses-dev >/dev/null 2>&1 || true
 
 # elan (Lean 4 toolchain manager) -- installer is GitHub-hosted, Trusted by
 # default; the toolchain fetch that follows needs release.lean-lang.org
@@ -94,14 +78,13 @@ export PATH="$HOME/.elan/bin:$PATH"
 # Keep in sync with lean-toolchain.
 elan toolchain install leanprover/lean4:v4.32.0 || true
 
-# mise (pins zig/chezscheme for this repo's tasks; see mise.toml).
+# mise (pins go for this repo's tasks; see mise.toml).
 if ! command -v mise >/dev/null 2>&1; then
   curl --retry 3 -fsSL https://mise.jdx.dev/install.sh | sh || true
 fi
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 # Keep in sync with mise.toml's [tools] versions.
-mise use -g zig@0.16.0 || true
-mise use -g chezscheme@10.4.1 || true
+mise use -g go@1.26.7 || true
 ```
 
 This deliberately doesn't try to persist `PATH` for later shells (e.g. via
@@ -120,7 +103,7 @@ checks `CLAUDE_CODE_REMOTE`. Unlike the setup script above, a fresh clone
 has no `.lake` build cache, so it re-runs `lake build` every session —
 this is the one setup step per-session latency can't avoid. Besides
 exporting `PATH` for what the setup script installed, it also runs `mise
-install` from the checkout so `zig`/`chezscheme` get reconciled against
+install` from the checkout so `go` gets reconciled against
 `mise.toml` even if the setup script's own pre-fetch drifted out of sync
 (see the note above). It does not install elan or the Lean toolchain
 itself — if it reports `elan: NOT FOUND`, the setup script above hasn't

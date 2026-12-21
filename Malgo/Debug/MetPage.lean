@@ -129,18 +129,6 @@ private def helpSections : List (String × List (String × String)) :=
         ("extern f(args)", "foreign call"),
         ("#op(args)", "primitive operation"),
         ("if0 p then {..} else {..}", "branch on p == 0") ]),
-    ("Zig backend ANF IR (ClosureConv → Peephole → Perceus → Reuse)",
-      [ ("toplevel / closure / field fn", "function kind — closure/field fns receive a self param, toplevel doesn't"),
-        ("let x = expr", "bind a fresh value"),
-        ("dup x / drop x", "Perceus reference counting: dup adds a reference, drop releases one"),
-        ("dropReuse tok = x / n", "Reuse pass: drop x's reference, remember it as an n-field reuse token"),
-        ("reuse tok Tag(args)", "rebuild a struct in place via tok's token when possible"),
-        ("return ..", "a terminator: the function's tail call / return value"),
-        ("if guard then {..} else {..}", "branch (pattern-match compilation)"),
-        ("panic \"msg\"", "unreachable / no matching branch"),
-        ("x.cap[i]", "read the i-th capture out of a closure/self"),
-        ("x!field", "force a lazy record field"),
-        (".kind == / .tag == / == lit", "pattern-match guard tests") ]),
     ("Shared",
       [ ("name#N", "an internal (module-local) identifier, disambiguated by a unique number"),
         ("name$N", "a compiler-generated temporary identifier"),
@@ -205,7 +193,7 @@ def renderPage (srcPath : String) (stages : List Stage) : String :=
 <div class=\"layout\">
 <main class=\"content\">
 <h1>MET — M-exp-Tracer</h1>
-<p>Every pipeline stage traced for {escapeHtml srcPath}, Parse through the Zig backend's Reuse pass:</p>
+<p>Every pipeline stage traced for {escapeHtml srcPath}, Parse through Join:</p>
 {navHtml stages}
 {sectionsHtml stages}
 </main>

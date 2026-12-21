@@ -139,9 +139,8 @@ inductive EvalError where
   | invalidArguments (range : Range) (name : String) (values : List Value)
   /-- `malgo_panic`: a fatal, uncatchable error carrying a user-supplied
   message (Builtin.mlg's `panic : String -> a`). Not control-flow like
-  `exitSuccess`/`exitWith` below -- unlike those, the Zig/Scheme backends
-  both treat this as an error (Zig: `panic(msg)` to stderr + `exit(1)`;
-  Scheme: `(error 'panic msg)`), so it belongs with the other `EvalError`
+  `exitSuccess`/`exitWith` below -- the Go backend likewise treats this as
+  an error (stderr + exit(1)), so it belongs with the other `EvalError`
   cases and terminates via the same throw-and-render path as `noMatch`.
   Carries no `range`, unlike most `EvalError` cases above (same shape as
   `exitSuccess`/`exitWith` below): `panic` is a shared Malgo-level wrapper
@@ -567,8 +566,7 @@ def stringAtImpl (range : Range) (i : Int64) (s : String) : EvalM Value :=
 /-! ## Primitive dispatch (`fetchPrimitive`) -/
 
 def fetchPrimitive (range : Range) (name : String) (values : List Value) : EvalM Value := do
-  if name == "reuseHint" then unaryPrim range name (fun _ v => pure v) values
-  else if name == "malgo_unsafe_cast" then unaryPrim range name (fun _ v => pure v) values
+  if name == "malgo_unsafe_cast" then unaryPrim range name (fun _ v => pure v) values
   else if name.startsWith "malgo_add_" then binaryPrim range name addValue values
   else if name.startsWith "malgo_sub_" then binaryPrim range name subValue values
   else if name.startsWith "malgo_mul_" then binaryPrim range name mulValue values

@@ -1,7 +1,7 @@
 # MET — M-exp-Tracer
 
-MET runs a `.mlg` file through the full compilation pipeline — Parse through the
-Zig backend's `Reuse` pass — and renders every stage's intermediate representation
+MET runs a `.mlg` file through the compilation pipeline — Parse through Join
+IR — and renders every stage's intermediate representation
 in a Malgo-ish ASCII notation, for side-by-side or unified-diff comparison between
 adjacent stages. It exists to make the effect of a specific pass on a specific
 program visible without instrumenting the compiler or reading raw IR dumps by hand.
@@ -39,7 +39,7 @@ in place of the server's `?view=diff` query parameter):
   again with word-level sub-highlighting within a paired removed/added line.
 
 The word-level highlighting matters more than it might sound: a single renamed
-identifier or a single inserted `dup` no longer paints its whole line red/green —
+identifier no longer paints its whole line red/green —
 only the token that actually changed does. This is implemented as a two-pass diff
 (`Malgo.Debug.DiffView`, a Myers diff): first line-by-line, then, for a
 same-position "replace" (a run of removed lines immediately followed by a run of
@@ -47,14 +47,14 @@ added lines — the shape every changed statement takes in this renderer), word-
 within each paired line.
 
 A sidebar on every page is a legend for MET's own notation — it is explicitly *not*
-real Malgo syntax, since several stages (Core IR sequent-calculus notation, the Zig
-backend's ANF IR) have no surface-syntax equivalent at all.
+real Malgo syntax, since several stages (Core IR sequent-calculus notation)
+have no surface-syntax equivalent at all.
 
 ## The stages traced
 
 `Malgo.Debug.Pipeline.runTrace` mirrors the exact pass sequence
-`Malgo.Query.Engine`'s `LinkedProgram` query and `Malgo.Backend.Zig`'s `ZigPass` run
-in production, just without discarding the intermediate values, and without linking
+`Malgo.Query.Engine`'s `LinkedProgram` query runs in production, just without
+discarding the intermediate values, and without linking
 in `Builtin`/`Prelude` (linking every dependency's definitions in would bury the
 interesting diff in Prelude noise; every pass rewrites definitions independently of
 its imports anyway). In order:
@@ -65,23 +65,12 @@ its imports anyway). In order:
 | `Rename` | `RenamePass` | |
 | `Elaborate` | `ElaboratePass` | Only with `--malgo2025` |
 | `ToFun` | `ToFunPass` | Fun IR |
-| `SaturateCtor` | `Malgo.Sequent.SaturateCtor` | Inlines saturated constructor calls |
-| `ReuseSpecialize` | `Malgo.Sequent.ReuseSpecialize` | Inserts `reuseHint` calls |
 | `ToCore` | `toCore` | Core IR (sequent calculus) |
 | `Flat` | `flatProgram` | Flat IR |
 | `Join` | `joinProgram` | Join IR |
-| `ClosureConv` | `ClosureConv.convertProgram` | Zig backend's own ANF IR |
-| `Peephole` | `peepholeProgram` | Scrutinee-tuple elimination |
-| `Perceus` | `perceusProgram` | `dup`/`drop` insertion |
-| `Reuse` | `reuseProgram` | FBIP reuse-token pairing; also runs `RcCheck` and prepends any violation as a comment |
-
 Only `InferPass` is conditionally run (`--infer`) *without* a dedicated stage of its
 own — its output feeds `ToFunPass` the same way `RefinePass`'s would in the
 production pipeline, but MET does not currently render a `Refine`/typed-AST stage.
-
-The backend stages are implemented in `Malgo/Backend/Zig.lean` and
-`Malgo/Backend/Zig/`; the ownership passes are in `Perceus.lean`,
-`Reuse.lean`, and `RcCheck.lean` in that directory.
 
 ## Architecture
 
@@ -91,8 +80,8 @@ The backend stages are implemented in `Malgo/Backend/Zig.lean` and
   page rendering.
 - **`Malgo.Debug.PrettyIR`** (`Malgo/Debug/PrettyIR.lean`) is a best-effort,
   non-round-trippable renderer for every IR from surface syntax through
-  `Core.Full`/`Flat`/`Join` to the Zig backend's own IR — the source of the ASCII
-  notation the sidebar legend explains.
+  `Core.Full`/`Flat`/`Join` — the source of the ASCII notation the sidebar
+  legend explains.
 - **`Malgo.Debug.DiffView`** (`Malgo/Debug/DiffView.lean`) implements the
   line-then-word diffing described above, independent of HTML rendering.
 - **`Malgo.Debug.MetPage`** (`Malgo/Debug/MetPage.lean`) renders the precomputed

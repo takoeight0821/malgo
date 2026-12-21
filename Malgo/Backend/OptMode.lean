@@ -1,8 +1,7 @@
-/-! The `--opt` level, shared by every backend `malgo compile` can target.
+/-! The `--opt` level for `malgo compile`.
 
 The three names are the user-facing vocabulary; what each one means is the
-toolchain's business (`Backend/Zig/Toolchain.lean`, `Backend/Go/Toolchain.lean`),
-and the two disagree — Zig has real optimization levels, Go has one code
+Go toolchain's business (`Backend/Go/Toolchain.lean`): Go has one code
 generator and a debug switch. -/
 
 namespace Malgo.Backend

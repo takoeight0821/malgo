@@ -61,12 +61,12 @@ log "precompile phase complete (${#precompile[@]} files)"
 
 NATIVE_MAIN="$MALGO_WORK_DIR/malgoc"
 mkdir -p "$MALGO_WORK_DIR"
-if ! command -v zig >/dev/null 2>&1; then
-  echo "zig not found on PATH (set ZIG_BIN_DIR or run 'mise install' / activate mise)." >&2
+if ! command -v go >/dev/null 2>&1; then
+  echo "go not found on PATH (run 'mise install' / activate mise)." >&2
   exit 1
 fi
-log "compiling Main.mlg to a native binary via the Zig backend"
-if ! "$MALGO" compile runtime/malgo/compiler/Main.mlg -o "$NATIVE_MAIN" --opt release-fast; then
+log "compiling Main.mlg to a native binary via the Go backend"
+if ! "$MALGO" compile runtime/malgo/compiler/Main.mlg -o "$NATIVE_MAIN" --target go --opt release-fast; then
   log "native compilation failed"
   exit 1
 fi
@@ -225,8 +225,8 @@ printf 'PASS: %s\nFAIL: %s\nTIMEOUT: %s\n' "$pass" "$fail" "$timeout_count"
 # `test/Test/Main.lean`, whose `evalHarnessUnsupported` excludes these same
 # three cases from ever getting a `.golden/Malgo.Sequent.Eval/*` entry --
 # which is also why the sweep above, which discovers its cases by listing
-# that directory, never runs them). Unlike the Lean/Zig/Scheme backends,
-# the self-hosted evaluator's `Main.mlg` always exits 0 and reports the
+# that directory, never runs them). Unlike the Lean interpreter and Go
+# backend, the self-hosted evaluator's `Main.mlg` always exits 0 and reports the
 # panic on stdout (`"Runtime error: " ++ msg`), so this checks stdout
 # content, not exit status.
 panic_fail=0
@@ -264,49 +264,4 @@ if [[ $panic_fail -eq 0 ]]; then
   log "panic gate: ${#panic_scenarios[@]}/${#panic_scenarios[@]} passed"
 fi
 
-# One extra serial run of the evaluator already built above, instrumented, to gate
-# the selfhost-l1 counters (#399). Costs ~1s: this is the tier #385's own baseline
-# reading came from, and the sweep above is parallel so its wall clock is
-# meaningless while counters from a single serial run are not. Only total_allocs /
-# dispatches / force_depth_max are gated -- see scripts/perf-baseline.sh for why
-# reuse_hits is reported instead.
-BASELINE="${BASELINE:-bench/perf-baseline.json}"
-perf_fail=0
-if [[ $fail -eq 0 ]] && [[ -f "$BASELINE" ]] && command -v jq >/dev/null 2>&1; then
-  log "measuring selfhost-l1 counters"
-  stats_file=$(mktemp)
-  if MALGO_RC_STATS=1 timeout "$CASE_TIMEOUT" "$NATIVE_MAIN" \
-       test/testcases/malgo/Fib.mlg >/dev/null 2>"$stats_file"; then
-    stats_line=$(grep '^MALGO-STATS:' "$stats_file" | tail -n 1)
-    case "$stats_line" in
-      ''|*'?'*)
-        log "perf gate: unusable MALGO-STATS line ('$stats_line')"
-        perf_fail=1
-        ;;
-      *)
-        for field in total_allocs dispatches force_depth_max; do
-          actual_v=$(sed -n "s/.*$field=\([0-9]*\).*/\1/p" <<< "$stats_line")
-          base_v=$(jq -r --arg f "$field" '.tiers["selfhost-l1"].counters[$f] // empty' "$BASELINE")
-          if [[ -z "$base_v" ]]; then
-            log "perf gate: no selfhost-l1 baseline for $field -- skipping"
-          elif [[ "$field" == "force_depth_max" && "$actual_v" -ne "$base_v" ]]; then
-            log "perf gate FAIL: force_depth_max changed ($base_v -> $actual_v); see #382"
-            perf_fail=1
-          elif [[ "$field" != "force_depth_max" && "$actual_v" -gt "$base_v" ]]; then
-            log "perf gate FAIL: $field rose ($base_v -> $actual_v, +$((actual_v - base_v)))"
-            perf_fail=1
-          elif [[ "$actual_v" -lt "$base_v" ]]; then
-            log "perf gate: $field improved ($base_v -> $actual_v) -- record with 'mise run perf-baseline -- --tier=selfhost-l1 --update'"
-          fi
-        done
-        ;;
-    esac
-  else
-    log "perf gate: instrumented selfhost-l1 run failed -- not gating"
-  fi
-  rm -f "$stats_file"
-else
-  [[ -f "$BASELINE" ]] || log "perf gate: no $BASELINE -- skipping"
-fi
-
-[[ $fail -eq 0 && $perf_fail -eq 0 && $panic_fail -eq 0 ]]
+[[ $fail -eq 0 && $panic_fail -eq 0 ]]

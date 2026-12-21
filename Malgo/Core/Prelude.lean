@@ -325,8 +325,6 @@ instance : Pretty Range where
 /-- Compilation target backend. -/
 inductive Target where
   | eval
-  | scheme
-  | zig
   | go
   deriving BEq, Repr
 
@@ -337,10 +335,6 @@ inductive EvalMode where
   deriving BEq, Repr
 
 structure Flag where
-  noOptimize : Bool
-  lambdaLift : Bool
-  debugMode : Bool
-  testMode : Bool
   target : Target
   evalMode : EvalMode
   useInfer : Bool

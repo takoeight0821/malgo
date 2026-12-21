@@ -16,11 +16,9 @@ name is instead stored or handed to someone else: `invoke`'s consumer,
 variable of a nested `lambda`/`object`/`mu` body. `promoteEscapingCaptures`
 then closes the set under "referenced by an escaping join's consumer".
 
-Both backends want this, for different reasons. Zig *needs* it: with no GC
-and no closures, an escaping join has to be lifted to its own function with
-an explicit captures array. Go is already correct without it — it makes
-every join a Go closure — and uses it purely to stop allocating one, and to
-stop bouncing the trampoline, for the ~35% of joins that are `Local`.
+The Go backend is already correct without this — it can make every join a Go
+closure — and uses it purely to stop allocating that closure and bouncing the
+trampoline for the joins that are `Local`.
 
 Two preconditions, both currently guaranteed by how Join IR is built:
 

@@ -1,5 +1,5 @@
-import Malgo.Prelude
-import Malgo.Monad
+import Malgo.Core.Prelude
+import Malgo.Core.Monad
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Core.Normalize
 import Malgo.Sequent.Core.Escape

@@ -1,20 +1,20 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Monad
-import Malgo.Module
-import Malgo.Interface
+import Malgo.Core.Prelude
+import Malgo.Core.Monad
+import Malgo.Core.Module
+import Malgo.Core.Interface
 import Malgo.Query
-import Malgo.Parser
+import Malgo.Parser.Pass
 import Malgo.Rename.RnEnv
 import Malgo.Rename.Pass
-import Malgo.Elaborate
+import Malgo.Elaborate.Pass
 import Malgo.Sequent.ToFun
 import Malgo.Sequent.ToCore
 import Malgo.Sequent.Core.Flat
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Core.Json
-import Malgo.Infer
+import Malgo.Infer.Pass
 
 /-! Port of `srcMalgo/Query/Engine.hs`: the memoized query handlers over a
 `QueryDB`, plus reverse-dependency invalidation (`reverseDepClosure`,

@@ -22,6 +22,17 @@ The compiler lands at `.lake/build/bin/malgo`.
 ## Project Structure
 
 - `Malgo/` - the compiler (modules `Malgo.*`)
+- `Malgo/Core/` - compiler-wide types and utilities
+- `Malgo/Syntax/` - the phase-indexed surface AST and syntax extensions
+- `Malgo/Parser/` - source parsing and parser passes
+- `Malgo/Rename/` - name resolution and rename state
+- `Malgo/Elaborate/` - codata elaboration passes
+- `Malgo/Infer/` - constraint-based type inference
+- `Malgo/Sequent/` - functional, core, flat, and join intermediate representations
+- `Malgo/Query.lean` and `Malgo/Query/` - query database and memoized compilation engine
+- `Malgo/Backend/` - Scheme, Zig, and Go code generation
+- `Malgo/Lint/` - linter rules, traversal, and diagnostics
+- `Malgo/Debug/` - IR debugging and fingerprint utilities
 - `Malgo/Cli.lean` - CLI argument parsing and command dispatch
 - `Malgo/Debug/Fingerprint.lean` - IR fingerprints used by debugging and tests
 - `Main.lean` - thin executable entry point for the CLI
@@ -234,13 +245,13 @@ All under `Malgo/`.
 ### Key Modules
 
 - `Malgo.Driver` - Pipeline orchestration
-- `Malgo.Syntax` - Phase-indexed AST
-- `Malgo.Pass` - Compiler pass abstraction
+- `Malgo.Syntax.Ast` - Phase-indexed AST
+- `Malgo.Core.Pass` - Compiler pass abstraction
 - `Malgo.Parser.*` - Parsing (CStyle grammar; the historical Regular-syntax parser was removed)
 - `Malgo.Rename.*` - Name resolution and desugaring
 - `Malgo.Sequent.Eval` - Interpreter for Join IR
-- `Malgo.Monad` - `MalgoM`, the compiler's monad (`ReaderT Ctx (EIO CompileError)`)
-- `Malgo.Features` - Feature flag system
+- `Malgo.Core.Monad` - `MalgoM`, the compiler's monad (`ReaderT Ctx (EIO CompileError)`)
+- `Malgo.Core.Features` - Feature flag system
 
 ## Self-Hosting Levels
 

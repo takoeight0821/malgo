@@ -25,7 +25,7 @@
 # that runs one case would otherwise spend more time building than testing. The
 # built evaluator needs nothing from `.malgo-work` -- it reads `Main.mlg` and its
 # imports as source at run time, and `.malgo-work` is the Lean compiler's own
-# workspace (Malgo/Module.lean) -- so the binary alone is enough to hand to
+# workspace (Malgo/Core/Module.lean) -- so the binary alone is enough to hand to
 # another machine.
 #
 # This script verifies the metacircular property: the Malgo evaluator

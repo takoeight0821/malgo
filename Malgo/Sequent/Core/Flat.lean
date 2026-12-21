@@ -1,8 +1,8 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Monad
-import Malgo.Module
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Monad
+import Malgo.Core.Module
+import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 import Malgo.Sequent.Core.Full

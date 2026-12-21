@@ -1,10 +1,10 @@
 import Malgo.Backend.Zig.Ir
 import Malgo.Backend.Zig.Stage
-import Malgo.Prelude
+import Malgo.Core.Prelude
 import Malgo.Sequent.Fun
-import Malgo.Monad
-import Malgo.Id
-import Malgo.Module
+import Malgo.Core.Monad
+import Malgo.Core.Id
+import Malgo.Core.Module
 
 /-! Port of `srcMalgo/Backend/Zig/Reuse.hs`: Koka-style reuse-token
 insertion (FBIP). Runs AFTER Perceus (needs its `Drop` placement) and

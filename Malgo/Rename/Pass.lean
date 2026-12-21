@@ -1,10 +1,10 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Id
-import Malgo.Monad
-import Malgo.Module
-import Malgo.Pass
-import Malgo.Syntax
+import Malgo.Core.Id
+import Malgo.Core.Monad
+import Malgo.Core.Module
+import Malgo.Core.Pass
+import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 import Malgo.Rename.RnEnv
 import Malgo.Rename.RnState

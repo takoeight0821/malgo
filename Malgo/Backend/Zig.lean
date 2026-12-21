@@ -1,5 +1,5 @@
-import Malgo.Monad
-import Malgo.Module
+import Malgo.Core.Monad
+import Malgo.Core.Module
 import Malgo.Sequent.Core.Join
 import Malgo.Backend.Zig.Ir
 import Malgo.Backend.Zig.Stage

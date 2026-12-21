@@ -1,10 +1,10 @@
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Pass
-import Malgo.Syntax
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Pass
+import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
-import Malgo.Monad
+import Malgo.Core.Monad
 
 /-! Port of `srcMalgo/Elaborate.hs`: the codata elaboration pass.
 

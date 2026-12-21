@@ -1,6 +1,6 @@
 import Malgo.Parser.CStyle
-import Malgo.Module
-import Malgo.Features
+import Malgo.Core.Module
+import Malgo.Core.Features
 
 /-! Port of `srcMalgo/Parser/Wrapper.hs` (pragma extraction) and the
 `ParserPass` entry in `srcMalgo/Parser.hs`.

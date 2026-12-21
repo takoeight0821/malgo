@@ -1,12 +1,12 @@
 import Std.Data.HashMap
 import Std.Data.TreeMap
 import Std.Data.TreeMap.Raw
-import Malgo.Prelude
-import Malgo.Id
-import Malgo.Module
-import Malgo.Monad
-import Malgo.Pass
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Id
+import Malgo.Core.Module
+import Malgo.Core.Monad
+import Malgo.Core.Pass
+import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 

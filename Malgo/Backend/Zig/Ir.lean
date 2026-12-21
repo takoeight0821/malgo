@@ -1,5 +1,5 @@
 import Std.Data.TreeSet
-import Malgo.Prelude
+import Malgo.Core.Prelude
 import Malgo.Sequent.Fun
 
 /-! Port of `srcMalgo/Backend/Zig/Ir.hs`: the Zig backend's internal IR,

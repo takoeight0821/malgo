@@ -1,8 +1,8 @@
 import Std.Data.TreeMap
 import Std.Data.TreeSet
-import Malgo.Prelude
-import Malgo.Path
-import Malgo.SExpr
+import Malgo.Core.Prelude
+import Malgo.Core.Path
+import Malgo.Core.SExpr
 
 /-! Port of `srcMalgo/Module.hs`: module names, the workspace mirror, and
 the `Resource` artifact-serialization class.

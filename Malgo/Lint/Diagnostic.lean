@@ -1,5 +1,5 @@
-import Malgo.Prelude
-import Malgo.Doc
+import Malgo.Core.Prelude
+import Malgo.Debug.Doc
 
 /-! Port of `srcMalgo/Lint/Diagnostic.hs`: diagnostics emitted by the Malgo
 linter. -/

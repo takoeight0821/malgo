@@ -1,6 +1,6 @@
 import Std.Data.TreeMap
-import Malgo.Prelude
-import Malgo.Id
+import Malgo.Core.Prelude
+import Malgo.Core.Id
 import Malgo.Sequent.Fun
 
 /-! Port of `srcMalgo/Sequent/SaturateCtor.hs`: a pure `Fun.Program →

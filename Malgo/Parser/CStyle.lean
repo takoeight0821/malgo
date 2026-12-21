@@ -1,8 +1,8 @@
 import Malgo.Parser.Prim
-import Malgo.Syntax
+import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
-import Malgo.Module
-import Malgo.Features
+import Malgo.Core.Module
+import Malgo.Core.Features
 
 /-! Port of `srcMalgo/Parser/CStyle.hs`: the whole surface grammar.
 

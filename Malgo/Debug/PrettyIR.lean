@@ -9,10 +9,8 @@ import Malgo.Sequent.Core.Join
 import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 
-/-! Port of `srcMalgo/Debug/PrettyIR.hs`: renders each stage of the
-compilation pipeline in Malgo-ish syntax, for the MET (M-exp-Tracer) debug
-tool and its golden tests. Deliberately best-effort, non-round-trippable:
-the goal is a human-readable text a developer can diff between passes.
+/-! Render each compilation stage in a best-effort, non-round-trippable
+Malgo-like notation for the debug trace tool and its golden tests.
 
 The sequent-calculus IRs (Core.Full/Flat/Join) have no direct Malgo
 surface-syntax equivalent, so they use a light ASCII notation:
@@ -24,10 +22,10 @@ than raw braces/parens, so long definitions wrap onto indented lines
 instead of rendering as one huge line — which also keeps line-based
 diffing meaningful.
 
-Layout is via `Malgo.Doc` (the ported `prettyprinter`); string literals
+Layout uses `Malgo.Doc` and the project pretty-printing utilities; string literals
 that are known newline-free become `atom`, dynamic `Text`/`String`/`Id`-name
 values go through `fromString`/`renderName`/`renderId` (matching every
-`pretty` call in the Haskell source). -/
+the project's `pretty` call). -/
 
 namespace Malgo.Debug.PrettyIR
 
@@ -65,8 +63,8 @@ def renderTag : Fun.Tag → Doc
 def renderLit : Fun.Literal → Doc
   | .int32 n => atom (toString n.toInt)
   | .int64 n => atom (toString n.toInt) ++ atom "L"
-  | .float f => atom (haskellShowFloat32 f) ++ atom "f"
-  | .double d => atom (haskellShowFloat d)
+  | .float f => atom (showFloat32 f) ++ atom "f"
+  | .double d => atom (showFloat d)
   | .char c => squotes (fromString (String.singleton c))
   | .string s => dquotes (fromString s)
 
@@ -377,8 +375,8 @@ def renderJoin (p : Join.Program) : String :=
 def renderSynLit {k : Syntax.BoxKind} : Syntax.Literal k → Doc
   | .int32 n => atom (toString n.toInt)
   | .int64 n => atom (toString n.toInt) ++ atom "L"
-  | .float f => atom (haskellShowFloat32 f) ++ atom "f"
-  | .double d => atom (haskellShowFloat d)
+  | .float f => atom (showFloat32 f) ++ atom "f"
+  | .double d => atom (showFloat d)
   | .char c => squotes (fromString (String.singleton c))
   | .str s => dquotes (fromString s)
 

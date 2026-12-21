@@ -50,18 +50,15 @@
 * **changelog:** remove CHANGELOG.md file
 * add copatterns
 * **prompts:** add auto-implementing small issues prompt
-* **build:** remove unsupported GHC versions from matrix
 * **package:** bump version to 2.0.0 and update copyright year
 * **changelog:** restructure changelog for clarity and organization
 * **changelog:** add changelog configuration and template files
-* **cabal:** update dependency versions
 * **infer:** update type synonym handling with kind checks
 * **infer:** introduce Kind module and integrate into TypeRep
 * **errors:** add error cases for parser
 * **Main:** simplify EvalOpt and remove unused code
 * **Driver:** implement generateSequent and linkSequent functions
 * **Program:** add dependencies field to Program data structure
-* **Eval, Interface, Fun:** remove unused GHC options
 * **test:** remove .malgo-work directory if it exists
 * add path-based import
 * change workspace directory structure
@@ -89,7 +86,6 @@
 ### Bug Fixes
 
 * 214: Preserve Parens expressions through rename phase ([2faf6d6](https://github.com/malgo-lang/malgo/commit/2faf6d6e0ffd564279a0a587eeae9faa6b2fcc59))
-* correct comment formatting in Wrapper.hs ([abc08a6](https://github.com/malgo-lang/malgo/commit/abc08a690910bbd452db20641efafb4595578c93))
 * escape quotes in mise.toml format task ([229e0b0](https://github.com/malgo-lang/malgo/commit/229e0b0d32e594094f156f2f275dfc99a6508046))
 * handle MainNotFound error in evalProgram and improve error reporting ([d8ac92a](https://github.com/malgo-lang/malgo/commit/d8ac92a7a1105af6598fecbdb0b867f9e3b75efa))
 * handle Record capture correctly ([974997d](https://github.com/malgo-lang/malgo/commit/974997d81091c99d15899dbdbfd10ce38cb13c84))
@@ -104,18 +100,15 @@
 * **prompts:** update base branch from main to master ([1d8ac08](https://github.com/malgo-lang/malgo/commit/1d8ac08440a13a05fe69beada054d1728e4187fc))
 * remove absolute path from Show instance of ArtifactPath ([785df32](https://github.com/malgo-lang/malgo/commit/785df3272faddfb1384bbc7601746e39521f202d))
 * **rename:** fix constructor pattern handling in rnClause ([a606937](https://github.com/malgo-lang/malgo/commit/a60693744b7d15ae41f38b9b450dd11fc53de401))
-* update imports for Prettyprinter in multiple files ([a984084](https://github.com/malgo-lang/malgo/commit/a984084d1db4f65b3e74269e9b2d3a6a1d0fc8d2))
 * use Map and Set instead of HashMap and HashSet ([4d009b5](https://github.com/malgo-lang/malgo/commit/4d009b5857761b8844dc9c27566dc2dd7c454d24))
 
 
 ### Styles
 
-* **Eval, Interface, Fun:** remove unused GHC options ([eeca0b0](https://github.com/malgo-lang/malgo/commit/eeca0b0afc8e27913892eaf035d807ba7c653fb7))
 
 
 ### Miscellaneous Chores
 
-* **cabal:** update dependency versions ([96ed655](https://github.com/malgo-lang/malgo/commit/96ed6551776c1e9bd7d345365ae0c9ea06f28cf0))
 * **changelog:** add changelog configuration and template files ([4987760](https://github.com/malgo-lang/malgo/commit/49877609756b6e4c58b04a0fffa57aa90fafa137))
 * **changelog:** remove CHANGELOG.md file ([7717ec3](https://github.com/malgo-lang/malgo/commit/7717ec3b03804e56e19b0a87c97b2473776cd1b5))
 * **changelog:** restructure changelog for clarity and organization ([1989ae5](https://github.com/malgo-lang/malgo/commit/1989ae59594681a133da1e46e6c8c295fff57c25))
@@ -135,5 +128,3 @@
 
 
 ### Continuous Integration
-
-* **build:** remove unsupported GHC versions from matrix ([28a7348](https://github.com/malgo-lang/malgo/commit/28a7348ab8741c3c61add7b62c9c8bba35ebd9d3))

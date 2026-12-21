@@ -1,8 +1,8 @@
 import Malgo.Core.Prelude
 import Malgo.Syntax.Ast
 
-/-! Port of `srcMalgo/Lint/Traversal.hs`: a `Plated`-style traversal over the
-Malgo expression tree. The Haskell version is built on `microlens`; Lean has
+/-! Compiler behavior: a `Plated`-style traversal over the
+Malgo expression tree. This version is built on `microlens`; Lean has
 no lens library, so `plate` becomes the plain recursive function it would
 generate — `children` (extract the immediate sub-expressions) — from which
 `universe` follows. -/
@@ -18,7 +18,7 @@ private def stmtBody : Stmt p → Expr p
   | .noBind _ e => e
 
 /-- The immediate sub-expressions of an expression — including those nested
-inside clauses, statements and records (Haskell `toListOf plate`). -/
+inside clauses, statements and records (the `toListOf plate`). -/
 def children : Expr p → List (Expr p)
   | .apply _ a b => [a, b]
   | .opApp _ _ a b => [a, b]

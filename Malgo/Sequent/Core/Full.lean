@@ -5,12 +5,12 @@ import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 
-/-! Port of `srcMalgo/Sequent/Core/Full.hs`: the sequent-calculus Core IR
+/-! Compiler behavior: the sequent-calculus Core IR
 (`Producer`/`Consumer`/`Statement`/`Branch`), with explicit control flow.
 
 Keyword-forced renames: `Producer.Do` → `«do»`, `Consumer.Then` → `«then»`.
 `Statement.Ifz`'s `then_`/`else_` branch fields are `thenS`/`elseS`.
-The Haskell `Object` field `Map Text (Name, Statement)` becomes
+The `Object` field `Map Text (Name, Statement)` becomes
 `List (String × Name × Statement)` in ascending key order (a `Std.TreeMap`
 cannot nest in a recursive inductive); dumps sort with
 `sortAssocAscending` to match `Data.Map`'s ascending `toList`.

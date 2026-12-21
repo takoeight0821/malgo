@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end gate for the `malgo` CLI binary.
 #
-# `lake test` (and the Haskell hspec suite) call library functions in
-# process. Nothing else drives the actual executable across the corpus:
+# `lake test` calls library functions in process. This gate drives the actual
+# executable across the corpus:
 # argument handling, workspace seeding, stdin plumbing and exit codes are
 # only exercised here. `scripts/lean-parity.sh` used to cover this as a
 # side effect of comparing the two implementations; this keeps the coverage

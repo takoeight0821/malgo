@@ -6,14 +6,14 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Full
 import Malgo.Sequent.SaturateCtor
 
-/-! Port of `srcMalgo/Sequent/ToCore.hs`: the CPS conversion from the Fun
+/-! Compiler behavior: the CPS conversion from the Fun
 IR into the sequent-calculus Core (Full) IR.
 
 `toCore` runs `saturateProgram` (pure) first so saturated constructor
 applications never reach CPS conversion in curried form, then CPS-converts
 each definition, minting a fresh `return` continuation per definition.
 
-Effect mapping: Haskell `State Uniq` + `Reader ModuleName` (no errors,
+Effect mapping: the `State Uniq` + `Reader ModuleName` (no errors,
 `ErrorType = Void`) becomes `MalgoM` with the `ModuleName` threaded
 explicitly. -/
 

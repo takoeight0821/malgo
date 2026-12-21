@@ -13,7 +13,7 @@ function with no `Mu` arm.
     `m := j` throughout `s` removes the indirection.
 
 Both eliminations are capture-avoiding for free because every `Id` in the
-pipeline is already globally unique (same invariant as the Haskell). -/
+pipeline is already globally unique (same invariant as the). -/
 
 namespace Malgo.Sequent.Core.Normalize
 

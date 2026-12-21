@@ -6,29 +6,29 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Eval
 
-/-! Port of `srcMalgo/Sequent/BigStepEval.hs`: a big-step evaluator for the
+/-! Compiler behavior: a big-step evaluator for the
 Join IR. Where `Malgo.Sequent.Eval` is small-step CPS (every consumer
 callback returns `Unit`, control threaded through continuations), this one
 descends recursively and *returns* the value that reaches the innermost
-`Finish`. Haskell bridges "consumer returns `()`" to "statement returns
+`Finish`. the bridges "consumer returns `()`" to "statement returns
 `Value`" with an `IORef` that each consumer closure writes and each
 `applyConsumer` reads back.
 
 That `IORef` is defunctionalized exactly as in `Eval.lean`: it becomes an
 integer store slot (`EvalCtx.slots`). The single top-level ref and every
-`Mu`-local ref become fresh slots. The consumer closures Haskell builds are
+`Mu`-local ref become fresh slots. The consumer closures the builds are
 just two shapes — `mkConsumerValue ref env consumer` (Join labels) and the
 `Mu` producer's `\v -> writeIORef ref v` — which map to the shared
 `ConsumerK.bigStep`/`ConsumerK.writeSlot` constructors.
 
 Everything else (`Value`, `Env`, `Handlers`, `EvalCtx`, `EvalM`,
 `fetchPrimitive`, `lookupEnv`, `extendEnv`, the store, and `matchPat`) is
-reused verbatim from `Eval.lean`, mirroring the Haskell module's imports
+reused from `Eval.lean`, matching the module imports
 from `Malgo.Sequent.Eval`. The `slot` argument threaded through the
 mutual block is the current result ref: a consumer closure writes its *own*
 captured slot, while `applyConsumer`/`applyConsumerDirect` read the current
 slot after invoking it — the exact `writeIORef ref result` / `readIORef ref`
-asymmetry of the Haskell. -/
+asymmetry of the. -/
 
 namespace Malgo.Sequent.BigStepEval
 
@@ -43,7 +43,7 @@ abbrev JBranch := Malgo.Sequent.Core.Join.Branch
 
 /-- Read the current result slot back after a consumer has written to it.
 The slot is always seeded (the top-level ref and every `Mu` slot start at
-`Struct Tuple []`), so the default is unreachable — it mirrors Haskell's
+`Struct Tuple []`), so the default is unreachable — it mirrors the
 `readIORef ref` on a ref initialised to `Struct Tuple []`. -/
 private def readSlot (slot : Nat) : EvalM Value :=
   return (← storeGet? slot).getD (.struct .tuple [])
@@ -108,7 +108,7 @@ partial def applyConsumer (slot : Nat) (env : Env) (range : Range) (name : Name)
   | .consumer k => do applyConsumerRepr k value; readSlot slot
   | _ => throw (.expectConsumer range value)
 
-/-- Run a defunctionalized consumer closure for its effect (Haskell's
+/-- Run a defunctionalized consumer closure for its effect (the
 `repr value`, returning `()`). `bigStep` mirrors `mkConsumerValue`: it runs
 `applyConsumerDirect` over the *captured* env/slot, then writes the result
 to that captured slot. `writeSlot`/`writeSlotOpt` write the value directly.
@@ -161,12 +161,12 @@ end
 
 /-! ## Program entry -/
 
-/-- Port of `bigStepEvalProgram`/`BigStepEvalPass.runPassImpl`. Identical to
+/-- `bigStepEvalProgram`/`BigStepEvalPass.runPassImpl`. Identical to
 `Eval.evalProgram` except the statement is driven by the big-step
 `evalStatement`: it locates `main`, mints the single `finish` continuation
 (the only eval-time uniq — same as small-step, so uniq parity holds), builds
 the same synthetic entry statement, allocates and seeds the top-level result
-slot (Haskell's `newIORef (Struct Tuple [])`), and runs. -/
+slot (the `newIORef (Struct Tuple [])`), and runs. -/
 def bigStepEvalProgram (moduleName : ModuleName) (handlers : Handlers)
     (program : Malgo.Sequent.Core.Join.Program) : MalgoM UInt32 := do
   let toplevels : Toplevels :=

@@ -1,19 +1,8 @@
 import Malgo.Debug.DiffView
 import Malgo.Debug.Pipeline
 
-/-! Port of `app/met/{Main,Server}.hs` (MET — the M-exp-Tracer): renders the
-whole pipeline trace of one `.mlg` file. Per the plan's M8 decision, this is
-NOT a web server (Lean networking is still `Std.Internal`) — the Haskell
-`servant` app is already pure over a precomputed `[Stage]` (every handler is
-a function from `[Stage]` to `Html ()`, with no further compiler effects),
-so nothing is lost by rendering it all into ONE self-contained static HTML
-page instead: every stage transition's side-by-side/diff views, all
-present at once, with a few lines of inline JS to toggle which view is
-visible per transition (matching the original's `?view=diff` query-param
-toggle) instead of Haskell's per-transition server route (`/stage/:i`) and
-prev/next links (superseded here by in-page `#stage-N` anchors — an
-ordinary browser back/forward-free scroll replaces the page-to-page
-navigation entirely). -/
+/-! Render a full compiler trace as a self-contained HTML page with
+side-by-side and unified-diff views for each adjacent pair of stages. -/
 
 namespace Malgo.Debug.MetPage
 
@@ -102,7 +91,7 @@ private def sectionsHtml (stages : List Stage) : String :=
 /-- (group name, [(keyword/symbol, meaning)]) — the notation
 `Malgo.Debug.PrettyIR` invents for each stage family isn't real Malgo
 syntax, so this is the legend explaining what each token means. Verbatim
-port of Haskell's `helpSections`. -/
+behavior for `helpSections`. -/
 private def helpSections : List (String × List (String × String)) :=
   [ ("Surface syntax (Parse / Rename)",
       [ ("def f = e", "value/function definition"),
@@ -141,7 +130,7 @@ private def helpSidebarHtml : String :=
     s!"<details><summary>{escapeHtml title}</summary><dl>{dl}</dl></details>")
   s!"<aside class=\"help\">
 <h2>Notation legend</h2>
-<p>This is MET's own best-effort ASCII notation, not real Malgo syntax.</p>
+<p>This is the debug trace's best-effort ASCII notation, not real Malgo syntax.</p>
 {sections}
 </aside>"
 
@@ -172,7 +161,7 @@ private def css : String :=
       "table.side-by-side td.empty { background: #f6f8fa; }" ]
 
 /-- Toggles which of a transition's two views (`side`/`diff`) is visible,
-replacing Haskell's server-side `?view=diff` query param + page reload. -/
+replacing the server-side `?view=diff` query param + page reload. -/
 private def script : String :=
   "function metToggleView(i, which) {\n" ++
   "  document.getElementById('stage-' + i + '-side').classList.toggle('hidden', which !== 'side');\n" ++
@@ -186,13 +175,13 @@ def renderPage (srcPath : String) (stages : List Stage) : String :=
 <html>
 <head>
 <meta charset=\"utf-8\">
-<title>MET — {escapeHtml srcPath}</title>
+<title>Malgo debug trace — {escapeHtml srcPath}</title>
 <style>{css}</style>
 </head>
 <body>
 <div class=\"layout\">
 <main class=\"content\">
-<h1>MET — M-exp-Tracer</h1>
+<h1>Malgo debug trace</h1>
 <p>Every pipeline stage traced for {escapeHtml srcPath}, Parse through Join:</p>
 {navHtml stages}
 {sectionsHtml stages}

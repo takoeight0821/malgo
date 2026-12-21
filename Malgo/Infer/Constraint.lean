@@ -6,7 +6,7 @@ import Malgo.Core.Module
 import Malgo.Core.Monad
 import Malgo.Syntax.Ast
 
-/-! Port of `srcMalgo/Infer/Constraint.hs`: the inference-internal type
+/-! Compiler behavior: the inference-internal type
 representation, substitutions, constraints, generation state, and the
 inference monad.
 
@@ -16,7 +16,7 @@ Binders (`tForall`/`tMu`) are nameless — bound occurrences are `tBound`
 with a de Bruijn *index* (0 = innermost binder), so alpha-equivalent types
 are structurally equal under `BEq`/`Ord`.
 
-Monad design (Haskell's `Reader ModuleName`/`State GenState`/`State Uniq`/
+Monad design (the `Reader ModuleName`/`State GenState`/`State Uniq`/
 `Reader SynEnv`/`Error InferError` effects): `InferCtx` bundles the fixed
 `moduleName` and the read-only `synEnv` under a single `ReaderT`; `GenState`
 is a `StateT`; `InferError` an `ExceptT`; `State Uniq`/IO come from the

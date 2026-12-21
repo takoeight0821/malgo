@@ -1,5 +1,56 @@
-import Malgo
 import Malgo.Debug.Fingerprint
+import Malgo.Core.Prelude
+import Malgo.Core.Path
+import Malgo.Core.SExpr
+import Malgo.Core.Module
+import Malgo.Core.Features
+import Malgo.Core.Monad
+import Malgo.Core.Pass
+import Malgo.Core.Id
+import Malgo.Core.Interface
+import Malgo.Data.Graph
+import Malgo.Data.ShowFloat
+import Malgo.Syntax.Extension
+import Malgo.Syntax.Ast
+import Malgo.Parser.Prim
+import Malgo.Parser.CStyle
+import Malgo.Parser.Pass
+import Malgo.Rename.RnEnv
+import Malgo.Rename.RnState
+import Malgo.Rename.Pass
+import Malgo.Elaborate.Pass
+import Malgo.Sequent.Fun
+import Malgo.Sequent.Core.Common
+import Malgo.Sequent.Core.Full
+import Malgo.Sequent.Core.Flat
+import Malgo.Sequent.Core.Join
+import Malgo.Sequent.Core.Normalize
+import Malgo.Sequent.Core.Escape
+import Malgo.Sequent.ToFun
+import Malgo.Sequent.SaturateCtor
+import Malgo.Sequent.ToCore
+import Malgo.Sequent.Core.Json
+import Malgo.Sequent.Eval
+import Malgo.Sequent.BigStepEval
+import Malgo.Infer.Constraint
+import Malgo.Infer.Unify
+import Malgo.Infer.Pass
+import Malgo.Query
+import Malgo.Query.Engine
+import Malgo.Backend.OptMode
+import Malgo.Backend.Go.Runtime
+import Malgo.Backend.Go
+import Malgo.Backend.Go.Toolchain
+import Malgo.Lint.Diagnostic
+import Malgo.Lint.Traversal
+import Malgo.Lint.Rule
+import Malgo.Lint.Rules
+import Malgo.Lint.Pass
+import Malgo.Driver
+import Malgo.Debug.DiffView
+import Malgo.Debug.PrettyIR
+import Malgo.Debug.MetPage
+import Malgo.Debug.Doc
 
 /-! CLI option parsing and command dispatch for `malgo`. -/
 
@@ -151,7 +202,7 @@ private partial def parseLint (args : List String) (acc : LintAcc) : Except Stri
       | none => parseLint rest { acc with source := some (System.FilePath.mk a) }
       | some _ => .error s!"unexpected extra argument: {a}"
 
-/-! ## `debug-trace` (MET — M-exp-Tracer, port of `app/met`) -/
+/-! ## `debug-trace` -/
 
 private structure DebugTraceAcc where
   source : Option System.FilePath := none
@@ -205,7 +256,7 @@ private partial def parseDump (args : List String) (acc : DumpAcc) : Except Stri
 
 /-! ## Path resolution and dispatch -/
 
-/-- Port of Haskell `makeAbsolute`: resolve to an absolute, normalized path.
+/-- `makeAbsolute`: resolve to an absolute, normalized path.
 `realPath` covers the common case (the source exists); the fallback keeps a
 nonexistent path absolute against the cwd. -/
 def makeAbsolute (p : System.FilePath) : IO System.FilePath := do
@@ -248,7 +299,7 @@ def runCompile (source : System.FilePath) (outPath : Option System.FilePath)
     IO.eprintln (toString e)
     return 1
 
-/-- Port of the Haskell CLI's `Lint` arm: print every diagnostic to stderr,
+/-- the CLI's `Lint` arm: print every diagnostic to stderr,
 one per line (`hPutDoc` + a line-terminating `hPutStrLn ""` — NOT a blank
 separator line, just `prettyDiagnostic`'s own newline-free rendering
 followed by a single newline), then exit 1 if any diagnostic is
@@ -268,17 +319,14 @@ def runLint (source : System.FilePath) (denyWarnings : Bool) : IO UInt32 := do
     IO.eprintln (toString e)
     return 1
 
-/-- Port of `app/met` (MET — the M-exp-Tracer): trace `source` through the
-whole pipeline once (`Malgo.Debug.Pipeline.runTrace`) and render every
-stage/transition into one self-contained static HTML file at `outPath` —
-see `Malgo.Debug.MetPage`'s module doc for why this replaces Haskell's
-`met` web server rather than porting a server. -/
+/-- Trace `source` through the compilation pipeline and render every stage
+and transition into a self-contained HTML file at `outPath`. -/
 def runDebugTrace (source outPath : System.FilePath) (useInfer malgo2025 : Bool) : IO UInt32 := do
   try
     let stages ← Malgo.Debug.Pipeline.runTrace source useInfer malgo2025
     let html := Malgo.Debug.MetPage.renderPage source.toString stages
     IO.FS.writeFile outPath html
-    IO.eprintln s!"MET: traced {source} ({stages.length} stages) -> {outPath}"
+    IO.eprintln s!"debug-trace: {source} ({stages.length} stages) -> {outPath}"
     return 0
   catch e =>
     IO.eprintln (toString e)
@@ -287,9 +335,9 @@ def runDebugTrace (source outPath : System.FilePath) (useInfer malgo2025 : Bool)
 /-- Hidden developer subcommand: lower a single module (unlinked) through
 Parse → Rename → ToFun → ToCore → Flat → Join and print its canonical,
 format-immune IR fingerprint. It exists because `scripts/lean-parity.sh`
-diffed this against the Haskell implementation's own `dumpFingerprint`,
+diffed this against `dumpFingerprint`,
 without depending on uniq-numbering or formatting parity; with that
-implementation retired it survives as a debugging aid. -/
+older implementation removed it survives as a debugging aid. -/
 def runDump (source : System.FilePath) (stage : DumpStage) : IO UInt32 := do
   try
     let ws ← Malgo.Workspace.setup

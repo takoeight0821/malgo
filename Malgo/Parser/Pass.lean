@@ -2,10 +2,10 @@ import Malgo.Parser.CStyle
 import Malgo.Core.Module
 import Malgo.Core.Features
 
-/-! Port of `srcMalgo/Parser/Wrapper.hs` (pragma extraction) and the
-`ParserPass` entry in `srcMalgo/Parser.hs`.
+/-! `Parser/Wrapper` (pragma extraction) and the
+`ParserPass` entry in `Parser`.
 
-The Haskell entry runs the parser inside the effect stack so pragma
+The parser entry runs inside the effect stack so pragma
 features can be added and path imports resolved via IO mid-parse. The Lean
 parser is pure, so `pass` does the IO around it: extract pragmas, build the
 feature flags, run the pure parser, then resolve the `rawPath` module and
@@ -16,13 +16,13 @@ namespace Malgo.Parser
 open Malgo
 open Malgo.Syntax
 
-/-- Port of `Wrapper.extractPragmas`: lines starting with `#`, with the
+/-- Compiler behavior: lines starting with `#`, with the
 `#` dropped. -/
 def extractPragmas (text : String) : List String :=
   (text.splitOn "\n").filterMap fun l =>
     if l.startsWith "#" then some (toString (l.drop 1)) else none
 
-/-- Port of `Wrapper.filterKnownPragmas`. -/
+/-- `Wrapper.filterKnownPragmas`. -/
 def filterKnownPragmas (pragmas : List String) : List String :=
   pragmas.filter fun p =>
     p == "c-style-apply" || p == "malgo-2025" || p.startsWith "experimental-"

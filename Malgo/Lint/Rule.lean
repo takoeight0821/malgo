@@ -2,7 +2,7 @@ import Malgo.Lint.Diagnostic
 import Malgo.Lint.Traversal
 import Malgo.Syntax.Ast
 
-/-! Port of `srcMalgo/Lint/Rule.hs`: a lint rule is a named check over a
+/-! Compiler behavior: a lint rule is a named check over a
 module's declarations. -/
 
 namespace Malgo.Lint

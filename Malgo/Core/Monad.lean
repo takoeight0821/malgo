@@ -2,7 +2,7 @@ import Malgo.Core.Prelude
 import Malgo.Core.Module
 import Malgo.Core.Features
 
-/-! Port of `srcMalgo/Monad.hs` and the effect stack it runs
+/-! `Monad` and its effect stack
 (`Reader Flag / State Uniq / Features / State Pragma / Workspace / IOE`).
 All mutable state lives in `IO.Ref`s inside `Ctx`; per-pass errors are
 wrapped into `CompileError` by `Malgo.Pass.wrapError`. -/
@@ -10,7 +10,7 @@ wrapped into `CompileError` by `Malgo.Pass.wrapError`. -/
 namespace Malgo
 
 /-- Uniform compile error: every pass renders its own error type into
-this record (the Haskell existential is only ever shown). -/
+this record (the existential is only ever shown). -/
 structure CompileError where
   passName : String
   message : String
@@ -56,7 +56,7 @@ def getFlag : MalgoM Flag :=
 def getWorkspace : MalgoM Workspace :=
   return (← read).workspace
 
-/-- Port of `getUniq`: the fresh-name supply. -/
+/-- Compiler behavior: the fresh-name supply. -/
 def getUniq : MalgoM Nat := do
   (← read).uniqRef.modifyGet fun u => (u, u + 1)
 

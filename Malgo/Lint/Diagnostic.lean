@@ -1,7 +1,7 @@
 import Malgo.Core.Prelude
 import Malgo.Debug.Doc
 
-/-! Port of `srcMalgo/Lint/Diagnostic.hs`: diagnostics emitted by the Malgo
+/-! Compiler behavior: diagnostics emitted by the Malgo
 linter. -/
 
 namespace Malgo.Lint

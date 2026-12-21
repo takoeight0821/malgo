@@ -1,20 +1,12 @@
 /-
-Line- and word-level diffing between two rendered IR stages, for the MET
-(M-exp-Tracer) debug tool and its golden tests. Ported from
-`srcMalgo/Debug/DiffView.hs`.
-
-The line/token diff is `Data.Algorithm.Diff`'s `getGroupedDiff` (Diff 1.0.2), a
-Myers O(ND) diff. Its tie-breaking when several longest common subsequences
-exist is load-bearing: the ~89 `Malgo.Debug.PrettyIR` golden files pin
-`renderUnifiedDiff`'s output byte-for-byte. This port reimplements Diff's exact
-Myers machinery (`DL`/`dstep`/`addsnake`/`lcs`) faithfully rather than a plain
-DP-LCS, because a DP-LCS with either simple tie rule diverges from Myers on
-inputs with larger alphabets (verified empirically against the pinned library).
+Line- and word-level diffing between two rendered IR stages for the debug
+trace tool and its golden tests. The line diff uses Myers' O(ND) algorithm;
+its tie-breaking is pinned by the `Malgo.Debug.PrettyIR` golden files.
 -/
 
 namespace Malgo.Debug.DiffView
 
-/-! ## Generic Myers diff (port of Data.Algorithm.Diff 1.0.2) -/
+/-! ## Generic Myers diff (behavior for Data.Algorithm.Diff 1.0.2) -/
 
 /-- A value is either from the first list, the second, or from both. -/
 inductive PolyDiff (α β : Type) where
@@ -169,7 +161,7 @@ def getGroupedDiff [BEq α] (as bs : List α) : List (PolyDiff (List α) (List �
   [PolyDiff.both ['a'] ['a'], .first ['b'], .both ['c', 'd'] ['c', 'd'],
    .first ['e'], .second ['f']]
 
-/-! ## Haskell-compatible `Data.Text` line helpers -/
+/-! ## compatible `Data.Text` line helpers -/
 
 /-- `Data.Text.lines`: split on `'\n'`; a trailing newline does not yield a
     trailing empty line, and the empty text yields no lines. -/
@@ -218,14 +210,9 @@ inductive CharClass where
   | punctC
   deriving DecidableEq, BEq
 
-/-- Port of `Data.Char.isSpace`. GHC's version is Unicode-aware (ASCII
-whitespace, plus every Unicode `White_Space` codepoint via `iswspace`);
-Lean's `Char.isWhitespace` (used by `isAlphaNumC`'s sibling below) covers
-only `' '`/`'\t'`/`'\r'`/`'\n'`, and Lean core has no Unicode
-general-category database to check the rest against. Since the
-`White_Space` set outside ASCII is small, fixed, and well documented
-(Unicode won't add or remove entries from it), the remaining codepoints are
-listed explicitly here rather than left unhandled. -/
+/-- Recognize ASCII whitespace and the remaining Unicode `White_Space`
+codepoints. The non-ASCII members are listed explicitly because Lean core
+does not provide a Unicode general-category database. -/
 def isSpaceC (c : Char) : Bool :=
   let n := c.toNat
   c.isWhitespace || (9 ≤ n && n ≤ 13) ||
@@ -233,21 +220,9 @@ def isSpaceC (c : Char) : Bool :=
     (0x2000 ≤ n && n ≤ 0x200A) ||
     n == 0x2028 || n == 0x2029 || n == 0x202F || n == 0x205F || n == 0x3000
 
-/-- Approximates `Data.Char.isAlphaNum`, which is Unicode-aware (every
-Unicode `Letter`/`Number` general category, e.g. CJK ideographs, Cyrillic,
-accented Latin — all "alphanumeric" there). Lean's `Char.isAlpha`/`isDigit`
-are ASCII-only and Lean core ships no Unicode category database, so exact
-parity isn't achievable without embedding one. Rather than silently
-classifying every non-ASCII "letter" as punctuation (`classify`'s `else`
-branch) — which merges word-like non-ASCII text with adjacent ASCII
-punctuation into one token, diverging from Haskell's tokenization — treat
-any non-ASCII codepoint that isn't recognized as whitespace (`isSpaceC`,
-checked first in `classify`) as identifier-like. This matches Haskell for
-the overwhelming majority of real text (any script's letters/digits);
-it's wrong only for non-ASCII codepoints that are genuinely punctuation
-(e.g. U+3002 CJK full stop), which fall on the `identC` side here instead
-of `punctC` — a narrower, more defensible mismatch than merging unrelated
-scripts and punctuation into a single diff token. -/
+/-- Treat non-ASCII non-whitespace characters as identifier-like. This
+keeps letters from different scripts together while preserving punctuation
+classification for ASCII characters. -/
 def isAlphaNumC (c : Char) : Bool := c.isAlpha || c.isDigit || c.toNat ≥ 0x80
 
 def classify (c : Char) : CharClass :=
@@ -255,8 +230,7 @@ def classify (c : Char) : CharClass :=
   else if isAlphaNumC c || c == '_' || c == '$' || c == '#' || c == '\'' then .identC
   else .punctC
 
-/-- `Data.List.groupBy` for an equivalence relation, comparing adjacent
-    elements (identical result to first-element comparison for an equivalence). -/
+/-- Group adjacent elements according to an equivalence relation. -/
 private def groupByAdj (eq : α → α → Bool) : List α → List (List α)
   | [] => []
   | x :: xs =>

@@ -1,6 +1,6 @@
 import Std.Data.TreeSet
 
-/-! Port of `srcMalgo/Features.hs`. The `Features` effect becomes plain
+/-! `Features`. The `Features` effect becomes plain
 data here; the mutable-state accessors live on `Ctx` in `Malgo.Monad`. -/
 
 namespace Malgo
@@ -29,8 +29,8 @@ def ofList (fs : List Feature) : FeatureFlags :=
 
 end FeatureFlags
 
-/-- Port of `parseFeature`; Haskell calls `error` on unknown names, the
-Lean port surfaces it to the caller. -/
+/-- `parseFeature`; calls `error` on unknown names; the
+Lean implementation surfaces it to the caller. -/
 def parseFeature (name : String) : Except String Feature :=
   if name == "c-style-apply" then .ok .cStyleApply
   else if name == "malgo-2025" then .ok .malgo2025
@@ -41,13 +41,13 @@ def parseFeature (name : String) : Except String Feature :=
 def parseFeatures (names : List String) : Except String FeatureFlags := do
   return FeatureFlags.ofList (← names.mapM parseFeature)
 
-/-! ## Checks (port of `test/Malgo/FeaturesSpec.hs`)
+/-! ## Checks (behavior for `test/Malgo/FeaturesSpec`)
 
-Haskell wraps these in the `Features` effect and asserts through `runEff`;
+wraps these in the `Features` effect and asserts through `runEff`;
 here the flags are plain data (see this file's header), so membership is a
 direct `contains`. `parseFeature`'s unknown-name case is the one real
-behavioural difference: Haskell `error`s, the port returns `.error`, so the
-Haskell spec's `shouldThrow anyErrorCall` becomes a check on the `Except`. -/
+behavioural difference: the `error`s, .error is returned `.error`, so the
+the check for `shouldThrow anyErrorCall` becomes a check on the `Except`. -/
 
 private def fCStyle : FeatureFlags := .ofList [.cStyleApply]
 private def fWithExp : FeatureFlags := .ofList [.cStyleApply, .experimental "X"]

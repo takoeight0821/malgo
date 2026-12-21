@@ -18,13 +18,13 @@ import Malgo.Backend.Go.Toolchain
 
 /-! M1 mini-driver: a direct, in-memory compile pipeline up to Rename.
 
-This is deliberately NOT the query engine (that is M2). It ports the
-observable behavior of Haskell's `Malgo.Query.Engine` for the two queries
+This is a standalone evaluator, separate from the query engine (that is M2). It implements the
+observable behavior of the `Malgo.Query.Engine` for the two queries
 the renamer needs — `RenamedModule` and `ModuleInterface` — as a memoized
 recursive `loadInterface` callback, plus a `buildInterface` mirroring
 `Malgo.Interface.buildInterface`.
 
-Parity note on uniqs: in Haskell the golden specs pre-build `Builtin.mlgi`
+Parity note on uniqs: in the golden specs pre-build `Builtin.mlgi`
 and `Prelude.mlgi` on disk (`setupBuiltin`/`setupPrelude`), so a testcase's
 `RenamePass` loads those interfaces from disk and consumes NO uniqs for
 them — the testcase's own `Id`s start at uniq 0. The test harness mirrors
@@ -47,9 +47,9 @@ instance : Inhabited CompileError := ⟨{ passName := "", message := "" }⟩
 the witness is a `throw`, never evaluated on the success path. -/
 instance {α} : Inhabited (MalgoM α) := ⟨throw default⟩
 
-/-- Port of `Malgo.Interface.buildInterface`: project the renamer's final
+/-- Compiler behavior: project the renamer's final
 `RnState` into the `Interface` the renamer consumes for imports. `infixInfo`
-is re-keyed from resolved `Id` to raw name (Haskell `Map.mapKeys (·.name)`). -/
+is re-keyed from resolved `Id` to raw name (the `Map.mapKeys (·.name)`). -/
 def buildInterface (moduleName : ModuleName) (rnState : RnState) : Interface :=
   { moduleName,
     infixInfo := rnState.infixInfo.foldl (fun acc id v => acc.insert id.name v) {},
@@ -60,13 +60,13 @@ def buildInterface (moduleName : ModuleName) (rnState : RnState) : Interface :=
 private def parseError (e : PError) : CompileError :=
   { passName := "Parser", message := e.render, range? := none }
 
-/-- Memoized `loadInterface` callback (Haskell `ModuleInterface`/
+/-- Memoized `loadInterface` callback (the `ModuleInterface`/
 `RenamedModule`). On a cache miss it resolves the module path, parses,
 recursively renames (which itself may call `loadInterface` for nested
 imports), builds the interface, and caches it under the queried name.
 
 The recursive rename consumes uniqs from the current `MalgoM` run, matching
-Haskell's on-demand `RenamedModule` path (used only when no pre-built
+the on-demand `RenamedModule` path (used only when no pre-built
 interface is cached). -/
 partial def loadInterface (ws : Workspace) (cache : InterfaceCache) (modName : ModuleName) :
     MalgoM Interface := do
@@ -112,7 +112,7 @@ def prebuildInterface (ws : Workspace) (cache : InterfaceCache) (path : System.F
 
 /-! ## Lowering to the sequent IRs (single module, unlinked)
 
-Mirrors Haskell `TestUtils`/`Query.Engine` for one module: ToFun → ToCore →
+Mirrors the `TestUtils`/`Query.Engine` for one module: ToFun → ToCore →
 Flat → Join.
 Cross-module linking (concatenating Builtin/Prelude programs) comes with
 Eval integration; these produce the single module's IR, as the ToFun/ToCore
@@ -153,13 +153,13 @@ parity). The CLI's `compileAndEval` below instead resolves and links an
 arbitrary dependency closure through the query engine
 (`Malgo.Query.Engine.fetchLinkedProgram`). -/
 
-/-- Concatenate Join programs, dependencies first (the order Haskell's
+/-- Concatenate Join programs, dependencies first (the order the
 `compileTestCase` uses: `builtin <> prelude <> program`). -/
 def linkPrograms (progs : List Malgo.Sequent.Core.Join.Program) :
     Malgo.Sequent.Core.Join.Program :=
   { definitions := progs.flatMap (·.definitions), dependencies := [] }
 
-/-- Deposit a module's source into the workspace mirror (Haskell `save
+/-- Deposit a module's source into the workspace mirror (the `save
 srcModulePath ".mlg" src` in `Driver.compile`). Bare-name imports (`import
 Builtin`) resolve by searching the mirror, so evaluating
 `runtime/malgo/Builtin.mlg` once seeds it for later runs — the protocol
@@ -197,7 +197,7 @@ private def seedMirrorFor (ws : Workspace) (modName : ModuleName) : IO Unit := d
 /-- CLI entry for `malgo eval --target eval`: compile through the query
 engine (`Malgo.Query.Engine.fetchLinkedProgram` — memoized fetch, each
 dependency parsed/renamed/lowered exactly once and persisted as `.sqt`,
-unlike `compileClosure`'s M1-era double-rename) and run the interpreter on
+unlike `compileClosure`, which repeats dependency processing) and run the interpreter on
 real handles.
 
 The top-level file is parsed directly (mirroring `compileToRenamed`) and its

@@ -83,12 +83,9 @@
           # Lean bootstrap -- several thousand tiny per-module derivations,
           # roughly 45-60 minutes measured on an M-series Mac for
           # aarch64-darwin. That tradeoff was not weighed against
-          # downgrading malgo's own toolchain to nixpkgs' cached 4.30.0:
-          # `lean-toolchain` has pinned 4.32.0 since the Lean port's
-          # original scaffold, predating this flake by months, and the M0-M9
-          # port is large enough that revisiting the toolchain version is a
-          # separate decision from packaging it, not a free substitution
-          # here.
+          # downgrading the project's toolchain to nixpkgs' cached 4.30.0:
+          # the compiler uses the version pinned in `lean-toolchain`; changing
+          # that version is separate from packaging it.
           lean432Overlay = lean4-nix.readToolchainFile {
             toolchain = ./lean-toolchain;
             binary = false;

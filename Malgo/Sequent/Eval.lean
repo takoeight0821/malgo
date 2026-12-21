@@ -10,18 +10,18 @@ import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 
-/-! Port of `srcMalgo/Sequent/Eval.hs`: the small-step CPS interpreter for
+/-! Compiler behavior: the small-step CPS interpreter for
 the Join IR.
 
-The one thing that cannot be ported line-by-line is Haskell's
+The one thing that requires a different representation for the
 `Value.Consumer :: (forall es. … Value -> Eff es ()) -> Value` — a negative
 occurrence, illegal in a Lean inductive. It is defunctionalized into
-`ConsumerK`: the only consumer closures Eval.hs ever builds are
+`ConsumerK`: the consumer closures that Eval builds are
 (1) `fromConsumer env k` (a syntactic `Consumer` closed over an `Env`),
 (2) the `Mu` producer's `writeIORef ref`, and (3) `matchExpand`'s
 `writeIORef ref . Just`. These become `ConsumerK.run`/`.writeSlot`/
 `.writeSlotOpt`. The IORefs become integer slots in a store held OUTSIDE the
-`Value` inductive (`EvalCtx.slots`), so nothing negative or reference-typed
+`Value` inductive (`EvalCtx.slots`), so nothing negative or the-typed
 sits inside `Value`.
 
 Effect mapping: `Reader Env` → an explicit `Env` parameter; `Reader
@@ -74,7 +74,7 @@ inductive ConsumerK where
   | writeSlotOpt (slot : Nat)
   | bigStep (slot : Nat) (env : Env) (k : JConsumer)
 
-/-- Haskell `Env {localBindings :: IntMap Value, externalBindings :: Map
+/-- the `Env {localBindings :: IntMap Value, externalBindings :: Map
 Name Value}`. `localBindings` keys are Internal/Temporal uniqs (the fast
 path); externals are an ascending assoc list (the bundled `Std.TreeMap`
 cannot nest in an inductive, but its unbundled `.Raw` variant can, so it
@@ -90,7 +90,7 @@ instance : Inhabited Env := ⟨.mk {} []⟩
 /-! ## Value equality, zero test, text rendering -/
 
 /-- Structural equality on `Immediate`/`Struct` only, `False` otherwise —
-mirrors Haskell's hand-written `Eq Value`. -/
+mirrors the hand-written `Eq Value`. -/
 partial def valueEq : Value → Value → Bool
   | .immediate a, .immediate b => a == b
   | .struct a as, .struct b bs =>
@@ -106,15 +106,15 @@ def isZeroValue : Value → Bool
   | .immediate (.double n) => n == 0
   | _ => false
 
-/-- Convert any Value to a text representation for printing (Haskell
-`valueToText`). Floats render via `Malgo.haskellShowFloat`/
-`Malgo.haskellShowFloat32` (Haskell-`show` parity within the goldens'
+/-- Convert any Value to a text representation for printing (the
+`valueToText`). Floats render via `Malgo.showFloat`/
+`Malgo.showFloat32` (the-`show` parity within the goldens'
 decimal range; see their docstrings for limits). -/
 partial def valueToText : Value → String
   | .immediate (.int32 n) => toString n.toInt
   | .immediate (.int64 n) => toString n.toInt
-  | .immediate (.float f) => Malgo.haskellShowFloat32 f
-  | .immediate (.double d) => Malgo.haskellShowFloat d
+  | .immediate (.float f) => Malgo.showFloat32 f
+  | .immediate (.double d) => Malgo.showFloat d
   | .immediate (.char c) => String.singleton c
   | .immediate (.string s) => s
   | .struct .tuple [] => "{}"
@@ -150,10 +150,10 @@ inductive EvalError where
   `panic(...)` site -- reporting it would be actively misleading, not
   merely imprecise. -/
   | panic (message : String)
-  /-- Haskell `div`/`mod` throw a divide-by-zero `ArithException`;
+  /-- the `div`/`mod` throw a divide-by-zero `ArithException`;
   `Int.fdiv/fmod` would silently yield 0/`a`. -/
   | divideByZero (range : Range)
-  /-- Control-flow, not an error: `malgo_exit_success`. Haskell throws the
+  /-- Control-flow, not an error: `malgo_exit_success`; it throws
   `ExitSuccess` exception; `IO.Process.exit` would kill the whole host
   process (including the golden test runner). `evalProgram` catches this
   and treats it as successful termination. -/
@@ -170,7 +170,7 @@ instance : Inhabited Range := ⟨{ start := SourcePos.initial "", stop := Source
 instance : Inhabited Id := ⟨{ name := "", moduleName := .moduleName "", sort := .external }⟩
 instance : Inhabited EvalError := ⟨.noMatch default default⟩
 
-/-- Error messages. Values are rendered via `valueToText`; Haskell embeds
+/-- Error messages. Values are rendered via `valueToText`; the embeds
 `show value` (its derived `Show`) instead, so error strings are not
 byte-parity — no golden exercises an eval error, so this is intentional. -/
 def EvalError.render : EvalError → String
@@ -219,7 +219,7 @@ structure Handlers where
   arguments : List String
 
 /-- Read one UTF-8 codepoint from stdin; I/O errors read as EOF, like
-Haskell's `getChar \`catch\` \(_ :: IOException) -> Nothing`. A malformed
+the `getChar \`catch\` \(_ :: IOException) -> Nothing`. A malformed
 lead byte falls back to its Latin-1 interpretation rather than aborting. -/
 private def readCharUtf8 : IO (Option Char) := do
   try
@@ -251,7 +251,7 @@ def Handlers.real (arguments : List String) : Handlers where
 
 /-- In-memory handlers for golden capture. Returns the handlers plus the
 stdout accumulator ref (read after the run). `stderr` goes to a separate,
-discarded ref, exactly mirroring the Haskell test harness
+discarded ref, exactly mirroring the test harness
 (`runEvalWithStdin`), and `arguments` defaults to `[]`. -/
 def Handlers.buffered (input : String) : IO (Handlers × IO.Ref String) := do
   let inRef ← IO.mkRef input.toList
@@ -267,7 +267,7 @@ def Handlers.buffered (input : String) : IO (Handlers × IO.Ref String) := do
       arguments := [] }
   return (handlers, outRef)
 
-/-- Toplevel definitions, keyed by name (Haskell `Toplevels`). -/
+/-- Toplevel definitions, keyed by name (the `Toplevels`). -/
 abbrev Toplevels := Std.TreeMap Name (Name × JStatement)
 
 structure EvalCtx where
@@ -310,7 +310,7 @@ def extendEnv (name : Name) (value : Value) (env : Env) : Env :=
   | none => .mk env.localBindings (insertExternal name value env.externalBindings)
 
 /-- Batch extend. `foldr` so the first pair wins on a duplicate key,
-matching Haskell `extendEnv'`. -/
+matching the `extendEnv'`. -/
 def extendEnv' (pairs : List (Name × Value)) (env : Env) : Env :=
   pairs.foldr (fun (n, v) e => extendEnv n v e) env
 
@@ -398,7 +398,7 @@ def mulValue (range : Range) : Value → Value → EvalM Value
   | a, b => throw (.invalidArguments range "malgo_mul" [a, b])
 
 /-- Integer division/modulo use floor semantics (`Int.fdiv`/`Int.fmod`) to
-match Haskell `div`/`mod`; Lean's native `Int./` truncates toward zero. -/
+match the `div`/`mod`; Lean's native `Int./` truncates toward zero. -/
 def divValue (range : Range) : Value → Value → EvalM Value
   | .immediate (.int32 a), .immediate (.int32 b) =>
     if b == 0 then throw (.divideByZero range)
@@ -498,21 +498,20 @@ def ternaryPrim (range : Range) (name : String)
 def toStringPrim (range : Range) (name : String) : List Value → EvalM Value
   | [.immediate (.int32 n)] => pure (.immediate (.string (toString n.toInt)))
   | [.immediate (.int64 n)] => pure (.immediate (.string (toString n.toInt)))
-  | [.immediate (.float n)] => pure (.immediate (.string (Malgo.haskellShowFloat32 n)))
-  | [.immediate (.double n)] => pure (.immediate (.string (Malgo.haskellShowFloat n)))
+  | [.immediate (.float n)] => pure (.immediate (.string (Malgo.showFloat32 n)))
+  | [.immediate (.double n)] => pure (.immediate (.string (Malgo.showFloat n)))
   | [.immediate (.string s)] => pure (.immediate (.string s))
   | values => throw (.invalidArguments range name values)
 
-/-- Haskell `reads @Int` with the `[(n, "")]` full-consumption pattern:
-leading whitespace, arbitrarily nested parentheses, `-` (whitespace may
-follow the sign — `lex` skips it), and `0x`/`0X` hex / `0o`/`0O` octal
-prefixes. Trailing input (even whitespace) rejects, as in Haskell. -/
-private partial def readsIntAux : List Char → Option (Int × List Char)
+/-- Parse an integer with full input consumption. Leading whitespace,
+parentheses, a minus sign, and hexadecimal or octal prefixes are accepted;
+trailing input is rejected. -/
+private partial def parseIntAux : List Char → Option (Int × List Char)
   | cs =>
     let cs := cs.dropWhile Char.isWhitespace
     match cs with
     | '(' :: rest => do
-      let (n, rest') ← readsIntAux rest
+      let (n, rest') ← parseIntAux rest
       match rest'.dropWhile Char.isWhitespace with
       | ')' :: rest'' => some (n, rest'')
       | _ => none
@@ -539,14 +538,13 @@ where
         digitsIn 10 Char.isDigit (fun c => c.toNat - '0'.toNat) ('0' :: x :: rest)
     | cs => digitsIn 10 Char.isDigit (fun c => c.toNat - '0'.toNat) cs
 
-def readsInt (s : String) : Option Int :=
-  match readsIntAux s.toList with
+def parseInt (s : String) : Option Int :=
+  match parseIntAux s.toList with
   | some (n, []) => some n
   | _ => none
 
-/-- Haskell `toEnum @Char`: errors outside `0..0x10FFFF`. Deviation: Haskell
-`Char` admits surrogates (D800–DFFF) but Lean `Char` cannot represent them,
-so they error here too — unreachable from well-formed programs. -/
+/-- Convert a codepoint to a character. Values outside `0..0x10FFFF` and
+surrogate codepoints are rejected because Lean `Char` cannot represent them. -/
 private def intToChar (range : Range) (prim : String) (values : List Value) (n : Int) :
     EvalM Char :=
   if n < 0 || n > 0x10FFFF || !(n.toNat.isValidChar) then
@@ -644,7 +642,7 @@ def fetchPrimitive (range : Range) (name : String) (values : List Value) : EvalM
     | "malgo_str_to_int" =>
       unaryPrim range name (fun _ v => match v with
         | .immediate (.string s) =>
-          match readsInt s with
+          match parseInt s with
           | some n => pure (.immediate (.int64 (Int64.ofInt n)))
           | none => throw (.invalidArguments range name [v])
         | _ => throw (.invalidArguments range name [v])) values
@@ -746,14 +744,14 @@ def fetchPrimitive (range : Range) (name : String) (values : List Value) : EvalM
     | "malgo_string_to_int32" =>
       unaryPrim range name (fun _ v => match v with
         | .immediate (.string s) =>
-          match readsInt s with
+          match parseInt s with
           | some n => pure (.immediate (.int32 (Int32.ofInt n)))
           | none => throw (.invalidArguments range name [v])
         | _ => throw (.invalidArguments range name [v])) values
     | "malgo_string_to_int64" =>
       unaryPrim range name (fun _ v => match v with
         | .immediate (.string s) =>
-          match readsInt s with
+          match parseInt s with
           | some n => pure (.immediate (.int64 (Int64.ofInt n)))
           | none => throw (.invalidArguments range name [v])
         | _ => throw (.invalidArguments range name [v])) values
@@ -896,12 +894,12 @@ end
 
 /-! ## Program entry -/
 
-/-- Port of `evalProgram`/`EvalPass.runPassImpl`. Locates `main` among the
-toplevels (ascending name order, matching Haskell's `Map.keys … & find`),
+/-- `evalProgram`/`EvalPass.runPassImpl`. Locates `main` among the
+toplevels (ascending name order, matching the `Map.keys … & find`),
 mints the single `finish` continuation, and runs the interpreter, bridging
 `EvalError` into `CompileError`.
 
-The synthetic entry statement mirrors Haskell exactly:
+The synthetic entry statement mirrors the exactly:
 `Join finish (Finish) (Join return (Apply [Construct Tuple [] []] [finish]) body)`.
 
 Returns the process exit code the CLI should use (0 on normal completion or

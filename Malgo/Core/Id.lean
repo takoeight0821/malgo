@@ -3,7 +3,7 @@ import Malgo.Core.Module
 import Malgo.Core.SExpr
 import Malgo.Core.Monad
 
-/-! Port of `srcMalgo/Id.hs`: resolved identifiers. -/
+/-! Compiler behavior: resolved identifiers. -/
 
 namespace Malgo
 
@@ -50,7 +50,7 @@ def isExternal (i : Id) : Bool :=
 
 end Id
 
-/-- `Meta` pairs an `Id` with pass-specific metadata. The Haskell field
+/-- `Meta` pairs an `Id` with pass-specific metadata. The metadata field
 is called `meta`, but `meta` is a keyword in Lean, hence `info`. -/
 structure Meta (α : Type u) where
   info : α

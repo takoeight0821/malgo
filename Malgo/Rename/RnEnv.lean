@@ -6,14 +6,14 @@ import Malgo.Core.Module
 import Malgo.Core.Interface
 import Malgo.Syntax.Extension
 
-/-! Port of `srcMalgo/Rename/RnEnv.hs`: the name-resolution environment
+/-! Compiler behavior: the name-resolution environment
 plus a minimal `Interface` used for import handling.
 
-Deviations from Haskell:
-- `RenameError` gains an `other` constructor. Haskell signals the
+Deviations from the:
+- `RenameError` gains an `other` constructor. the signals the
   non-`RenameError` failures (precedence errors, misplaced `let`/`with`,
   duplicate pattern variables) through `Malgo.Prelude.errorOn`, which
-  prints to stderr and calls `exitFailure`. The Lean port has a single
+  prints to stderr and calls `exitFailure`. The compiler has a single
   error channel, so those messages become `RenameError.other`.
 - `genBuiltinRnEnv` is pure: builtin primitive types are `external` ids,
   which carry no uniq, so no `MalgoM` is needed.
@@ -35,15 +35,13 @@ inductive RenameError where
   | notInModule (range : Range) (name : String) (moduleName : ModuleName)
   | duplicateName (range : Range) (name : String)
   | duplicateNames (range : Range) (names : List String)
-  /-- Not in Haskell's `RenameError`: carries an `errorOn`-style message. -/
+  /-- Not in the `RenameError`: carries an `errorOn`-style message. -/
   | other (range : Range) (message : String)
 
 private def candidatesStr (cands : List Resolved) : String :=
   toString (cands.map fun q => pretty q.value)
 
-/-- Render a `RenameError` to the uniform `CompileError` message. Mirrors
-the Haskell `Pretty RenameError` instance in spirit; exact whitespace of
-the prettyprinter `vsep` layout is not reproduced. -/
+/-- Render a `RenameError` as a `CompileError` message. -/
 def RenameError.render : RenameError → String
   | .noSuchNameInScope _ name cands =>
     s!"Not in scope: '{name}'. Did you mean {candidatesStr cands}"
@@ -67,9 +65,9 @@ def RenameError.rangeOf : RenameError → Option Range
 instance : Inhabited RenameError :=
   ⟨.other ⟨SourcePos.initial "", SourcePos.initial ""⟩ ""⟩
 
-/-- Port of `RnEnv`. Maps a raw name to every resolved binding it can
+/-- `RnEnv`. Maps a raw name to every resolved binding it can
 denote (same-module `implicit`, or `explicit` for module-qualified
-imports). Haskell `Map`/`Set` become `Std.TreeMap`/`Std.TreeSet`. -/
+imports). the `Map`/`Set` become `Std.TreeMap`/`Std.TreeSet`. -/
 structure RnEnv where
   resolvedVarIdentMap : Std.TreeMap String (List Resolved) := {}
   resolvedTypeIdentMap : Std.TreeMap String (List Resolved) := {}
@@ -77,7 +75,7 @@ structure RnEnv where
   moduleNames : Std.TreeSet ModuleName := {}
 
 /-- Prepend the new resolved var bindings, keeping per-key insertion order
-identical to Haskell's `foldr (Map.insertWith (<>) k [v])`. -/
+identical to the `foldr (Map.insertWith (<>) k [v])`. -/
 def insertVarIdent (newEnv : List (String × Resolved)) (env : RnEnv) : RnEnv :=
   { env with
     resolvedVarIdentMap :=

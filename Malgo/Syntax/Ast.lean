@@ -5,11 +5,11 @@ import Malgo.Core.SExpr
 import Malgo.Syntax.Extension
 import Malgo.Data.Graph
 
-/-! Port of `srcMalgo/Syntax.hs`: the phase-indexed surface AST.
+/-! Compiler behavior: the phase-indexed surface AST.
 
 Naming deviations forced by Lean keywords: `Type x` → `Ty p`,
 `Stmt.Let/LetP/With/NoBind` → `letS/letPS/withS/noBind`. Constructor
-names are otherwise the Haskell names in lowerCamel. -/
+names are otherwise the names in lowerCamel. -/
 
 namespace Malgo.Syntax
 
@@ -17,7 +17,7 @@ inductive BoxKind where
   | boxed
   | unboxed
 
-/-- Unboxed and boxed literal. The `BoxKind` phantom mirrors Haskell's
+/-- Unboxed and boxed literal. The `BoxKind` phantom mirrors the
 `Literal Unboxed`/`Literal Boxed` distinction. -/
 inductive Literal (k : BoxKind) where
   | int32 (i : Int32)
@@ -115,7 +115,7 @@ inductive Decl (p : Phase) where
   | foreign (ext : XForeign p) (name : XId p) (ty : Ty p)
   | «import» (ext : XImport p) (moduleName : ModuleName) (importList : ImportList)
 
--- Haskell type synonyms for BindGroup components (tuples, accessed by position).
+-- the type synonyms for BindGroup components (tuples, accessed by position).
 abbrev ScDef (p : Phase) := XScDef p × XId p × Expr p
 abbrev ScSig (p : Phase) := XScSig p × XId p × Ty p
 abbrev DataDef (p : Phase) :=
@@ -137,7 +137,7 @@ structure BindGroup (p : Phase) where
   foreigns : List (Foreign p)
   imports : List (Import p)
 
-/-- Haskell's open family `XModule`: parse-phase modules hold raw decl
+/-- the open family `XModule`: parse-phase modules hold raw decl
 lists, renamed modules hold the bind group. -/
 abbrev XModule : Phase → Type
   | .parse => ParsedDefinitions .parse
@@ -464,7 +464,7 @@ end
 
 /-! ## Bind groups -/
 
-/-- Port of `makeBindGroup`: classify decls and split `scDefs` into
+/-- Compiler behavior: classify decls and split `scDefs` into
 strongly connected groups (SCC order mirrors `Data.Graph`; uniq
 assignment downstream depends on it). -/
 def makeBindGroup [Ord (XId p)] [BEq (XId p)] (ds : List (Decl p)) : BindGroup p :=

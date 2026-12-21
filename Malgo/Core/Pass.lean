@@ -1,7 +1,7 @@
 import Malgo.Core.Monad
 
-/-! Port of `srcMalgo/Pass.hs`. The Haskell `Pass` class exists only to
-wrap each pass's error type into `CompileError`; the Lean port keeps the
+/-! `Pass`. The `Pass` class exists only to
+wrap each pass's error type into `CompileError`; the compiler keeps the
 convention (one entry point per pass module) plus this helper. -/
 
 namespace Malgo

@@ -1,9 +1,8 @@
-/-! Haskell `show @Double` for Lean `Float`: the shortest decimal that
-round-trips, formatted fixed for `0.1 ≤ |x| < 10^7` and scientific
-(`d.ddde±e`, no `+`) otherwise — GHC's `showGFloat`. `Float.toString`'s
-fixed six decimals are wrong outside a narrow range (`1e-7` would print
-as `0.000000`), and interpreter/Go backend output must match the
-Haskell oracle byte-for-byte.
+/-! Decimal rendering for `Float` uses the shortest value that round-trips,
+formatted in fixed notation for `0.1 ≤ |x| < 10^7` and scientific notation
+(`d.ddde±e`, without `+`) otherwise. `Float.toString` uses six fixed decimal
+places, which loses precision outside a narrow range (`1e-7` would print as
+`0.000000`). Interpreter and Go backend output must match byte-for-byte.
 
 Method: decompose `f = m53 * 2^e2` exactly (`frExp`), express it exactly
 as `D * 10^E` with integer `D` (multiplying by `5^(-e2)` when `e2 < 0`),
@@ -77,7 +76,7 @@ private def shortestDigits (f : Float) : Nat × Int :=
   shortestDigitsCore d0 exp0 17 (fun cand candExp => parseBack cand candExp == f)
 
 /-- Shared formatting of a shortest-digit-string result: `useFixed` selects
-Haskell `showGFloat`'s fixed notation (`0.1 ≤ |x| < 10^7`) vs. scientific;
+fixed notation (`0.1 ≤ |x| < 10^7`) or scientific notation;
 the threshold comparison itself is width-dependent (`Float`/`Float32`), so
 the caller computes it and passes the resulting `Bool` in. -/
 private def formatDigits (sign : String) (digits : Nat) (exp10 : Int) (useFixed : Bool) : String :=
@@ -103,8 +102,8 @@ private def formatDigits (sign : String) (digits : Nat) (exp10 : Int) (useFixed 
       toString headDigit ++ "." ++ (if rest.isEmpty then "0" else toString rest)
     sign ++ mantissa ++ "e" ++ toString pointPow
 
-/-- Haskell `show` for a `Float` (GHC `showGFloat`). -/
-def haskellShowFloat (f : Float) : String :=
+/-- Render a `Float` using its shortest round-tripping decimal. -/
+def showFloat (f : Float) : String :=
   if f.isNaN then "NaN"
   else if f.isInf then (if f < 0 then "-Infinity" else "Infinity")
   else
@@ -116,23 +115,23 @@ def haskellShowFloat (f : Float) : String :=
       let (digits, exp10) := shortestDigits a
       formatDigits sign digits exp10 (0.1 ≤ a && a < 1e7)
 
-#guard haskellShowFloat 0.0 == "0.0"
-#guard haskellShowFloat 3.14 == "3.14"
-#guard haskellShowFloat 0.25 == "0.25"
-#guard haskellShowFloat 0.1 == "0.1"
-#guard haskellShowFloat 1.0 == "1.0"
-#guard haskellShowFloat (-2.5) == "-2.5"
-#guard haskellShowFloat 100.0 == "100.0"
-#guard haskellShowFloat 1e-7 == "1.0e-7"
-#guard haskellShowFloat 1e20 == "1.0e20"
-#guard haskellShowFloat 0.09 == "9.0e-2"
-#guard haskellShowFloat 123456.789 == "123456.789"
-#guard haskellShowFloat 12345678.9 == "1.23456789e7"
-#guard haskellShowFloat (0.1 + 0.2) == "0.30000000000000004"
-#guard haskellShowFloat (1.0 / 3.0) == "0.3333333333333333"
+#guard showFloat 0.0 == "0.0"
+#guard showFloat 3.14 == "3.14"
+#guard showFloat 0.25 == "0.25"
+#guard showFloat 0.1 == "0.1"
+#guard showFloat 1.0 == "1.0"
+#guard showFloat (-2.5) == "-2.5"
+#guard showFloat 100.0 == "100.0"
+#guard showFloat 1e-7 == "1.0e-7"
+#guard showFloat 1e20 == "1.0e20"
+#guard showFloat 0.09 == "9.0e-2"
+#guard showFloat 123456.789 == "123456.789"
+#guard showFloat 12345678.9 == "1.23456789e7"
+#guard showFloat (0.1 + 0.2) == "0.30000000000000004"
+#guard showFloat (1.0 / 3.0) == "0.3333333333333333"
 
-/-! Haskell `show @Float` (32-bit) for Lean `Float32`. Same method as
-`haskellShowFloat` above (`frExp`, exact decimal decomposition, shortest
+/-! `Float32` uses the same shortest round-tripping decimal method as
+`Float` (`frExp`, exact decimal decomposition, shortest
 half-even-rounded precision that round-trips), but every step stays in
 32-bit precision: a `Float32` mantissa only has 24 significant bits (not
 53), and the round-trip check parses back as `Float32`, not `Float`.
@@ -160,8 +159,8 @@ private def shortestDigits32 (f : Float32) : Nat × Int :=
     else (m24 * 5 ^ (-e2).toNat, e2)
   shortestDigitsCore d0 exp0 9 (fun cand candExp => parseBack32 cand candExp == f)
 
-/-- Haskell `show` for a `Float` (32-bit, GHC `showGFloat`). -/
-def haskellShowFloat32 (f : Float32) : String :=
+/-- Render a `Float32` using its shortest round-tripping decimal. -/
+def showFloat32 (f : Float32) : String :=
   if f.isNaN then "NaN"
   else if f.isInf then (if f < 0 then "-Infinity" else "Infinity")
   else
@@ -173,12 +172,12 @@ def haskellShowFloat32 (f : Float32) : String :=
       let (digits, exp10) := shortestDigits32 a
       formatDigits sign digits exp10 ((0.1 : Float32) ≤ a && a < (1e7 : Float32))
 
-#guard haskellShowFloat32 0.0 == "0.0"
-#guard haskellShowFloat32 3.14 == "3.14"
-#guard haskellShowFloat32 0.25 == "0.25"
-#guard haskellShowFloat32 1.0 == "1.0"
-#guard haskellShowFloat32 (-2.5) == "-2.5"
-#guard haskellShowFloat32 100.0 == "100.0"
-#guard haskellShowFloat32 1e20 == "1.0e20"
+#guard showFloat32 0.0 == "0.0"
+#guard showFloat32 3.14 == "3.14"
+#guard showFloat32 0.25 == "0.25"
+#guard showFloat32 1.0 == "1.0"
+#guard showFloat32 (-2.5) == "-2.5"
+#guard showFloat32 100.0 == "100.0"
+#guard showFloat32 1e20 == "1.0e20"
 
 end Malgo

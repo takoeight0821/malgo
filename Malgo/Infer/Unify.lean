@@ -2,10 +2,10 @@ import Std.Data.TreeMap
 import Std.Data.TreeSet
 import Malgo.Infer.Constraint
 
-/-! Port of `srcMalgo/Infer/Unify.hs`: unification with row polymorphism
+/-! Compiler behavior: unification with row polymorphism
 and equi-recursive (`tMu`) types, plus constraint solving.
 
-The Haskell `evalState (Set.empty) $ unifyTypes` seen-set (cycle detection)
+The `evalState (Set.empty) $ unifyTypes` seen-set (cycle detection)
 becomes a `StateT (Std.TreeSet (Ty × Ty))` layer (`UnifyM`) wrapping
 `InferM`; `unify`/`solveConstraints` run it with a fresh empty set. -/
 
@@ -50,7 +50,7 @@ partial def abstractVar (x : Id) : Ty → Ty := abstractVarGo x 0
 /-- Compose two substitutions: `s2` after `s1`. After applying `s2` to each
 value of `s1`, a key may appear free in its own value; normalize such
 self-references into `tMu` via `abstractVar`. The mapped `s1` entries win
-over `s2` on key collision (Haskell `<>` is left-biased). -/
+over `s2` on key collision (the `<>` is left-biased). -/
 def composeSubst (s2 s1 : Subst) : Subst :=
   s1.foldl (init := s2) fun acc k v =>
     let v' := applySubst s2 v

@@ -3,12 +3,11 @@ import Malgo.Core.Prelude
 import Malgo.Core.Id
 import Malgo.Sequent.Fun
 
-/-! Port of `srcMalgo/Sequent/SaturateCtor.hs`: a pure `Fun.Program →
-Fun.Program` rewrite run at the very start of `ToCore.toCore` (before CPS
-conversion). It recognizes curried-constructor definitions structurally and
-rewrites a fully-(or over-)saturated call spine into a direct
-`Fun.Construct`, leaving genuine partial applications untouched. Shared by
-every backend and every direct caller of `toCore`. -/
+/-! Constructor saturation rewrites a `Fun.Program` at the very start of
+`ToCore.toCore`, before CPS conversion. It recognizes curried-constructor
+definitions structurally and rewrites a fully-(or over-)saturated call spine
+into a direct `Fun.Construct`, leaving genuine partial applications
+untouched. It is shared by every backend and every direct caller of `toCore`. -/
 
 namespace Malgo.Sequent.SaturateCtor
 
@@ -214,9 +213,7 @@ private def testProg : Program :=
   | [_, (_, _, body)] => Malgo.sShow body == "(Cons (a b))"
   | _ => false
 
-/-! ## Port of `test/Malgo/Sequent/SaturateCtorSpec.hs`
-
-Compared via `sShow`, exactly as the Haskell spec does. The three
+/-! Constructor saturation checks compare programs via `sShow`. The three
 "leaves ... untouched" cases matter as much as the rewrites: over-eager
 inlining of a partial application would change the program's meaning, not
 just its shape. -/
@@ -257,7 +254,7 @@ private def caller (defs : List (Range × Name × Expr)) (body : Expr) : String 
 #guard caller [consDef] (.apply r0 (.invoke r0 (extId "Cons")) [vx])
   == Malgo.sShow (Expr.apply r0 (.invoke r0 (extId "Cons")) [vx])
 
--- Arity-0 constructors are saturated by a bare reference.
+-- Arity-0 constructors are saturated by their constructor name.
 #guard caller [nilDef] (.invoke r0 (extId "Nil")) == Malgo.sShow (Expr.construct r0 (.tag "Nil") [])
 
 -- Over-application: build the value, then apply the extras to it.

@@ -3,7 +3,7 @@ import Malgo.Core.Id
 import Malgo.Core.Module
 import Malgo.Core.SExpr
 
-/-! Port of `srcMalgo/Syntax/Extension.hs`. The Haskell trees-that-grow
+/-! `Syntax/Extension`. The trees-that-grow
 type families become `abbrev` type-level functions on `Phase`; they are
 reducible, so at a concrete phase every extension field elaborates to its
 payload type (`Range`, `Id`, …) and `Empty` statically deletes
@@ -16,7 +16,7 @@ inductive Phase where
   | rename
   deriving BEq, Repr
 
-/-- Haskell `MalgoId`/`XId`: raw text before Rename, resolved `Id` after. -/
+/-- the `MalgoId`/`XId`: raw text before Rename, resolved `Id` after. -/
 abbrev XId : Phase → Type
   | .parse => String
   | .rename => Id

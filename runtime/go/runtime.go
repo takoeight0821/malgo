@@ -367,9 +367,9 @@ func valueToText(v Value) string {
 	case *Int64:
 		return strconv.FormatInt(x.V, 10)
 	case *Float:
-		return formatHaskellFloat32(x.V)
+		return formatFloat32(x.V)
 	case *Double:
-		return formatHaskellFloat64(x.V)
+		return formatFloat64(x.V)
 	case *Char:
 		return string(x.V)
 	case *Str:
@@ -408,20 +408,18 @@ func joinFields(fields []Value) string {
 	return b.String()
 }
 
-// formatHaskellFloat64 mirrors Haskell's `show :: RealFloat a => a -> String`:
-// fixed-point for `x == 0 || 0.1 <= |x| < 1e7`, scientific otherwise, always
-// with at least one digit on each side of the point. Go's 'g' format already
-// gives the shortest round-tripping digits; only the notation choice and the
-// mandatory fractional part need reproducing.
-func formatHaskellFloat64(x float64) string {
-	return formatHaskellFloat(x, 64)
+// formatFloat64 uses the shortest round-tripping decimal, with fixed notation
+// for `x == 0 || 0.1 <= |x| < 1e7` and scientific notation otherwise. Both
+// forms include at least one digit on each side of the decimal point.
+func formatFloat64(x float64) string {
+	return formatFloat(x, 64)
 }
 
-func formatHaskellFloat32(x float32) string {
-	return formatHaskellFloat(float64(x), 32)
+func formatFloat32(x float32) string {
+	return formatFloat(float64(x), 32)
 }
 
-func formatHaskellFloat(x float64, bitSize int) string {
+func formatFloat(x float64, bitSize int) string {
 	if math.IsNaN(x) {
 		return "NaN"
 	}
@@ -440,8 +438,7 @@ func formatHaskellFloat(x float64, bitSize int) string {
 		return s
 	}
 	s := strconv.FormatFloat(x, 'e', -1, bitSize)
-	// Haskell writes `1.0e-2`, Go writes `1e-02`: force a fractional part
-	// and strip the exponent's zero padding and explicit '+'.
+	// Force a fractional part and remove exponent zero-padding and '+'.
 	eIdx := strings.IndexByte(s, 'e')
 	mantissa := s[:eIdx]
 	exponent := s[eIdx+1:]
@@ -710,15 +707,13 @@ func malgo_string_reverse(a0 Value) Value {
 	return mkString(string(runes))
 }
 
-// parseIntLiteral mirrors Haskell's `reads` for integers, which the oracle
-// requires to consume the whole string: optional leading whitespace, an
-// optional '-' (never '+'), one or more digits, nothing left over. Go's
-// ParseInt differs in both directions -- it takes '+' and '_' that `reads`
-// rejects, and rejects the leading space `reads` skips -- so the accepted
-// run is sliced out first.
+// parseIntLiteral accepts optional leading whitespace, an optional '-' (not
+// '+'), and one or more digits, with no trailing input. Go's ParseInt also
+// accepts '+' and '_' and rejects leading whitespace, so the accepted run
+// is sliced out before conversion.
 func parseIntLiteral(s string, bitSize int) int64 {
 	i := 0
-	for i < len(s) && isReadsSpace(s[i]) {
+	for i < len(s) && isIntegerSpace(s[i]) {
 		i++
 	}
 	digitsStart := i
@@ -739,7 +734,7 @@ func parseIntLiteral(s string, bitSize int) int64 {
 	return n
 }
 
-func isReadsSpace(c byte) bool {
+func isIntegerSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == 11 || c == 12 || c == '\r'
 }
 
@@ -762,11 +757,11 @@ func malgo_int64_t_to_string(a0 Value) Value {
 }
 
 func malgo_float_to_string(a0 Value) Value {
-	return mkString(formatHaskellFloat32(asF32(a0)))
+	return mkString(formatFloat32(asF32(a0)))
 }
 
 func malgo_double_to_string(a0 Value) Value {
-	return mkString(formatHaskellFloat64(asF64(a0)))
+	return mkString(formatFloat64(asF64(a0)))
 }
 
 func malgo_char_to_string(a0 Value) Value {

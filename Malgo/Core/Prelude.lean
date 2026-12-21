@@ -1,12 +1,12 @@
 import Std.Data.TreeSet
 
-/-! Port of `srcMalgo/Prelude.hs`: source positions, ranges, the `Pretty`
-class, and the compiler-wide `Flag` record. The Haskell module is mostly
-re-exports; only the project-defined pieces are ported. -/
+/-! Compiler behavior: source positions, ranges, the `Pretty`
+class and the compiler-wide `Flag` record. The module mostly
+re-exports; only the project-defined pieces are included. -/
 
 namespace Malgo
 
-/-- Port of megaparsec `SourcePos`. `line`/`column` are 1-based. -/
+/-- megaparsec `SourcePos`. `line`/`column` are 1-based. -/
 structure SourcePos where
   sourceName : String
   line : Nat
@@ -15,7 +15,7 @@ structure SourcePos where
 
 namespace SourcePos
 
-/-- Port of megaparsec `initialPos`. -/
+/-- megaparsec `initialPos`. -/
 def initial (name : String) : SourcePos :=
   { sourceName := name, line := 1, column := 1 }
 
@@ -27,7 +27,7 @@ def max (a b : SourcePos) : SourcePos :=
 
 end SourcePos
 
-/-- Range of a token. Field names follow the Haskell `_start`/`_end`. -/
+/-- Range of a token. Field names follow the `_start`/`_end`. -/
 structure Range where
   start : SourcePos
   stop : SourcePos
@@ -66,7 +66,7 @@ def insertAssocAscending [Ord κ] (x : κ × α) : List (κ × α) → List (κ 
 
 /-- Emulate `Data.Map.fromList`/`Map.toList`: an assoc list presented in
 ascending key order. Used for the sequent IRs' `Object`/`Expand` fields,
-which are `Map Text _` in Haskell but must be stored as assoc lists in
+which are `Map Text _` in the but must be stored as assoc lists in
 Lean (a `Std.TreeMap` cannot nest inside a recursive inductive). -/
 def sortAssocAscending [Ord κ] (xs : List (κ × α)) : List (κ × α) :=
   xs.foldr insertAssocAscending []
@@ -257,7 +257,7 @@ theorem sizeOf_lt_of_mem_snd_of_mem {α γ : Type} [SizeOf α] [SizeOf γ]
   Nat.lt_of_lt_of_le (List.sizeOf_lt_of_mem hx)
     (Nat.le_trans (sizeOf_snd_le p) (Nat.le_of_lt (List.sizeOf_lt_of_mem hp)))
 
-/-- Haskell `Data.List.NonEmpty`. -/
+/-- A non-empty list represented by its first element and remaining tail. -/
 structure NEList (α : Type u) where
   head : α
   tail : List α
@@ -306,8 +306,7 @@ theorem sizeOf_head_add_tail_lt {α : Type} [SizeOf α] (xs : NEList α) :
   cases xs with
   | mk head tail => simp
 
-/-- Replaces Haskell's `prettyprinter`-based `Pretty`. Rendering is plain
-`String`; layout combinators are introduced only if a golden demands them. -/
+/-- Render directly to `String`; layout combinators can be added when needed. -/
 class Pretty (α : Type u) where
   pretty : α → String
 

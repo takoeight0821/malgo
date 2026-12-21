@@ -203,32 +203,9 @@ EVAL_BIN=.malgo-work/malgoc L2_CASES=Fib bash scripts/selfhost-level2.sh
 - Example: `feat(parser): support C-style apply`
 - Quality gate: `mise run test`
 
-## History
+## Documentation history
 
-Malgo was written in Haskell until 2026-07, and that implementation was the
-semantic oracle while the Lean 4 port was built against it. It has been
-removed; `PORTING.md` records the module-by-module mapping and why the
-retirement criteria were overridden.
-
-These documents record the state at the time they were written, and some
-describe the Haskell period: the dated files under `docs/plans/`,
-Historical reports and measurement notes under `bench/` (everything
-except `fixtures/`), and the milestone tables in
-`PORTING.md` and `README.md`. Leave existing ones as written — do not
-"correct" them to the current layout. New plans go in `docs/plans/` as new
-dated files (see the `design` skill).
-
-## Agent skills
-
-### Issue tracker
-
-Issues live as GitHub Issues in this repo (`gh` CLI). See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context layout: `CONTEXT.md` at the repo root. Design decisions are
-synthesized in the workspace wiki. See `docs/agents/domain.md`.
+Historical reports and measurement notes remain under `bench/` (except
+`fixtures/`), and dated plans remain under `docs/plans/`. Leave these records
+as written; new plans belong in `docs/plans/` as dated files (see the `design`
+skill).

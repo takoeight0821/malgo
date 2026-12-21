@@ -3,8 +3,8 @@ import Malgo.Core.Prelude
 /-! Megaparsec-mini: the parser-combinator core the CStyle grammar needs,
 with megaparsec's consumed-flag backtracking semantics (`<|>` only tries
 the alternative when the first branch failed without consuming; `attempt`
-is megaparsec `try`). Also ports the lexer layer of
-`srcMalgo/Parser/Core.hs` and the `Text.Megaparsec.Char.Lexer` pieces
+is megaparsec `try`). It also provides the lexer layer of
+`Parser/Core` and the `Text.Megaparsec.Char.Lexer` pieces
 CStyle uses (`decimal`, `float`, `charLiteral`).
 
 The parser is pure: input is a `List Char` (sources are small; the M4
@@ -224,7 +224,7 @@ def choice (ps : List (P α)) : P α :=
   | [] => P.fail "empty choice"
   | p :: ps => ps.foldl (fun acc q => acc <|> q) p
 
-/-- Haskell `Malgo.Parser.Core.optional`: note the `try`. -/
+/-- the `Malgo.Parser.Core.optional`: note the `try`. -/
 def optional (p : P α) : P (Option α) :=
   attempt (some' <$> p) <|> pure none
 where some' (a : α) : Option α := Option.some a
@@ -306,7 +306,7 @@ def letterChar : P Char := satisfy Char.isAlpha [.label "letter"]
 def alphaNumChar : P Char := satisfy Char.isAlphanum [.label "alphanumeric character"]
 def digitChar : P Char := satisfy Char.isDigit [.label "digit"]
 
-/-! ## Lexer layer (port of `Malgo.Parser.Core`) -/
+/-! ## Lexer layer (behavior for `Malgo.Parser.Core`) -/
 
 /-- Not `private`: `CStyle.lean`'s `pAtom` reuses this to interpret
 `prevChar` (a whitespace `prevChar` means a `lexeme`'s trailing `space`
@@ -423,9 +423,9 @@ def captureRange (action : P (Range → β)) : P β := do
 /-! ## Literal helpers (`Text.Megaparsec.Char.Lexer` pieces CStyle uses) -/
 
 /-- `L.charLiteral`: one possibly-escaped character as it appears inside
-a Haskell string literal. Covers the escapes Malgo sources use
+a string literal. Covers the escapes Malgo sources use
 (single-char escapes and decimal codes); extend if a golden demands
-the full Haskell `read` syntax. -/
+the full `read` syntax. -/
 def charLiteral : P Char :=
   (do
     _ ← char '\\'
@@ -449,7 +449,7 @@ def charLiteral : P Char :=
 /-- `L.float`: an unsigned float; requires a fractional part and/or
 exponent (megaparsec rejects a bare integer). The value is built with
 `Float.ofScientific` (one correctly-rounded decimal→binary conversion),
-not naive digit arithmetic, so parsing matches Haskell to the last ULP. -/
+not naive digit arithmetic, so parsing matches the expected formatting to the last ULP. -/
 def float : P Float := do
   let intPart ← some digitChar
   let frac ← optional (attempt do

@@ -46,7 +46,7 @@ end
 
 Join consumers on `Cut`/`Primitive`/`Invoke`/`ExternalCall`/`BinOp`/
 `Apply`/`Project`/`Destructor` are hoisted to `Name`s, so — like the
-Haskell — they are counted only by their owning node and not recursed. -/
+the — they are counted only by their owning node and not recursed. -/
 
 mutual
 
@@ -82,9 +82,7 @@ end
 
 /-! ## Rendering -/
 
-/-- The stat keys in the exact order Haskell's `renderStats` sorts them
-(the literal list is already alphabetically sorted, and `Data.List.sort`
-keeps it so). -/
+/-- Stat keys in the order used by `renderStats`. -/
 def statKeys : List String :=
   ["applies", "binOps", "constructs", "cuts", "definitions",
    "externalCalls", "finishes", "ifzs", "invokes", "joins",

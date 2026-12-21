@@ -8,7 +8,7 @@ import Malgo.Sequent.Core.Join
 
 /-! JSON codecs for the Join IR (`.sqt` artifacts).
 
-Haskell derives `Binary` for every IR type; deriving `ToJson`/`FromJson` on
+derives `Binary` for every IR type; deriving `ToJson`/`FromJson` on
 Lean's mutually-recursive `Producer`/`Consumer`/`Statement`/`Branch` does
 not work, so the codecs are hand-written as compact tagged arrays
 (`#[tag, field₀, …]`). Only the Join IR is persisted (`.sqt`); the Full/Flat

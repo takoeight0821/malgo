@@ -1,10 +1,6 @@
-/-! Hand-rolled golden runner, layout-compatible with hspec-golden:
-`.golden/<Group>/<Case>/golden` holds the expected bytes, `actual` is
-written next to it on mismatch, and `--update` (re)writes `golden`.
-
-The tree used to be read-only here, with Lean-owned overrides in a parallel
-`.golden-lean/`, because the Haskell implementation generated `.golden/` and
-was the semantic oracle. It is now the only implementation's own tree. -/
+/-! Golden runner for compiler outputs. Each case compares output with
+`.golden/<Group>/<Case>/golden`, writes `actual` on mismatch, and supports
+rewriting expected output with `--update`. -/
 
 namespace Malgo.Test
 

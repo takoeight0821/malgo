@@ -1,23 +1,19 @@
 import Malgo.Data.ShowFloat
 
-/-! Port of `srcMalgo/SExpr.hs` plus the parts of s-cargot 0.1.6.0
-(`Data.SCargot.Print`) that Malgo uses: `encodeOne (basicPrint atomToText)`.
-Golden files compare against this output byte-for-byte, so the printer
-mirrors s-cargot exactly: swing indentation, `indentAmount = 2`,
-`maxWidth = 80`, split decision `flatWidth + ambientIndent > 80`. -/
+/-! S-expression rendering uses two-space swing indentation and an 80-column
+line width. A list breaks when its flat width plus ambient indentation
+exceeds that limit. Golden files pin this output byte-for-byte. -/
 
 namespace Malgo
 
-/-- Haskell `Data.Char.showLitChar` names for control characters 0–31. -/
+/-- Readable names for control characters with codes from 0 through 31. -/
 private def asciiTab : Array String :=
   #["NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL",
     "BS", "HT", "LF", "VT", "FF", "CR", "SO", "SI",
     "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB",
     "CAN", "EM", "SUB", "ESC", "FS", "GS", "RS", "US"]
 
-/-- Port of Haskell `showLitChar` applied with an empty continuation
-(`showLitChar c ""`), which is how `SExpr.hs` calls it — the `\&`
-protection can never fire, so it is omitted. -/
+/-- Escape a character for use in an s-expression atom. -/
 def showLitChar (c : Char) : String :=
   let n := c.toNat
   if n > 127 then "\\" ++ toString n
@@ -42,19 +38,18 @@ inductive Atom where
   | str (s : String)
   deriving BEq, Repr
 
--- `Malgo.haskellShowFloat` (Haskell `show @Double` parity) lives in
--- `Malgo.Data.ShowFloat`; both the golden dumps and the interpreter's
--- `to_string`/print primitives use it.
+-- Float literals use the shared shortest-decimal renderers so all output
+-- paths produce the same representation.
 
 namespace Atom
 
-/-- Port of `atomToText`. -/
+/-- `atomToText`. -/
 def render : Atom → String
   | .symbol t => t
   | .int n none => toString n
   | .int n (some t) => toString n ++ "_" ++ t
-  | .float n => haskellShowFloat32 n ++ "_f32"
-  | .double n => haskellShowFloat n ++ "_f64"
+  | .float n => showFloat32 n ++ "_f32"
+  | .double n => showFloat n ++ "_f64"
   | .char c => "'" ++ showLitChar c ++ "'"
   | .str t => "\"" ++ String.join (t.toList.map showLitChar) ++ "\""
 
@@ -62,8 +57,7 @@ instance : Coe String Atom := ⟨.symbol⟩
 
 end Atom
 
-/-- Proper-list s-expressions. Haskell's `SExpr` also has improper
-(dotted) lists, but Malgo only ever builds `S.L`/`S.A`. -/
+/-- S-expressions restricted to proper lists. -/
 inductive SExpr where
   | atom (a : Atom)
   | list (xs : List SExpr)
@@ -71,9 +65,8 @@ inductive SExpr where
 
 namespace SExpr
 
-/-- s-cargot `Intermediate`, restricted to proper lists. `contentWidth` is
-the flat width of head + items + separating spaces, excluding the two
-parentheses (s-cargot's `sizeSum`). -/
+/-- Intermediate layout data for a proper list. `contentWidth` is the flat
+width of the head, items, and separating spaces, excluding parentheses. -/
 private inductive Inter where
   | atom (text : String)
   | list (contentWidth : Nat) (head : Inter) (items : Array Inter)
@@ -81,8 +74,7 @@ private inductive Inter where
 
 private instance : Inhabited Inter := ⟨.empty⟩
 
-/-- s-cargot `sizeOf`: flat width including parentheses. Atom width is the
-codepoint count (`T.length`), which `String.length` matches. -/
+/-- Flat width including parentheses. Atom width is its codepoint count. -/
 private def Inter.width : Inter → Nat
   | .atom t => t.length
   | .empty => 2
@@ -97,8 +89,8 @@ private def toInter : SExpr → Inter
     let w := items.foldl (fun acc i => acc + 1 + i.width) hd.width
     .list w hd items.toArray
 
-/-- s-cargot `indentPrintSExpr'` specialized to `basicPrint`:
-`swingIndent = Swing`, `indentAmount = 2`, `maxWidth = 80`. -/
+/-- Lay out a proper list using swing indentation, two-space indentation,
+and the configured line width. -/
 private def pp (maxWidth ind : Nat) (i : Inter) : String :=
   match i with
   | .empty => "()"
@@ -123,11 +115,11 @@ decreasing_by
     | (rename_i h
        exact Nat.lt_of_lt_of_le (Array.sizeOf_lt_of_mem (Array.mem_toList_iff.mp h)) (by omega))
 
-/-- s-cargot `encodeOne (basicPrint atomToText)`. -/
+/-- Render one S-expression. -/
 def encodeOne (e : SExpr) : String :=
   pp 80 0 (toInter e)
 
-/-- s-cargot `encode`: elements separated by blank lines. -/
+/-- Render S-expressions separated by blank lines. -/
 def encode (es : List SExpr) : String :=
   "\n\n".intercalate (es.map encodeOne)
 
@@ -138,8 +130,7 @@ class ToSExpr (α : Type u) where
 
 export ToSExpr (toSExpr)
 
-/-- Haskell `sShow` (the `encodeOne` default; the `[a]` instance's
-`encode` override is `sShowList`). -/
+/-- Render a value as one S-expression. -/
 def sShow [ToSExpr α] (a : α) : String :=
   (toSExpr a).encodeOne
 

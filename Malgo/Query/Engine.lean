@@ -16,14 +16,14 @@ import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Core.Json
 import Malgo.Infer.Pass
 
-/-! Port of `srcMalgo/Query/Engine.hs`: the memoized query handlers over a
+/-! Compiler behavior: the memoized query handlers over a
 `QueryDB`, plus reverse-dependency invalidation (`reverseDepClosure`,
 `invalidateModule`, `updateSource`) that the LSP needs in M7.
 
 Design notes on parity with the current Lean M1 driver (the goldens'
 oracle):
 
-- **Miss on an interface = rename in-run.** Haskell's `ModuleInterface`
+- **Miss on an interface = rename in-run.** the `ModuleInterface`
   tries a pre-built `.mlgi` from disk *first*; doing that here would make a
   second `lake test` run (against a dirty `.malgo-work-lean`) load a
   0-uniq `.mlgi` an earlier run wrote instead of re-renaming, shifting an
@@ -52,7 +52,7 @@ private def parseError (e : Parser.PError) : CompileError :=
   { passName := "Parser", message := e.render, range? := none }
 
 /-- Read source text for a module: in-memory registry first, then disk
-(port of `fetchSource`). -/
+(behavior for `fetchSource`). -/
 def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (System.FilePath × String) := do
   match (← db.sourceMap.get).get? modName with
@@ -63,7 +63,7 @@ def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     return (path, ← IO.FS.readFile path)
 
 /-- Best-effort `.mlgi` write (write-only; see the module note). Only a
-failure to resolve the module's path is swallowed — mirroring Haskell's
+failure to resolve the module path is swallowed, matching the
 `tryGetModulePath`, which catches solely `WorkspaceError` from
 `getModulePath` and lets `save` fail loudly. A real `Resource.save` failure
 (disk full, permission error, a codec bug) must propagate, not vanish. -/
@@ -77,7 +77,7 @@ private def saveInterfaceBestEffort (ws : Workspace) (modName : ModuleName) (inf
   | some path => Resource.save path ".mlgi" inf
   | none => pure ()
 
-/-- Parsed AST for a module (Haskell `ParsedModule`). -/
+/-- Parsed AST for a module (the `ParsedModule`). -/
 partial def fetchParsedModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (Module .parse) := do
   match (← db.cacheParsedModule.get).get? modName with
@@ -93,7 +93,7 @@ partial def fetchParsedModule (ws : Workspace) (db : QueryDB) (modName : ModuleN
 
 mutual
 
-/-- Renamed AST + `RnState` (Haskell `RenamedModule`). Builds and caches the
+/-- Renamed AST + `RnState` (the `RenamedModule`). Builds and caches the
 interface, then writes it to `.mlgi` (write-only). -/
 partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (Module .rename × RnState) := do
@@ -110,7 +110,7 @@ partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : Module
     saveInterfaceBestEffort ws modName inf
     return result
 
-/-- Interface for a module (Haskell `ModuleInterface`). Cache hit returns
+/-- Interface for a module (the `ModuleInterface`). Cache hit returns
 immediately; a miss renames in-run (see the module note). The fallback (only
 reachable if `fetchRenamedModule` is ever changed to not always populate
 `cacheModuleInterface` before returning — it does today) keys the interface
@@ -130,16 +130,16 @@ partial def fetchInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName
 end
 
 /-- Load dependency programs from disk and merge into a single linked program
-(port of `linkDeps`). Each dependency's single-module `.sqt` is loaded and
-its definitions concatenated AFTER the module's own — Haskell
-`Query/Engine.hs`'s `linkDeps` (the actual ported function): `program.
+(behavior for `linkDeps`). Each dependency's single-module `.sqt` is loaded and
+its definitions concatenated after the module's own definitions — dependency order
+`Query/Engine`'s `linkDeps` function: `program.
 definitions <> concatMap ... deps`. (Not `TestUtils.compileTestCase`'s
 unrelated `builtin <> prelude <> program`, which links a fixed test-harness
 list, not a discovered closure — an earlier version of this comment cited
 that by mistake and had the order backwards.) `Toplevels` is a map built by
 folding `insert` over this list (`evalProgram`), so on a qualified-name
 collision the LAST occurrence wins; own-first/deps-last here means a
-dependency's definition would win such a collision, matching Haskell
+dependency's definition would win such a collision, matching the
 exactly (an edge case with no legal source today, since External `Id`s are
 qualified by module — but the concatenation order must still match the
 oracle byte-for-byte in case it ever becomes observable). `dependencies` is
@@ -164,11 +164,11 @@ def linkDeps (ws : Workspace) (dependencies : Std.TreeSet ModuleName)
 
 mutual
 
-/-- Union each dependency's exported `TyEnv` (port of `buildDepsEnv`). Each
+/-- Union each dependency's uses `TyEnv` (behavior for `buildDepsEnv`). Each
 `InferredModule` result already covers signatures, foreigns, data
 constructors, and inferred bare defs.
 
-Haskell surfaces a two-deps-export-the-same-`Id` collision loudly (plain
+the surfaces a two-deps-export-the-same-`Id` collision loudly (plain
 `error`, via `Map.intersectionWith` on the KEYS — it does not special-case
 "same Id, same value", any repeated key is fatal), since a genuine
 cross-module `Id` clash indicates an upstream invariant violation. This is
@@ -220,7 +220,7 @@ partial def buildDepsEnv (ws : Workspace) (db : QueryDB) (deps : Std.TreeSet Mod
       throw { passName := "Query.Engine", message := msg }
     pure (depEnv.foldl (fun m k v => m.insert k v) acc)
 
-/-- Exported `TyEnv` for a module (Haskell `InferredModule`): rename →
+/-- Uses `TyEnv` for a module (the `InferredModule`): rename →
 buildDepsEnv → elaborate (malgo2025) → infer → export only the entries this
 module contributes (`finalEnv \ depsEnv`). -/
 partial def fetchInferredModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
@@ -241,7 +241,7 @@ partial def fetchInferredModule (ws : Workspace) (db : QueryDB) (modName : Modul
 
 end
 
-/-- Linked Join program for a module (Haskell `LinkedProgram`): rename →
+/-- Linked Join program for a module (the `LinkedProgram`): rename →
 elaborate (malgo2025) → [infer if `useInfer`] → ToFun → ToCore → Flat →
 Join → save `.sqt` → link the transitive dependency closure. -/
 partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
@@ -252,7 +252,7 @@ partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : Module
     let (renamed, rnState) ← fetchRenamedModule ws db modName
     let mn := renamed.moduleName
     -- Elaborate (codata desugaring), gated on the malgo2025 feature, mirroring
-    -- Haskell `Query/Engine.hs`'s `LinkedProgram` handler. (infer-port adds the
+    -- the `Query/Engine`'s `LinkedProgram` handler. (inference adds the
     -- `useInfer` branch chronologically after this, before ToFun.)
     let bindGroup ← if (← Malgo.hasFeature .malgo2025)
       then Malgo.Elaborate.pass mn renamed.moduleDefinition
@@ -278,7 +278,7 @@ partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : Module
 
 /-! ## Invalidation (LSP, M7) -/
 
-/-- Register an in-memory source for a module (port of `updateSource`). -/
+/-- Register an in-memory source for a module (behavior for `updateSource`). -/
 def updateSource (db : QueryDB) (modName : ModuleName) (path : System.FilePath) (text : String) :
     IO Unit :=
   db.sourceMap.modify (·.insert modName (path, text))
@@ -374,7 +374,7 @@ private theorem depsUniverse_diff_acc_union_next_lt
 
 /-- Transitive set of modules depending on `target`, from a forward dep-edge
 map `M ↦ M's deps`. Excludes `target`. Pure — unit-testable without a
-populated `QueryDB` (port of `reverseDepClosure`).
+populated `QueryDB` (behavior for `reverseDepClosure`).
 
 Terminates because `depsUniverse depsOf \ acc` strictly shrinks whenever
 `nextOf` is nonempty (`depsUniverse_diff_acc_union_next_lt`), and
@@ -431,7 +431,7 @@ def reverseDepClosure (depsOf : Std.TreeMap ModuleName (Std.TreeSet ModuleName))
   reverseDepClosureGo depsOf target {} (({} : Std.TreeSet ModuleName).insert target)
 
 /-- Invalidate `modName` and every cached module that transitively depends on
-it (port of `invalidateWithRdeps`). Reverse-dep edges are reconstructed from
+it (behavior for `invalidateWithRdeps`). Reverse-dep edges are reconstructed from
 `cacheRenamedModule` (each entry's `RnState.dependencies`). -/
 def invalidateModule (db : QueryDB) (modName : ModuleName) : IO Unit := do
   let renamed ← db.cacheRenamedModule.get
@@ -449,10 +449,10 @@ def invalidateModule (db : QueryDB) (modName : ModuleName) : IO Unit := do
 
 namespace RdepGuards
 
-/-! Port of `test/Malgo/Query/EngineSpec.hs`. `reverseDepClosure` decides
+/-! `test/Malgo/Query/EngineSpec`. `reverseDepClosure` decides
 what the LSP invalidates when a file changes; getting it wrong means either
 stale results or invalidating the world. The cyclic case is the one this
-port already proved terminates (see `reverseDepClosureGo`'s
+proof already proved termination (see `reverseDepClosureGo`'s
 `termination_by`) -- these pin that it also returns the right answer. -/
 
 private def mn (s : String) : ModuleName := .moduleName s

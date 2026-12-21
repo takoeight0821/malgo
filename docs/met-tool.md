@@ -1,6 +1,6 @@
-# MET — M-exp-Tracer
+# Compilation trace
 
-MET runs a `.mlg` file through the compilation pipeline — Parse through Join
+The `malgo debug-trace` command runs a `.mlg` file through the compilation pipeline — Parse through Join
 IR — and renders every stage's intermediate representation
 in a Malgo-ish ASCII notation, for side-by-side or unified-diff comparison between
 adjacent stages. It exists to make the effect of a specific pass on a specific
@@ -22,16 +22,10 @@ flags:
 - `--malgo2025`: also run `ElaboratePass` (mirrors the `malgo2025` feature flag),
   inserting an `Elaborate` stage between `Rename` and `ToFun`.
 
-MET used to be a live `servant`/`warp` server (`app/met`, `mise run met`) serving a
-route per transition. It is a static page now because Lean's networking is still
-under `Std.Internal`, and because a file is easier to keep, attach to an issue, or
-diff against a later run than a process that has to stay up.
-
 ## What it shows
 
 The page lists every adjacent stage transition, each with both views of the same
-pair of stages and a button to toggle between them (a few lines of inline JS,
-in place of the server's `?view=diff` query parameter):
+pair of stages and a button to toggle between them using inline JavaScript:
 
 - **Side-by-side** (default): a two-column table, line-aligned, with word-level
   highlighting on lines that changed.
@@ -46,7 +40,7 @@ same-position "replace" (a run of removed lines immediately followed by a run of
 added lines — the shape every changed statement takes in this renderer), word-by-word
 within each paired line.
 
-A sidebar on every page is a legend for MET's own notation — it is explicitly *not*
+A sidebar on every page is a legend for the trace notation — it is explicitly *not*
 real Malgo syntax, since several stages (Core IR sequent-calculus notation)
 have no surface-syntax equivalent at all.
 
@@ -70,13 +64,13 @@ its imports anyway). In order:
 | `Join` | `joinProgram` | Join IR |
 Only `InferPass` is conditionally run (`--infer`) *without* a dedicated stage of its
 own — its output feeds `ToFunPass` the same way `RefinePass`'s would in the
-production pipeline, but MET does not currently render a `Refine`/typed-AST stage.
+production pipeline, but the trace does not currently render a `Refine`/typed-AST stage.
 
 ## Architecture
 
 - **`Malgo.Debug.Pipeline`** (`Malgo/Debug/Pipeline.lean`) drives a single module
   through every pass above, capturing each stage's rendered text into a `Stage {name,
-  rendered}` list. This is also what MET's own golden tests use, independent of any
+  rendered}` list. This is also what the page's golden tests use, independent of any
   page rendering.
 - **`Malgo.Debug.PrettyIR`** (`Malgo/Debug/PrettyIR.lean`) is a best-effort,
   non-round-trippable renderer for every IR from surface syntax through

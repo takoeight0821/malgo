@@ -4,12 +4,12 @@ import Malgo.Core.Prelude
 import Malgo.Core.Path
 import Malgo.Core.SExpr
 
-/-! Port of `srcMalgo/Module.hs`: module names, the workspace mirror, and
+/-! Compiler behavior: module names, the workspace mirror, and
 the `Resource` artifact-serialization class.
 
-Differences from Haskell (both per plan):
+Differences from the (both per plan):
 - the workspace directory honors `MALGO_WORK_DIR`;
-- `Resource` artifacts are not wire-compatible with Haskell's `binary`,
+- `Resource` artifacts are not wire-compatible with the `binary`,
   which is why the default used to be `.malgo-work-lean` — a separate mirror
   so the two implementations could share one checkout without corrupting
   each other's artifacts. With one implementation left it is `.malgo-work`
@@ -30,7 +30,7 @@ namespace ArtifactPath
 /-- Equality/ordering on `originPath` (the realPath-canonicalized file
 identity -- see `parseArtifactPathFromPwd`/`parseArtifactPath`), so paths
 reached via different traversal routes still compare equal (mirrors the
-Haskell instances' intent), but two artifacts that merely share a
+the instances' intent), but two artifacts that merely share a
 `relPath` string no longer collide. `relPath` alone used to be the key,
 which is injective only as long as every resolved path stays inside the
 project directory; #454 flagged that #440's external search roots would
@@ -77,8 +77,8 @@ end ArtifactPath
 inductive ModuleName where
   | moduleName (raw : String)
   | artifact (path : ArtifactPath)
-  /-- Not in Haskell: a path-literal import as written in the source.
-  Exists only between the pure parse and import resolution (the Haskell
+  /-- Not in the AST: a path-literal import as written in the source.
+  Exists only between the pure parse and import resolution (the
   parser resolves paths mid-parse via IO); never reaches dumps or later
   passes. -/
   | rawPath (path : String)
@@ -152,7 +152,7 @@ instance : HasRange ModuleName where
 
 end ModuleName
 
-/-- Port of the `Workspace` static effect: the `.malgo-work` mirror
+/-- the `Workspace` static effect: the `.malgo-work` mirror
 directory plus the module-path cache. Carried inside `Ctx`. -/
 structure Workspace where
   dir : Path .abs .dir
@@ -163,7 +163,7 @@ namespace Workspace
 def workDirName : IO String := do
   return (← IO.getEnv "MALGO_WORK_DIR").getD ".malgo-work"
 
-/-- Port of `runWorkspaceOnPwd`: create the work dir under the current
+/-- Compiler behavior: create the work directory under the current
 directory and set up an empty module map. -/
 def setup : IO Workspace := do
   let pwd ← IO.currentDir
@@ -190,7 +190,7 @@ private def findFileIn (dirs : Array System.FilePath) (fileName : String) :
   return none
 
 /-- Resolve `.`/`..` components lexically; fallback for nonexistent
-paths, where Haskell `canonicalizePath` still succeeds but
+paths, where the `canonicalizePath` still succeeds but
 `IO.FS.realPath` throws. -/
 private def lexicalNormalize (p : System.FilePath) : System.FilePath := Id.run do
   let mut stack : List String := []
@@ -203,7 +203,7 @@ private def lexicalNormalize (p : System.FilePath) : System.FilePath := Id.run d
     (System.FilePath.pathSeparator.toString ++
       System.FilePath.pathSeparator.toString.intercalate stack.reverse)
 
-/-- Port of Haskell `canonicalizePath`: resolve symlinks when the path
+/-- the `canonicalizePath`: resolve symlinks when the path
 exists, normalize lexically when it does not (the argument must already
 be absolute, which both call sites guarantee). -/
 private def canonicalizePath (p : System.FilePath) : IO System.FilePath := do
@@ -213,7 +213,7 @@ private def canonicalizePath (p : System.FilePath) : IO System.FilePath := do
     return lexicalNormalize p
 
 /-- Resolve a path string relative to the directory containing the
-workspace (the project root). Port of `parseArtifactPathFromPwd`. -/
+workspace (the project root). `parseArtifactPathFromPwd`. -/
 def parseArtifactPathFromPwd (ws : Workspace) (path : System.FilePath) : IO ArtifactPath := do
   let pwd := ws.dir.parent
   let originRaw ← canonicalizePath (pwd.toFilePath / path)
@@ -222,7 +222,7 @@ def parseArtifactPathFromPwd (ws : Workspace) (path : System.FilePath) : IO Arti
   return { rawPath := path, originPath, relPath, targetPath := ws.dir / relPath }
 
 /-- Resolve a path string relative to the module that mentions it.
-Port of `parseArtifactPath`. -/
+`parseArtifactPath`. -/
 def parseArtifactPath (ws : Workspace) (from_ : ArtifactPath) (path : System.FilePath) :
     IO ArtifactPath := do
   let base := from_.originPath.parent
@@ -233,7 +233,7 @@ def parseArtifactPath (ws : Workspace) (from_ : ArtifactPath) (path : System.Fil
   return { rawPath := path, originPath, relPath, targetPath := ws.dir / relPath }
 
 /-- Breadth-first search of the workspace mirror for `<name>.mlg`,
-registering the result. Port of `searchAndRegister`. -/
+registering the result. `searchAndRegister`. -/
 private partial def searchAndRegister (ws : Workspace) (name : ModuleName) : IO ArtifactPath := do
   match name with
   | .artifact path => return path
@@ -283,8 +283,8 @@ def dedupeByArtifactPath (ws : Workspace) (deps : Std.TreeSet ModuleName) :
 
 end Workspace
 
-/-- Artifact (de)serialization. Haskell derives this via `binary`;
-the Lean port uses whatever byte format each type chooses (JSON via
+/-- Artifact (de)serialization. derives this via `binary`;
+the compiler uses the project-defined byte format (JSON via
 `ToJson`/`FromJson` in practice). -/
 class Resource (α : Type) where
   toBytes : α → ByteArray
@@ -293,7 +293,7 @@ class Resource (α : Type) where
 namespace Resource
 
 /-- Atomic save: write to a uniquely-named temp file in the same
-directory, then rename over the target (port of
+directory, then rename over the target (
 `atomicWriteByteString`). The unique name (`.writeNew` open, which fails
 on an existing file) keeps concurrent writers of a shared artifact from
 interleaving into one temp file; rename is last-writer-wins, which is
@@ -321,7 +321,7 @@ def save [Resource α] (path : ArtifactPath) (ext : String) (content : α) : IO 
     throw (IO.userError s!"Resource.save: could not create a temp file for {target}")
 
 /-- Load from the workspace mirror, falling back to (and caching from)
-the origin file. Port of `Resource.load`. -/
+the source file via `Resource.load`. -/
 def load [Resource α] (path : ArtifactPath) (ext : String) : IO α := do
   let target := (path.targetPath.replaceExtension ext).toFilePath
   if (← target.pathExists) then

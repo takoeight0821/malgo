@@ -1,4 +1,4 @@
-/-! Port of `srcMalgo/Path.hs`: phantom-typed wrappers around
+/-! Compiler behavior: phantom-typed wrappers around
 `System.FilePath` for type-safe path manipulation. -/
 
 namespace Malgo
@@ -55,7 +55,7 @@ def parseAbsDir (fp : System.FilePath) : Except String (Path .abs .dir) :=
 /-- Create a relative file path (no validation). -/
 def mkRelFile (fp : System.FilePath) : Path .rel .file := ⟨fp⟩
 
-/-- Parent directory; Haskell `takeDirectory` yields `"."` for bare names. -/
+/-- Parent directory; bare file names resolve to `"."`. -/
 def parent (p : Path b t) : Path b .dir :=
   ⟨p.toFilePath.parent.getD (System.FilePath.mk ".")⟩
 
@@ -66,7 +66,7 @@ def join (dir : Path b .dir) (rel : Path .rel t) : Path b t :=
 instance : HDiv (Path b .dir) (Path .rel t) (Path b t) := ⟨join⟩
 
 /-- Replace the extension of a file path. Accepts `ext` with or without a
-leading dot, mirroring Haskell `FilePath.replaceExtension`. -/
+leading dot. -/
 def replaceExtension (ext : String) (p : Path b .file) : Path b .file :=
   ⟨p.toFilePath.withExtension (toString (ext.dropWhile (· == '.')))⟩
 

@@ -7,20 +7,20 @@ import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 import Malgo.Sequent.Fun
 
-/-! Port of `srcMalgo/Sequent/ToFun.hs`: lowers a renamed `BindGroup` into
+/-! Compiler behavior: lowers a renamed `BindGroup` into
 the Fun IR (`Program`). Clause/copattern desugaring goes through
 `build`/`classify`; data constructors compile to curried lambdas ending in a
 `Construct`; foreigns become curried `Primitive`s; `Label`/`Goto` become
 `Fix`/`Apply`.
 
-Effect mapping: Haskell `State Uniq` + `Reader ModuleName` + `Error
+Effect mapping: the `State Uniq` + `Reader ModuleName` + `Error
 ToFunError` becomes `ExceptT ToFunError MalgoM`, with the current
 `ModuleName` threaded explicitly (`newTemporalId`/`newInternalId` take it as
 a parameter). The entry `ToFun.pass` wraps the error into `CompileError` via
 `Malgo.wrapError`.
 
 Parity: uniq assignment order is golden-observable, so every traversal is
-mechanically left-to-right, matching Haskell `traverse`/`replicateM`. -/
+mechanically left-to-right, matching the `traverse`/`replicateM`. -/
 
 namespace Malgo.Sequent.ToFun
 
@@ -55,13 +55,13 @@ def ToFunError.rangeOf : ToFunError → Option Range
 
 abbrev ToFunM := ExceptT ToFunError MalgoM
 
-/-- Split a copattern into its constituent parts, mirroring Haskell's
+/-- Split a copattern into its constituent parts, mirroring the
 `CoPat'`. -/
 inductive CoPat' where
   | applyP (range : Range) (pat : Pat .rename)
   | projectP (range : Range) (field : String)
 
-/-- Haskell `CoClause' es`: a partially-desugared coclause. `body` is a
+/-- the `CoClause' es`: a partially-desugared coclause. `body` is a
 deferred `ToFunM` action (a `fromExpr` thunk); constructing it mints no
 uniqs — the effects run only when `build`/`buildCase` executes it. -/
 structure CoClause' where
@@ -104,7 +104,7 @@ def classify (clauses : List CoClause') : CoClauseKind :=
   else .mismatch
 
 /-- Group object clauses by projected field, appending within a group and
-keeping keys ascending — reproduces Haskell `Map.unionsWith (<>)`. -/
+keeping keys ascending — reproduces the `Map.unionsWith (<>)`. -/
 def insertGrouped (field : String) (c : CoClause') :
     List (String × List CoClause') → List (String × List CoClause')
   | [] => [(field, [c])]

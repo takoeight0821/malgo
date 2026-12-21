@@ -5,7 +5,7 @@ import Malgo.Lint.Diagnostic
 import Malgo.Lint.Rule
 import Malgo.Lint.Rules
 
-/-! Port of `srcMalgo/Lint.hs`: the Malgo linter parses a source file and
+/-! Compiler behavior: the Malgo linter parses a source file and
 reports stylistic diagnostics. Advisory only — it never rewrites code. -/
 
 namespace Malgo.Lint

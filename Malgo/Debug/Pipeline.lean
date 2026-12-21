@@ -1,10 +1,9 @@
 import Malgo.Driver
 import Malgo.Debug.PrettyIR
 
-/-! Port of `srcMalgo/Debug/Pipeline.hs`: drives a single `.mlg` file through
-the compilation pipeline — Parse through Join IR — capturing every stage's
-rendered text (`Malgo.Debug.PrettyIR`). Used by the MET (M-exp-Tracer) debug
-tool and by its golden tests.
+/-! Drive a single `.mlg` file through the compilation pipeline from Parse
+through Join IR, capturing each stage's rendered text
+(`Malgo.Debug.PrettyIR`). Used by the debug trace tool and its golden tests.
 
 Mirrors the pass sequence `Malgo.Query.Engine`'s `LinkedProgram` handler
 runs in production, just without discarding the intermediate values. Only the
@@ -21,12 +20,12 @@ structure Stage where
   name : String
   rendered : String
 
-/-- Haskell's `Pipeline.hs` builds a fresh `Query.Database` per `runTrace`
+/-- the `Pipeline` builds a fresh `Query.Database` per `runTrace`
 call too, but its `Query.Engine` first checks an ON-DISK `.mlgi` cache
 (`tryLoadInterfaceFromDisk`) before ever re-renaming a dependency — since
-`test/Spec.hs`'s fixtures already persisted Builtin/Prelude's `.mlgi` before
+`test/Spec`'s fixtures already persisted Builtin/Prelude's `.mlgi` before
 any golden test runs, `runTrace` never actually renames them, so the traced
-module's own uniqs start at 0. The Lean query engine doesn't (yet, M7) port
+module's unique identifiers start at 0. The query engine does not cover
 on-disk `.mlgi` reuse, so seeding a brand-new, empty `InterfaceCache` here
 (as an earlier version of this file did) makes `loadInterface` genuinely
 re-rename Builtin+Prelude from scratch on every call, burning ~800+ uniqs
@@ -56,7 +55,7 @@ private def getPrebuiltInterfaces : IO (Std.TreeMap ModuleName Malgo.Rename.Inte
     return c
 
 /-- Run `srcPath` through the pipeline, rendering every stage. `useInfer`/
-`malgo2025` mirror the `malgo eval` flags of the same name — like Haskell's
+`malgo2025` mirror the `malgo eval` flags — like the
 `runTrace`, these are plain parameters that drive the branch decisions
 directly (not re-derived from the ambient `FeatureFlags` via `hasFeature`),
 though the ambient `FeatureFlags` is still set to match, for any pass that

@@ -3,14 +3,14 @@ import Malgo.Core.Id
 import Malgo.Core.Module
 import Malgo.Core.SExpr
 
-/-! Port of `srcMalgo/Sequent/Fun.hs`: the Fun IR — a functional IR close
+/-! Compiler behavior: the Fun IR — a functional IR close
 to the AST (`Program`/`Expr`/`Branch`/`Pattern` plus `Tag`/`Literal`).
 
 Naming deviations forced by Lean keywords: the `Expr.Let` constructor is
-`«let»`. Constructor names are otherwise the Haskell names in lowerCamel
+`«let»`. Constructor names are otherwise the names in lowerCamel
 (`Tag.Tuple`/`Tag.Tag` → `tuple`/`tag`, `Literal.String` → `string`).
 
-The Haskell `Object`/`Expand` fields are `Map Text _`; a `Std.TreeMap`
+The `Object`/`Expand` fields are `Map Text _`; a `Std.TreeMap`
 cannot nest inside a recursive inductive, so they become
 `List (String × _)` maintained in ascending key order. Dumps sort with
 `sortAssocAscending` to reproduce `Data.Map`'s ascending `toList` exactly
@@ -22,7 +22,7 @@ namespace Malgo.Sequent.Fun
 
 abbrev Name := Malgo.Id
 
-/-- Tag distinguishes different structures. Haskell's `Tag` type has a
+/-- Tag distinguishes different structures. the `Tag` type has a
 constructor also named `Tag`; renamed to `tag` here. -/
 inductive Tag where
   | tuple

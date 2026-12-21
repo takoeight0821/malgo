@@ -7,7 +7,7 @@ import Malgo.Core.Id
 import Malgo.Core.Module
 import Malgo.Syntax.Extension
 
-/-! Port of `srcMalgo/Interface.hs`: the module interface consumed by the
+/-! Compiler behavior: the module interface consumed by
 Rename pass for imports, plus its on-disk (`.mlgi`) serialization.
 
 The placeholder previously living in `Malgo/Rename/RnEnv.lean` is absorbed
@@ -15,10 +15,10 @@ here; `RnEnv.lean` re-exports `Interface`/`externalFromInterface` into the
 `Malgo.Rename` namespace so the renamer's consumption surface (and the test
 harness's `Malgo.Rename.Interface`) is unchanged.
 
-Serialization deviates from Haskell (which derives `Binary`): the Lean port
+Serialization uses a deterministic project-defined format
 emits JSON via `Lean.ToJson`/`FromJson`, and the `Std.TreeMap`/`TreeSet`
 fields are written as sorted arrays (`toList` is ascending) so the encoding
-is deterministic. Not wire-compatible with Haskell's `.mlgi` — by design. -/
+is deterministic. Not wire-compatible with the `.mlgi` — by design. -/
 
 namespace Malgo
 
@@ -83,8 +83,8 @@ instance : FromJson Syntax.Assoc where
 
 /-! ## Interface -/
 
-/-- Port of `Malgo.Interface.Interface`: only the fields the Rename pass
-consumes for imports (keyed by raw name, matching Haskell
+/-- Compiler behavior: only the fields that the Rename pass
+consumes for imports (keyed by raw name, matching the
 `buildInterface`'s `Map.mapKeys (·.name)`). -/
 structure Interface where
   moduleName : ModuleName
@@ -94,7 +94,7 @@ structure Interface where
   exportedTypeIdentList : List String := []
 
 /-- Turn a raw exported name into its `external` `Id` in the interface's
-module (port of `externalFromInterface`). -/
+module (behavior for `externalFromInterface`). -/
 def externalFromInterface (i : Interface) (name : String) : Id :=
   { name, moduleName := i.moduleName, sort := .external }
 
@@ -134,7 +134,7 @@ instance : Resource Interface where
     | none => .error "Interface: invalid UTF-8"
     | some s => Lean.Json.parse s >>= fromJson?
 
-/-- Load the interface for a module directly from disk (port of
+/-- Load the interface for a module directly from disk:
 `loadInterfaceFromDisk`); bypasses any query cache. -/
 def loadInterfaceFromDisk (ws : Workspace) (modName : ModuleName) : IO Interface := do
   let modPath ← ws.getModulePath modName

@@ -6,7 +6,7 @@ import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 import Malgo.Core.Monad
 
-/-! Port of `srcMalgo/Elaborate.hs`: the codata elaboration pass.
+/-! Compiler behavior: the codata elaboration pass.
 
 Transforms copattern (codata) definitions into records and lambdas before
 ToFun, via a "classify by first accessor" algorithm:
@@ -19,15 +19,15 @@ ToFun, via a "classify by first accessor" algorithm:
 Elaborate is a `.rename → .rename` endo-pass (input and output are both
 `BindGroup .rename`), unlike Rename which changes phase.
 
-Effect mapping mirrors `Sequent/ToFun.lean`: Haskell `State Uniq` + `Reader
+Effect mapping mirrors `Sequent/ToFun.lean`: the `State Uniq` + `Reader
 ModuleName` + `Error ElaborateError` becomes `ExceptT ElaborateError MalgoM`
 with the `ModuleName` threaded explicitly (`newTemporalId` takes it as a
 parameter). The entry `Elaborate.pass` wraps the error into `CompileError`
 via `Malgo.wrapError`.
 
 Parity: uniq assignment order is golden-observable, so every traversal is
-mechanically left-to-right, matching Haskell `traverse`/`<$>`/`<*>`. The two
-Haskell `error "..."` internal-invariant cases become `.internalError`
+mechanically left-to-right, matching the `traverse`/`<$>`/`<*>`. The two
+the `error "..."` internal-invariant cases become `.internalError`
 throws, mirroring how `ToFun.lean` handles its own impossible cases. -/
 
 namespace Malgo.Elaborate
@@ -85,7 +85,7 @@ def firstIsApply (c : ElabClause) : Bool :=
   match c.accessors with | .apply _ _ :: _ => true | _ => false
 
 /-- Insert a clause into the field-grouped list, appending within a group and
-preserving first-appearance order (port of Haskell `insertGrouped`). -/
+preserving first-appearance order (behavior for `insertGrouped`). -/
 def insertGrouped (field : String) (c : ElabClause) :
     List (String × List ElabClause) → List (String × List ElabClause)
   | [] => [(field, [c])]
@@ -94,7 +94,7 @@ def insertGrouped (field : String) (c : ElabClause) :
     else (f, cs) :: insertGrouped field c rest
 
 /-- Group clauses by the field name of their first accessor, preserving order
-(port of Haskell `groupByField`, made monadic to throw the impossible-case). -/
+(behavior for `groupByField`, made monadic to throw the impossible-case). -/
 def groupByField (range : Range) (clauses : List ElabClause) :
     ElaborateM (List (String × List ElabClause)) :=
   clauses.foldlM (init := []) fun acc c =>
@@ -168,7 +168,7 @@ partial def elabCodata (mn : ModuleName) (pos : Range)
   buildExpr mn [] pos clauses
 
 /-- Recursively build an expression from elaboration clauses, dispatching on
-the first accessor kind (port of Haskell `buildExpr`). -/
+the first accessor kind (behavior for `buildExpr`). -/
 partial def buildExpr (mn : ModuleName) (scrutinees : Scrutinees) (pos : Range)
     (clauses : List ElabClause) : ElaborateM (Expr .rename) :=
   if clauses.all (fun c => c.accessors.isEmpty) then buildCase mn scrutinees pos clauses

@@ -4,23 +4,23 @@ import Malgo.Syntax.Extension
 import Malgo.Core.Module
 import Malgo.Core.Features
 
-/-! Port of `srcMalgo/Parser/CStyle.hs`: the whole surface grammar.
+/-! Compiler behavior: the whole surface grammar.
 
 Fidelity: the same `attempt`/`choice` order, `captureRange` placement, and
-desugarings as the Haskell source. `makeExprParser` single levels become
+desugarings as source constructs. `makeExprParser` single levels become
 Prim combinators: `pType`'s `InfixR ->` is `chainr1`, `pOpApp`'s
 `InfixL` is `chainl1`, `pApply`'s `Postfix manyUnaryOp` is a
 `many` of postfix operators folded left.
 
-Two deviations from CStyle.hs, both forced by the pure-parser design:
-- The `Features` effect constraint threaded through every Haskell
+Two deviations from CStyle, both forced by the pure-parser design:
+- The `Features` effect constraint threaded through every the
   production is dropped. The grammar never branches on a feature flag
-  (`hasFeature`/`isMalgo2025Enabled` live only in `Query/Engine.hs`), so
+  (`hasFeature`/`isMalgo2025Enabled` live only in `Query/Engine`), so
   there is nothing to thread; pragma flags are still extracted in
   `Malgo.Parser.pass`.
 - Path imports and the module's own name are emitted as
   `ModuleName.rawPath`; `Malgo.Parser.pass` resolves them to `.artifact`
-  afterwards (Haskell resolves them mid-parse via IO). -/
+  afterwards (the resolves them mid-parse via IO). -/
 
 namespace Malgo.Parser
 
@@ -190,8 +190,8 @@ end
 
 /-! ## Expression, statement, pattern, clause, and copattern parsers -/
 
-/-- Apply the C-style copattern arguments, innermost first (port of the
-Haskell `applyPats` local). -/
+/-- Apply the C-style copattern arguments, innermost first (behavior for the
+the `applyPats` local). -/
 def applyPats : List (Pat .parse) → (Range → CoPat .parse) → (Range → CoPat .parse)
   | [], copat => copat
   | p :: ps, copat => applyPats ps (fun range => CoPat.apply range (copat range) p)

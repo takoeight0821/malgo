@@ -82,7 +82,7 @@ def escapeGoString (s : String) : String :=
       else if n ≤ 0xFFFF then "\\u" ++ hexPad 4 n
       else "\\U" ++ hexPad 8 n
 
-/-- Render a Haskell-`show`-formatted float as a Go expression. The finite
+/-- Render a show-formatted float as a Go expression. Finite
 cases (`3.5`, `1.0e-2`) are already valid Go float literals; the three
 non-finite spellings are not, and have to go through `math`. -/
 private def goFloatLit (shown : String) (cast : String) : String :=
@@ -95,8 +95,8 @@ private def goFloatLit (shown : String) (cast : String) : String :=
 def compileLiteral : Literal → String
   | .int32 n => "mkInt32(" ++ toString n.toInt ++ ")"
   | .int64 n => "mkInt64(" ++ toString n.toInt ++ ")"
-  | .float f => "mkFloat(" ++ goFloatLit (Malgo.haskellShowFloat32 f) "float32" ++ ")"
-  | .double d => "mkDouble(" ++ goFloatLit (Malgo.haskellShowFloat d) "float64" ++ ")"
+  | .float f => "mkFloat(" ++ goFloatLit (Malgo.showFloat32 f) "float32" ++ ")"
+  | .double d => "mkDouble(" ++ goFloatLit (Malgo.showFloat d) "float64" ++ ")"
   -- Emitted numerically: a character literal would need its own escaping
   -- rules, and the codepoint is what `mkChar` takes anyway.
   | .char c => "mkChar(" ++ toString c.toNat ++ ")"
@@ -119,9 +119,9 @@ private def litTest (scrut tmp : String) : Literal → String
   | .int32 n => s!"{tmp}, ok := {scrut}.(*Int32); ok && {tmp}.V == {n.toInt}"
   | .int64 n => s!"{tmp}, ok := {scrut}.(*Int64); ok && {tmp}.V == {n.toInt}"
   | .float f =>
-    s!"{tmp}, ok := {scrut}.(*Float); ok && {tmp}.V == {goFloatLit (Malgo.haskellShowFloat32 f) "float32"}"
+    s!"{tmp}, ok := {scrut}.(*Float); ok && {tmp}.V == {goFloatLit (Malgo.showFloat32 f) "float32"}"
   | .double d =>
-    s!"{tmp}, ok := {scrut}.(*Double); ok && {tmp}.V == {goFloatLit (Malgo.haskellShowFloat d) "float64"}"
+    s!"{tmp}, ok := {scrut}.(*Double); ok && {tmp}.V == {goFloatLit (Malgo.showFloat d) "float64"}"
   | .char c => s!"{tmp}, ok := {scrut}.(*Char); ok && {tmp}.V == {c.toNat}"
   | .string s => s!"{tmp}, ok := {scrut}.(*Str); ok && {tmp}.V == \"{escapeGoString s}\""
 

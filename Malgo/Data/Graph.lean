@@ -1,6 +1,6 @@
 import Std.Data.TreeMap
 
-/-! Order-faithful port of containers' `Data.Graph.stronglyConnComp`
+/-! Order-faithful behavior for containers' `Data.Graph.stronglyConnComp`
 (Kosaraju: DFS on the transposed graph, reverse postorder, DFS again),
 specialized to what `makeBindGroup` needs. The resulting group order
 (reverse topological — dependencies first) and the order inside each
@@ -61,8 +61,8 @@ def sccGroups [Ord κ] (nodes : List (κ × List κ)) : List (List κ) :=
   let forest := dfs adj post.reverse
   forest.map fun t => (flattenTree t []).filterMap (keys[·]?)
 
--- Group order and in-cycle order pinned against GHC containers
--- (`ghc -e 'map flattenSCC (stronglyConnComp …)'`).
+-- Group order and in-cycle order pinned against compiler containers
+-- (`compiler -e 'map flattenSCC (stronglyConnComp …)'`).
 #guard sccGroups [("c", ["a"]), ("a", ["b"]), ("b", ["a"])] == [["a", "b"], ["c"]]
 #guard sccGroups [("main", ["f", "g"]), ("f", ["g", "h"]), ("g", ["f"]), ("h", [])]
   == [["h"], ["f", "g"], ["main"]]

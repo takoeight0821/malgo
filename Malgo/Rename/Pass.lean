@@ -9,11 +9,11 @@ import Malgo.Syntax.Extension
 import Malgo.Rename.RnEnv
 import Malgo.Rename.RnState
 
-/-! Port of `srcMalgo/Rename/Pass.hs`: name resolution plus the small
+/-! Compiler behavior: name resolution plus the small
 desugarings (list literals, boxed literals, `let`/`with` in sequences,
 `OpApp` fixity resolution).
 
-Monad-stack mapping from the Haskell effect stack:
+Monad-stack mapping:
 - `Reader ModuleName`, `Reader RnEnv` → bundled into `RnCtx` under a single
   `ReaderT`; `local` only ever rewrites the `env` field.
 - `State RnState` → `StateT RnState`.
@@ -23,11 +23,9 @@ Monad-stack mapping from the Haskell effect stack:
 - `QueryDB`/`loadInterface` → a `loadInterface` callback in `RnCtx`, since
   `Malgo.Interface`/`QueryDB` do not exist in Lean yet; the driver wires it.
 
-Parity note: this pass cannot be golden-tested yet (the Lean parser is a
-stub), so name/uniq parity with the Haskell renamer is by construction.
-Uniq-order-critical sites carry a comment. Also note `Char.isUpper` is
-ASCII-only in Lean vs Haskell's Unicode `Data.Char.isUpper`; identical for
-ASCII identifiers. -/
+This pass cannot be golden-tested yet because the Lean parser is a stub.
+Uniq-order-critical sites carry a comment. Malgo identifiers are ASCII, so
+the ASCII-only uppercase check is sufficient here. -/
 
 namespace Malgo.Rename
 
@@ -48,11 +46,11 @@ abbrev RnM := ReaderT RnCtx (StateT RnState (ExceptT RenameError MalgoM))
 instance {α} : Inhabited (ExceptT RenameError MalgoM α) := ⟨throw (default : RenameError)⟩
 instance {α} : Inhabited (RnM α) := ⟨throw (default : RenameError)⟩
 
-/-- `local (f)` from the Haskell `Reader RnEnv`. -/
+/-- `local (f)` from the `Reader RnEnv`. -/
 def localEnv (f : RnEnv → RnEnv) (x : RnM α) : RnM α :=
   withReader (fun c => { c with env := f c.env }) x
 
-/-- `throwError`-style abort mirroring Haskell `errorOn`
+/-- `throwError`-style abort mirroring the `errorOn`
 (see the `RenameError.other` note in `RnEnv.lean`). -/
 def errorOn (pos : Range) (msg : String) : RnM α :=
   throw (.other pos msg)
@@ -63,11 +61,11 @@ def liftE (e : Except RenameError α) : RnM α :=
   | .ok a => pure a
   | .error err => throw err
 
-/-- Port of `resolveName`: a fresh internal (local) name. Consumes a uniq. -/
+/-- Compiler behavior: a fresh internal (local) name. Consumes a uniq. -/
 def resolveName (name : String) : RnM Id := do
   newInternalId (← read).moduleName name
 
-/-- Port of `resolveGlobalName`: an external (top-level) name (no uniq). -/
+/-- Compiler behavior: an external (top-level) name (no uniq). -/
 def resolveGlobalName (name : String) : RnM Id := do
   return newExternalId (← read).moduleName name
 
@@ -119,7 +117,7 @@ private theorem sizeOf_snd_lt_of_mem {α β : Type} [SizeOf α] [SizeOf β] {p :
   exact Nat.lt_trans h1 (List.sizeOf_lt_of_mem h)
 
 /-- Free type variables of a parse-phase type (lowercase-initial `TyVar`s).
-Returned as a `TreeSet` so `.toList` is ascending, matching Haskell's
+Returned as a `TreeSet` so `.toList` is ascending, matching the
 `Set.toList` — the order in which they receive uniqs. -/
 def getTyVars : Ty .parse → Std.TreeSet String
   | .app _ t ts => ts.foldl (fun acc x => acc.merge (getTyVars x)) (getTyVars t)
@@ -153,7 +151,7 @@ decreasing_by
          (Nat.lt_trans (List.sizeOf_lt_of_mem h1) (sizeOf_snd_lt_of_mem h2)) (by omega))
 
 /-- Rewrite uppercase-initial `VarP` to nullary `ConP` (the parser cannot
-tell them apart). Pure; mirrors Haskell `resolveConP`. -/
+tell them apart). Pure; mirrors the `resolveConP`. -/
 def resolveConP : Pat .parse → Pat .parse
   | .var pos name => if startsUpper name then .con pos name [] else .var pos name
   | .con pos name params => .con pos name (params.map resolveConP)
@@ -216,7 +214,7 @@ inductive FixityDecision where
   | associateLeft
   | associateRight
 
-/-- Port of Haskell `compareFixity`. -/
+/-- the `compareFixity`. -/
 def compareFixity (f1 f2 : Assoc × Int) : FixityDecision :=
   let (assoc1, prec1) := f1
   let (assoc2, prec2) := f2
@@ -292,7 +290,7 @@ def registerExportedTypeIdent (ident : Id) : RnM Unit := do
 
 /-- Visibility of an import binding: `Selected` names present in the import
 list are implicit, others are module-qualified; `As` forces qualified;
-`All` is implicit. Port of Haskell `resolveImport`. -/
+`All` is implicit. the `resolveImport`. -/
 def resolveImport (modName : ModuleName) (importList : ImportList) :
     String × Id → String × Resolved
   | (psId, rnId) =>
@@ -308,7 +306,7 @@ duplicate; `Explicit` imports must not block a same-named local definition. -/
 private def hasImplicitBinding (name : String) (m : Std.TreeMap String (List Resolved)) : Bool :=
   (m.get? name |>.getD []).any (fun q => q.visibility == .implicit)
 
-/-- Build the top-level `RnEnv` extending `env0`. Mirrors Haskell
+/-- Build the top-level `RnEnv` extending `env0`. Mirrors the
 `genToplevelEnv` (`execState env (traverse aux ds)`): pure external names
 (no uniqs), duplicate detection, and import wiring via `loadInterface`. -/
 partial def genToplevelEnv (loadInterface : ModuleName → MalgoM Interface) (modName : ModuleName)
@@ -349,7 +347,7 @@ partial def genToplevelEnv (loadInterface : ModuleName → MalgoM Interface) (mo
 
 /-- Convert `infix` declarations to a `Map`. Runs under the top-level env
 (so `lookupVarName` resolves the operators); left-biased on conflicts,
-matching Haskell `foldMapM` + `Map.singleton`. -/
+matching the `foldMapM` + `Map.singleton`. -/
 def infixDecls (ds : List (Decl .parse)) : RnM (Std.TreeMap Id (Assoc × Int)) :=
   ds.foldlM (init := {}) fun acc d =>
     match d with
@@ -567,8 +565,8 @@ partial def rnDecls (ds : List (Decl .parse)) : RnM (List (Decl .rename)) := do
     set ({ infixInfo := inf : RnState })
     ds.mapM rnDecl
 
-/-- Entry point mirroring Haskell `RenamePass`'s `runPassImpl`. `loadInterface`
-is a callback because `Malgo.Interface`/`QueryDB` are not ported yet; the
+/-- Entry point mirroring the `RenamePass`'s `runPassImpl`. `loadInterface`
+is a callback because `Malgo.Interface`/`QueryDB` are not available yet; the
 driver supplies it. Errors are wrapped into `CompileError`. -/
 def pass (loadInterface : ModuleName → MalgoM Interface)
     (input : Module .parse × RnEnv) : MalgoM (Module .rename × RnState) := do

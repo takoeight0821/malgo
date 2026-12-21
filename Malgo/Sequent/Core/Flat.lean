@@ -7,19 +7,19 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 import Malgo.Sequent.Core.Full
 
-/-! Port of `srcMalgo/Sequent/Core/Flat.hs`: the Flat IR (no nested `Do`
+/-! Compiler behavior: the Flat IR (no nested `Do`
 producers) plus the Full→Flat flattening pass.
 
 Constructor renames follow Full.lean: `Consumer.Then` → `«then»`. The Flat
 IR drops Full's `Do` producer (it becomes `Statement.Join`) and adds
 `Statement.Join`.
 
-Fresh names: Haskell's `newTemporalId` runs under `Reader ModuleName +
+Fresh names: the `newTemporalId` runs under `Reader ModuleName +
 State Uniq`; here the `ModuleName` is an explicit parameter and the uniq
 supply is `Malgo.getUniq` inside `MalgoM`. The uniq order is observable
 (it appears in dumps), so the control flow is translated mechanically:
 every `traverse`/`for`/`<-` sequences left-to-right exactly as the
-Haskell does, and `Object` fields are traversed in ascending key order to
+the does, and `Object` fields are traversed in ascending key order to
 match `Data.Map`'s `traverse`.
 
 `Show`/`Repr` is not derived (only the golden-checked `ToSExpr` dumps are
@@ -161,7 +161,7 @@ abbrev Program := ProgramOf Statement
 
 /-- Temporary state of the flattening process: `do'` marks a producer that
 must become a `Join` (a bound continuation); `zero` is a rank-zero
-producer that can appear directly. Port of Haskell's `Wip`. -/
+producer that can appear directly. the `Wip`. -/
 inductive Wip where
   | do' (range : Range) (name : Name) (statement : Statement)
   | zero (producer : Producer)
@@ -232,7 +232,7 @@ partial def flatStatement (moduleName : ModuleName) : Full.Statement → MalgoM 
       pure <| .externalCall range name producers' consumer'
   | .binOp range op lhs rhs consumer => do
     -- lhs', rhs', consumer' are computed (and consume fresh names) up front
-    -- even in the recursing branches, matching the Haskell order exactly.
+    -- even in the recursing branches, matching the order exactly.
     let lhs' ← flatProducer moduleName lhs
     let rhs' ← flatProducer moduleName rhs
     let consumer' ← flatConsumer moduleName consumer
@@ -325,7 +325,7 @@ partial def flatBranch (moduleName : ModuleName) : Full.Branch → MalgoM Branch
 
 /-- Flatten a list of value (rank-zero) producers, left-to-right. `split`
 guarantees each is a value, so `flatProducer` returns `Wip.zero`; the
-`do'` case is unreachable (mirrors Haskell's `error "impossible"`). -/
+`do'` case is unreachable (mirrors the `error "impossible"`). -/
 partial def flatZeros (moduleName : ModuleName) (zeros : List Full.Producer) :
     MalgoM (List Producer) :=
   zeros.mapM fun zero => do

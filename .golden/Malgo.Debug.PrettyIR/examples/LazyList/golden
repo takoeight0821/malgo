@@ -285,7 +285,7 @@ def sum(return$34) =
 def nil(return$39) =
   \param$21 return$40 . {
     param$21 ~ select {
-      _#2 -> invoke LNil ~ return$40
+      _#2 -> LNil() ~ return$40
     }
   } ~ return$39
 
@@ -302,15 +302,14 @@ def map(return$41) =
                 }
                 , ( \param$25 return$45 . {
                   param$25 ~ select {
-                    LNil() -> invoke LNil ~ return$45
+                    LNil() -> LNil() ~ return$45
                     LCons(x#10, xs#11) ->
-                      invoke LCons ~ ( do return$47 . {
-                        f#7 ~ (x#10, return$47)
+                      LCons( do return$46 . {
+                        f#7 ~ (x#10, return$46)
                       }
-                      , ( do return$46 . {
-                        invoke map ~ (f#7, (xs#11, return$46))
-                      }
-                      , return$45 ) )
+                      , do return$47 . {
+                        invoke map ~ (f#7, (xs#11, return$47))
+                      } ) ~ return$45
                   }
                 }
                 , return$44 ) )
@@ -327,7 +326,7 @@ def cons(return$49) =
         Tuple(x#4, xs#5) ->
           \param$28 return$52 . {
             param$28 ~ select {
-              _#6 -> invoke LCons ~ (x#4, (xs#5, return$52))
+              _#6 -> LCons(x#4, xs#5) ~ return$52
             }
           } ~ return$51
       }
@@ -341,22 +340,20 @@ def main(return$53) =
         \param$30 return$64 . {
           param$30 ~ select {
             _#16 ->
-              invoke LCons ~ ( do return$68 . {
-                invoke Int64# ~ (1L, return$68)
+              LCons( do return$65 . {
+                invoke Int64# ~ (1L, return$65)
               }
-              , ( \param$31 return$65 . {
+              , \param$31 return$66 . {
                 param$31 ~ select {
                   _#17 ->
-                    invoke LCons ~ ( do return$67 . {
+                    LCons( do return$67 . {
                       invoke Int64# ~ (2L, return$67)
                     }
-                    , ( do return$66 . {
-                      invoke nil ~ return$66
-                    }
-                    , return$65 ) )
+                    , do return$68 . {
+                      invoke nil ~ return$68
+                    } ) ~ return$66
                 }
-              }
-              , return$64 ) )
+              } ) ~ return$64
           }
         } ~ then xs#18 -> {
           invoke |> ~ ( do return$56 . {
@@ -431,7 +428,7 @@ def sum(return$34) =
 def nil(return$39) =
   \param$21 return$40 . {
     param$21 ~ select {
-      _#2 -> invoke LNil ~ return$40
+      _#2 -> LNil() ~ return$40
     }
   } ~ return$39
 
@@ -448,20 +445,17 @@ def map(return$41) =
                     outer$77 ~ ( inner$78
                     , ( \param$25 return$45 . {
                       param$25 ~ select {
-                        LNil() -> invoke LNil ~ return$45
+                        LNil() -> LNil() ~ return$45
                         LCons(x#10, xs#11) ->
-                          invoke LCons ~ then outer$79 -> {
-                            join return$47 = then inner$80 -> {
-                              outer$79 ~ ( inner$80
-                              , then outer$81 -> {
-                                join return$46 = then inner$82 -> {
-                                  outer$81 ~ (inner$82, return$45)
-                                }
-                                in invoke map ~ (f#7, (xs#11, return$46))
-                              } )
+                          join label$79 = return$45
+                          in join return$46 = then var$80 -> {
+                            join label$81 = label$79
+                            in join return$47 = then var$82 -> {
+                              LCons(var$80, var$82) ~ label$81
                             }
-                            in f#7 ~ (x#10, return$47)
+                            in invoke map ~ (f#7, (xs#11, return$47))
                           }
+                          in f#7 ~ (x#10, return$46)
                       }
                     }
                     , return$44 ) )
@@ -481,7 +475,7 @@ def cons(return$49) =
         Tuple(x#4, xs#5) ->
           \param$28 return$52 . {
             param$28 ~ select {
-              _#6 -> invoke LCons ~ (x#4, (xs#5, return$52))
+              _#6 -> LCons(x#4, xs#5) ~ return$52
             }
           } ~ return$51
       }
@@ -495,30 +489,25 @@ def main(return$53) =
         \param$30 return$64 . {
           param$30 ~ select {
             _#16 ->
-              invoke LCons ~ then outer$83 -> {
-                join return$68 = then inner$84 -> {
-                  outer$83 ~ ( inner$84
-                  , ( \param$31 return$65 . {
-                    param$31 ~ select {
-                      _#17 ->
-                        invoke LCons ~ then outer$85 -> {
-                          join return$67 = then inner$86 -> {
-                            outer$85 ~ ( inner$86
-                            , then outer$87 -> {
-                              join return$66 = then inner$88 -> {
-                                outer$87 ~ (inner$88, return$65)
-                              }
-                              in invoke nil ~ return$66
-                            } )
-                          }
-                          in invoke Int64# ~ (2L, return$67)
+              join label$83 = return$64
+              in join return$65 = then var$84 -> {
+                LCons( var$84
+                , \param$31 return$66 . {
+                  param$31 ~ select {
+                    _#17 ->
+                      join label$85 = return$66
+                      in join return$67 = then var$86 -> {
+                        join label$87 = label$85
+                        in join return$68 = then var$88 -> {
+                          LCons(var$86, var$88) ~ label$87
                         }
-                    }
+                        in invoke nil ~ return$68
+                      }
+                      in invoke Int64# ~ (2L, return$67)
                   }
-                  , return$64 ) )
-                }
-                in invoke Int64# ~ (1L, return$68)
+                } ) ~ label$83
               }
+              in invoke Int64# ~ (1L, return$65)
           }
         } ~ then xs#18 -> {
           invoke |> ~ then outer$89 -> {
@@ -625,7 +614,7 @@ def sum(return$34) =
 def nil(return$39) =
   \param$21 return$40 . {
     join select$118 = select {
-      _#2 -> invoke LNil ~ return$40
+      _#2 -> LNil() ~ return$40
     }
     in param$21 ~ select$118
   } ~ return$39
@@ -633,185 +622,166 @@ def nil(return$39) =
 def map(return$41) =
   \param$22 return$42 . {
     \param$23 return$43 . {
-      join select$132 = select {
+      join select$128 = select {
         Tuple(f#7, xs#8) ->
           \param$24 return$44 . {
-            join select$131 = select {
+            join select$127 = select {
               _#9 ->
-                join then$130 = then outer$77 -> {
+                join then$126 = then outer$77 -> {
                   join return$48 = then inner$78 -> {
-                    join apply$128 = ( \param$25 return$45 . {
-                      join select$127 = select {
-                        LNil() -> invoke LNil ~ return$45
+                    join apply$124 = ( \param$25 return$45 . {
+                      join select$123 = select {
+                        LNil() -> LNil() ~ return$45
                         LCons(x#10, xs#11) ->
-                          join then$126 = then outer$79 -> {
-                            join return$47 = then inner$80 -> {
-                              join then$124 = then outer$81 -> {
-                                join return$46 = then inner$82 -> {
-                                  join apply$123 = (inner$82, return$45)
-                                  in outer$81 ~ apply$123
-                                }
-                                in join apply$121 = (xs#11, return$46)
-                                in join apply$122 = (f#7, apply$121)
-                                in invoke map ~ apply$122
-                              }
-                              in join apply$125 = (inner$80, then$124)
-                              in outer$79 ~ apply$125
+                          join label$79 = return$45
+                          in join return$46 = then var$80 -> {
+                            join label$81 = label$79
+                            in join return$47 = then var$82 -> {
+                              LCons(var$80, var$82) ~ label$81
                             }
-                            in join apply$120 = (x#10, return$47)
-                            in f#7 ~ apply$120
+                            in join apply$121 = (xs#11, return$47)
+                            in join apply$122 = (f#7, apply$121)
+                            in invoke map ~ apply$122
                           }
-                          in invoke LCons ~ then$126
+                          in join apply$120 = (x#10, return$46)
+                          in f#7 ~ apply$120
                       }
-                      in param$25 ~ select$127
+                      in param$25 ~ select$123
                     }
                     , return$44 )
-                    in join apply$129 = (inner$78, apply$128)
-                    in outer$77 ~ apply$129
+                    in join apply$125 = (inner$78, apply$124)
+                    in outer$77 ~ apply$125
                   }
                   in join apply$119 = (Tuple(), return$48)
                   in xs#8 ~ apply$119
                 }
-                in invoke |> ~ then$130
+                in invoke |> ~ then$126
             }
-            in param$24 ~ select$131
+            in param$24 ~ select$127
           } ~ return$43
       }
-      in Tuple(param$22, param$23) ~ select$132
+      in Tuple(param$22, param$23) ~ select$128
     } ~ return$42
   } ~ return$41
 
 def cons(return$49) =
   \param$26 return$50 . {
     \param$27 return$51 . {
-      join select$136 = select {
+      join select$130 = select {
         Tuple(x#4, xs#5) ->
           \param$28 return$52 . {
-            join select$135 = select {
-              _#6 ->
-                join apply$133 = (xs#5, return$52)
-                in join apply$134 = (x#4, apply$133)
-                in invoke LCons ~ apply$134
+            join select$129 = select {
+              _#6 -> LCons(x#4, xs#5) ~ return$52
             }
-            in param$28 ~ select$135
+            in param$28 ~ select$129
           } ~ return$51
       }
-      in Tuple(param$26, param$27) ~ select$136
+      in Tuple(param$26, param$27) ~ select$130
     } ~ return$50
   } ~ return$49
 
 def main(return$53) =
   \param$29 return$54 . {
-    join select$169 = select {
+    join select$156 = select {
       _#15 ->
-        join then$168 = then xs#18 -> {
-          join then$167 = then outer$89 -> {
+        join then$155 = then xs#18 -> {
+          join then$154 = then outer$89 -> {
             join return$56 = then inner$90 -> {
-              join then$165 = then outer$91 -> {
+              join then$152 = then outer$91 -> {
                 join return$55 = then inner$92 -> {
-                  join apply$164 = (inner$92, return$54)
-                  in outer$91 ~ apply$164
+                  join apply$151 = (inner$92, return$54)
+                  in outer$91 ~ apply$151
                 }
                 in invoke putStrLn ~ return$55
               }
-              in join apply$166 = (inner$90, then$165)
-              in outer$89 ~ apply$166
+              in join apply$153 = (inner$90, then$152)
+              in outer$89 ~ apply$153
             }
-            in join then$163 = then outer$93 -> {
+            in join then$150 = then outer$93 -> {
               join return$58 = then inner$94 -> {
-                join then$161 = then outer$95 -> {
+                join then$148 = then outer$95 -> {
                   join return$57 = then inner$96 -> {
-                    join apply$160 = (inner$96, return$56)
-                    in outer$95 ~ apply$160
+                    join apply$147 = (inner$96, return$56)
+                    in outer$95 ~ apply$147
                   }
                   in invoke toStringInt64 ~ return$57
                 }
-                in join apply$162 = (inner$94, then$161)
-                in outer$93 ~ apply$162
+                in join apply$149 = (inner$94, then$148)
+                in outer$93 ~ apply$149
               }
-              in join then$159 = then outer$97 -> {
+              in join then$146 = then outer$97 -> {
                 join return$59 = then inner$98 -> {
-                  join apply$158 = (inner$98, return$58)
-                  in outer$97 ~ apply$158
+                  join apply$145 = (inner$98, return$58)
+                  in outer$97 ~ apply$145
                 }
-                in join then$157 = then outer$99 -> {
+                in join then$144 = then outer$99 -> {
                   join return$63 = then inner$100 -> {
-                    join then$155 = then outer$101 -> {
+                    join then$142 = then outer$101 -> {
                       join return$60 = then inner$102 -> {
-                        join apply$154 = (inner$102, return$59)
-                        in outer$101 ~ apply$154
+                        join apply$141 = (inner$102, return$59)
+                        in outer$101 ~ apply$141
                       }
-                      in join then$153 = then outer$103 -> {
+                      in join then$140 = then outer$103 -> {
                         join return$62 = then inner$104 -> {
-                          join then$151 = then outer$105 -> {
+                          join then$138 = then outer$105 -> {
                             join return$61 = then inner$106 -> {
-                              join apply$150 = (inner$106, return$60)
-                              in outer$105 ~ apply$150
+                              join apply$137 = (inner$106, return$60)
+                              in outer$105 ~ apply$137
                             }
                             in invoke nil ~ return$61
                           }
-                          in join apply$152 = (inner$104, then$151)
-                          in outer$103 ~ apply$152
+                          in join apply$139 = (inner$104, then$138)
+                          in outer$103 ~ apply$139
                         }
-                        in join apply$149 = (2L, return$62)
-                        in invoke Int64# ~ apply$149
+                        in join apply$136 = (2L, return$62)
+                        in invoke Int64# ~ apply$136
                       }
-                      in invoke cons ~ then$153
+                      in invoke cons ~ then$140
                     }
-                    in join apply$156 = (inner$100, then$155)
-                    in outer$99 ~ apply$156
+                    in join apply$143 = (inner$100, then$142)
+                    in outer$99 ~ apply$143
                   }
-                  in join apply$148 = (1L, return$63)
-                  in invoke Int64# ~ apply$148
+                  in join apply$135 = (1L, return$63)
+                  in invoke Int64# ~ apply$135
                 }
-                in invoke cons ~ then$157
+                in invoke cons ~ then$144
               }
-              in invoke sum ~ then$159
+              in invoke sum ~ then$146
             }
-            in invoke |> ~ then$163
+            in invoke |> ~ then$150
           }
-          in invoke |> ~ then$167
+          in invoke |> ~ then$154
         }
         in \param$30 return$64 . {
-          join select$147 = select {
+          join select$134 = select {
             _#16 ->
-              join then$146 = then outer$83 -> {
-                join return$68 = then inner$84 -> {
-                  join apply$144 = ( \param$31 return$65 . {
-                    join select$143 = select {
-                      _#17 ->
-                        join then$142 = then outer$85 -> {
-                          join return$67 = then inner$86 -> {
-                            join then$140 = then outer$87 -> {
-                              join return$66 = then inner$88 -> {
-                                join apply$139 = (inner$88, return$65)
-                                in outer$87 ~ apply$139
-                              }
-                              in invoke nil ~ return$66
-                            }
-                            in join apply$141 = (inner$86, then$140)
-                            in outer$85 ~ apply$141
-                          }
-                          in join apply$138 = (2L, return$67)
-                          in invoke Int64# ~ apply$138
+              join label$83 = return$64
+              in join return$65 = then var$84 -> {
+                LCons( var$84
+                , \param$31 return$66 . {
+                  join select$133 = select {
+                    _#17 ->
+                      join label$85 = return$66
+                      in join return$67 = then var$86 -> {
+                        join label$87 = label$85
+                        in join return$68 = then var$88 -> {
+                          LCons(var$86, var$88) ~ label$87
                         }
-                        in invoke LCons ~ then$142
-                    }
-                    in param$31 ~ select$143
+                        in invoke nil ~ return$68
+                      }
+                      in join apply$132 = (2L, return$67)
+                      in invoke Int64# ~ apply$132
                   }
-                  , return$64 )
-                  in join apply$145 = (inner$84, apply$144)
-                  in outer$83 ~ apply$145
-                }
-                in join apply$137 = (1L, return$68)
-                in invoke Int64# ~ apply$137
+                  in param$31 ~ select$133
+                } ) ~ label$83
               }
-              in invoke LCons ~ then$146
+              in join apply$131 = (1L, return$65)
+              in invoke Int64# ~ apply$131
           }
-          in param$30 ~ select$147
-        } ~ then$168
+          in param$30 ~ select$134
+        } ~ then$155
     }
-    in param$29 ~ select$169
+    in param$29 ~ select$156
   } ~ return$53
 
 def LNil(return$69) = LNil() ~ return$69
@@ -1147,7 +1117,7 @@ def LCons(return$70) =
 -     case param$21 of {
 +     param$21 ~ select {
 -       _#2 -> invoke LNil
-+       _#2 -> invoke LNil ~ return$40
++       _#2 -> LNil() ~ return$40
       }
 +   } ~ return$39
   
@@ -1173,17 +1143,16 @@ def LCons(return$70) =
 +                 }
 +                 , ( \param$25 return$45 . {
 +                   param$25 ~ select {
-+                     LNil() -> invoke LNil ~ return$45
++                     LNil() -> LNil() ~ return$45
                       LCons(x#10, xs#11) ->
 -                       invoke LCons(f#7(x#10))(invoke map(f#7)(xs#11))
-+                       invoke LCons ~ ( do return$47 . {
++                       LCons( do return$46 . {
 -                   } )
-+                         f#7 ~ (x#10, return$47)
++                         f#7 ~ (x#10, return$46)
 +                       }
-+                       , ( do return$46 . {
-+                         invoke map ~ (f#7, (xs#11, return$46))
-+                       }
-+                       , return$45 ) )
++                       , do return$47 . {
++                         invoke map ~ (f#7, (xs#11, return$47))
++                       } ) ~ return$45
 +                   }
 +                 }
 +                 , return$44 ) )
@@ -1207,7 +1176,7 @@ def LCons(return$70) =
 -             case param$28 of {
 +             param$28 ~ select {
 -               _#6 -> invoke LCons(x#4)(xs#5)
-+               _#6 -> invoke LCons ~ (x#4, (xs#5, return$52))
++               _#6 -> LCons(x#4, xs#5) ~ return$52
               }
 +           } ~ return$51
         }
@@ -1228,26 +1197,24 @@ def LCons(return$70) =
 -             case param$30 of {
 +             _#16 ->
 -               _#16 ->
-+               invoke LCons ~ ( do return$68 . {
++               LCons( do return$65 . {
 -                 invoke LCons(invoke Int64#(1L))( \param$31 ->
-+                 invoke Int64# ~ (1L, return$68)
++                 invoke Int64# ~ (1L, return$65)
 -                   case param$31 of {
 +               }
 -                     _#17 -> invoke LCons(invoke Int64#(2L))(invoke nil)
-+               , ( \param$31 return$65 . {
++               , \param$31 return$66 . {
 -                   } )
 +                 param$31 ~ select {
 +                   _#17 ->
-+                     invoke LCons ~ ( do return$67 . {
++                     LCons( do return$67 . {
 +                       invoke Int64# ~ (2L, return$67)
 +                     }
-+                     , ( do return$66 . {
-+                       invoke nil ~ return$66
-+                     }
-+                     , return$65 ) )
++                     , do return$68 . {
++                       invoke nil ~ return$68
++                     } ) ~ return$66
 +                 }
-+               }
-+               , return$64 ) )
++               } ) ~ return$64
 +           }
 +         } ~ then xs#18 -> {
 +           invoke |> ~ ( do return$56 . {
@@ -1340,7 +1307,7 @@ def LCons(return$70) =
   def nil(return$39) =
     \param$21 return$40 . {
       param$21 ~ select {
-        _#2 -> invoke LNil ~ return$40
+        _#2 -> LNil() ~ return$40
       }
     } ~ return$39
   
@@ -1362,31 +1329,27 @@ def LCons(return$70) =
 +                     , ( \param$25 return$45 . {
 -                   param$25 ~ select {
 +                       param$25 ~ select {
--                     LNil() -> invoke LNil ~ return$45
-+                         LNil() -> invoke LNil ~ return$45
+-                     LNil() -> LNil() ~ return$45
++                         LNil() -> LNil() ~ return$45
 -                     LCons(x#10, xs#11) ->
 +                         LCons(x#10, xs#11) ->
--                       invoke LCons ~ ( do return$47 . {
-+                           invoke LCons ~ then outer$79 -> {
--                         f#7 ~ (x#10, return$47)
-+                             join return$47 = then inner$80 -> {
--                       }
-+                               outer$79 ~ ( inner$80
--                       , ( do return$46 . {
-+                               , then outer$81 -> {
--                         invoke map ~ (f#7, (xs#11, return$46))
-+                                 join return$46 = then inner$82 -> {
-+                                   outer$81 ~ (inner$82, return$45)
-+                                 }
-+                                 in invoke map ~ (f#7, (xs#11, return$46))
-+                               } )
+-                       LCons( do return$46 . {
++                           join label$79 = return$45
+-                         f#7 ~ (x#10, return$46)
++                           in join return$46 = then var$80 -> {
++                             join label$81 = label$79
++                             in join return$47 = then var$82 -> {
++                               LCons(var$80, var$82) ~ label$81
 +                             }
-+                             in f#7 ~ (x#10, return$47)
++                             in invoke map ~ (f#7, (xs#11, return$47))
 +                           }
++                           in f#7 ~ (x#10, return$46)
                         }
--                       , return$45 ) )
+-                       , do return$47 . {
 +                     }
+-                         invoke map ~ (f#7, (xs#11, return$47))
 +                     , return$44 ) )
+-                       } ) ~ return$45
                     }
 +                   in xs#8 ~ (Tuple(), return$48)
                   }
@@ -1404,7 +1367,7 @@ def LCons(return$70) =
           Tuple(x#4, xs#5) ->
             \param$28 return$52 . {
               param$28 ~ select {
-                _#6 -> invoke LCons ~ (x#4, (xs#5, return$52))
+                _#6 -> LCons(x#4, xs#5) ~ return$52
               }
             } ~ return$51
         }
@@ -1418,43 +1381,38 @@ def LCons(return$70) =
           \param$30 return$64 . {
             param$30 ~ select {
               _#16 ->
--               invoke LCons ~ ( do return$68 . {
-+               invoke LCons ~ then outer$83 -> {
--                 invoke Int64# ~ (1L, return$68)
-+                 join return$68 = then inner$84 -> {
--               }
-+                   outer$83 ~ ( inner$84
--               , ( \param$31 return$65 . {
-+                   , ( \param$31 return$65 . {
--                 param$31 ~ select {
-+                     param$31 ~ select {
--                   _#17 ->
-+                       _#17 ->
--                     invoke LCons ~ ( do return$67 . {
-+                         invoke LCons ~ then outer$85 -> {
--                       invoke Int64# ~ (2L, return$67)
-+                           join return$67 = then inner$86 -> {
--                     }
-+                             outer$85 ~ ( inner$86
--                     , ( do return$66 . {
-+                             , then outer$87 -> {
--                       invoke nil ~ return$66
-+                               join return$66 = then inner$88 -> {
-+                                 outer$87 ~ (inner$88, return$65)
-+                               }
-+                               in invoke nil ~ return$66
-+                             } )
-+                           }
-+                           in invoke Int64# ~ (2L, return$67)
+-               LCons( do return$65 . {
++               join label$83 = return$64
+-                 invoke Int64# ~ (1L, return$65)
++               in join return$65 = then var$84 -> {
++                 LCons( var$84
++                 , \param$31 return$66 . {
++                   param$31 ~ select {
++                     _#17 ->
++                       join label$85 = return$66
++                       in join return$67 = then var$86 -> {
++                         join label$87 = label$85
++                         in join return$68 = then var$88 -> {
++                           LCons(var$86, var$88) ~ label$87
 +                         }
-                      }
--                     , return$65 ) )
++                         in invoke nil ~ return$68
++                       }
++                       in invoke Int64# ~ (2L, return$67)
 +                   }
-+                   , return$64 ) )
-                  }
-+                 in invoke Int64# ~ (1L, return$68)
++                 } ) ~ label$83
                 }
--               , return$64 ) )
+-               , \param$31 return$66 . {
++               in invoke Int64# ~ (1L, return$65)
+-                 param$31 ~ select {
+-                   _#17 ->
+-                     LCons( do return$67 . {
+-                       invoke Int64# ~ (2L, return$67)
+-                     }
+-                     , do return$68 . {
+-                       invoke nil ~ return$68
+-                     } ) ~ return$66
+-                 }
+-               } ) ~ return$64
             }
           } ~ then xs#18 -> {
 -           invoke |> ~ ( do return$56 . {
@@ -1597,7 +1555,7 @@ def LCons(return$70) =
     \param$21 return$40 . {
 -     param$21 ~ select {
 +     join select$118 = select {
-        _#2 -> invoke LNil ~ return$40
+        _#2 -> LNil() ~ return$40
       }
 +     in param$21 ~ select$118
     } ~ return$39
@@ -1606,65 +1564,54 @@ def LCons(return$70) =
     \param$22 return$42 . {
       \param$23 return$43 . {
 -       Tuple(param$22, param$23) ~ select {
-+       join select$132 = select {
++       join select$128 = select {
           Tuple(f#7, xs#8) ->
             \param$24 return$44 . {
 -             param$24 ~ select {
-+             join select$131 = select {
++             join select$127 = select {
                 _#9 ->
 -                 invoke |> ~ then outer$77 -> {
-+                 join then$130 = then outer$77 -> {
++                 join then$126 = then outer$77 -> {
                     join return$48 = then inner$78 -> {
 -                     outer$77 ~ ( inner$78
-+                     join apply$128 = ( \param$25 return$45 . {
++                     join apply$124 = ( \param$25 return$45 . {
 -                     , ( \param$25 return$45 . {
-+                       join select$127 = select {
++                       join select$123 = select {
 -                       param$25 ~ select {
-                          LNil() -> invoke LNil ~ return$45
+                          LNil() -> LNil() ~ return$45
                           LCons(x#10, xs#11) ->
--                           invoke LCons ~ then outer$79 -> {
-+                           join then$126 = then outer$79 -> {
-                              join return$47 = then inner$80 -> {
--                               outer$79 ~ ( inner$80
-+                               join then$124 = then outer$81 -> {
--                               , then outer$81 -> {
-                                  join return$46 = then inner$82 -> {
--                                   outer$81 ~ (inner$82, return$45)
-+                                   join apply$123 = (inner$82, return$45)
-+                                   in outer$81 ~ apply$123
-                                  }
--                                 in invoke map ~ (f#7, (xs#11, return$46))
-+                                 in join apply$121 = (xs#11, return$46)
--                               } )
-+                                 in join apply$122 = (f#7, apply$121)
-+                                 in invoke map ~ apply$122
-+                               }
-+                               in join apply$125 = (inner$80, then$124)
-+                               in outer$79 ~ apply$125
+                            join label$79 = return$45
+                            in join return$46 = then var$80 -> {
+                              join label$81 = label$79
+                              in join return$47 = then var$82 -> {
+                                LCons(var$80, var$82) ~ label$81
                               }
--                             in f#7 ~ (x#10, return$47)
-+                             in join apply$120 = (x#10, return$47)
-+                             in f#7 ~ apply$120
+-                             in invoke map ~ (f#7, (xs#11, return$47))
++                             in join apply$121 = (xs#11, return$47)
++                             in join apply$122 = (f#7, apply$121)
++                             in invoke map ~ apply$122
                             }
-+                           in invoke LCons ~ then$126
+-                           in f#7 ~ (x#10, return$46)
++                           in join apply$120 = (x#10, return$46)
++                           in f#7 ~ apply$120
                         }
-+                       in param$25 ~ select$127
++                       in param$25 ~ select$123
                       }
 -                     , return$44 ) )
 +                     , return$44 )
-+                     in join apply$129 = (inner$78, apply$128)
-+                     in outer$77 ~ apply$129
++                     in join apply$125 = (inner$78, apply$124)
++                     in outer$77 ~ apply$125
                     }
 -                   in xs#8 ~ (Tuple(), return$48)
 +                   in join apply$119 = (Tuple(), return$48)
 +                   in xs#8 ~ apply$119
                   }
-+                 in invoke |> ~ then$130
++                 in invoke |> ~ then$126
               }
-+             in param$24 ~ select$131
++             in param$24 ~ select$127
             } ~ return$43
         }
-+       in Tuple(param$22, param$23) ~ select$132
++       in Tuple(param$22, param$23) ~ select$128
       } ~ return$42
     } ~ return$41
   
@@ -1672,190 +1619,171 @@ def LCons(return$70) =
     \param$26 return$50 . {
       \param$27 return$51 . {
 -       Tuple(param$26, param$27) ~ select {
-+       join select$136 = select {
++       join select$130 = select {
           Tuple(x#4, xs#5) ->
             \param$28 return$52 . {
 -             param$28 ~ select {
-+             join select$135 = select {
--               _#6 -> invoke LCons ~ (x#4, (xs#5, return$52))
-+               _#6 ->
-+                 join apply$133 = (xs#5, return$52)
-+                 in join apply$134 = (x#4, apply$133)
-+                 in invoke LCons ~ apply$134
++             join select$129 = select {
+                _#6 -> LCons(x#4, xs#5) ~ return$52
               }
-+             in param$28 ~ select$135
++             in param$28 ~ select$129
             } ~ return$51
         }
-+       in Tuple(param$26, param$27) ~ select$136
++       in Tuple(param$26, param$27) ~ select$130
       } ~ return$50
     } ~ return$49
   
   def main(return$53) =
     \param$29 return$54 . {
 -     param$29 ~ select {
-+     join select$169 = select {
++     join select$156 = select {
         _#15 ->
 -         \param$30 return$64 . {
-+         join then$168 = then xs#18 -> {
++         join then$155 = then xs#18 -> {
 -           param$30 ~ select {
-+           join then$167 = then outer$89 -> {
++           join then$154 = then outer$89 -> {
 -             _#16 ->
--               invoke LCons ~ then outer$83 -> {
--                 join return$68 = then inner$84 -> {
--                   outer$83 ~ ( inner$84
--                   , ( \param$31 return$65 . {
--                     param$31 ~ select {
--                       _#17 ->
--                         invoke LCons ~ then outer$85 -> {
--                           join return$67 = then inner$86 -> {
--                             outer$85 ~ ( inner$86
--                             , then outer$87 -> {
--                               join return$66 = then inner$88 -> {
--                                 outer$87 ~ (inner$88, return$65)
--                               }
--                               in invoke nil ~ return$66
--                             } )
--                           }
--                           in invoke Int64# ~ (2L, return$67)
+-               join label$83 = return$64
+-               in join return$65 = then var$84 -> {
+-                 LCons( var$84
+-                 , \param$31 return$66 . {
+-                   param$31 ~ select {
+-                     _#17 ->
+-                       join label$85 = return$66
+-                       in join return$67 = then var$86 -> {
+-                         join label$87 = label$85
+-                         in join return$68 = then var$88 -> {
+-                           LCons(var$86, var$88) ~ label$87
 -                         }
--                     }
+-                         in invoke nil ~ return$68
+-                       }
+-                       in invoke Int64# ~ (2L, return$67)
 -                   }
--                   , return$64 ) )
--                 }
--                 in invoke Int64# ~ (1L, return$68)
+-                 } ) ~ label$83
 -               }
+-               in invoke Int64# ~ (1L, return$65)
 -           }
 -         } ~ then xs#18 -> {
 -           invoke |> ~ then outer$89 -> {
               join return$56 = then inner$90 -> {
 -               outer$89 ~ ( inner$90
-+               join then$165 = then outer$91 -> {
++               join then$152 = then outer$91 -> {
 -               , then outer$91 -> {
                   join return$55 = then inner$92 -> {
 -                   outer$91 ~ (inner$92, return$54)
-+                   join apply$164 = (inner$92, return$54)
-+                   in outer$91 ~ apply$164
++                   join apply$151 = (inner$92, return$54)
++                   in outer$91 ~ apply$151
                   }
                   in invoke putStrLn ~ return$55
 -               } )
 +               }
-+               in join apply$166 = (inner$90, then$165)
-+               in outer$89 ~ apply$166
++               in join apply$153 = (inner$90, then$152)
++               in outer$89 ~ apply$153
               }
 -             in invoke |> ~ then outer$93 -> {
-+             in join then$163 = then outer$93 -> {
++             in join then$150 = then outer$93 -> {
                 join return$58 = then inner$94 -> {
 -                 outer$93 ~ ( inner$94
-+                 join then$161 = then outer$95 -> {
++                 join then$148 = then outer$95 -> {
 -                 , then outer$95 -> {
                     join return$57 = then inner$96 -> {
 -                     outer$95 ~ (inner$96, return$56)
-+                     join apply$160 = (inner$96, return$56)
-+                     in outer$95 ~ apply$160
++                     join apply$147 = (inner$96, return$56)
++                     in outer$95 ~ apply$147
                     }
                     in invoke toStringInt64 ~ return$57
 -                 } )
 +                 }
-+                 in join apply$162 = (inner$94, then$161)
-+                 in outer$93 ~ apply$162
++                 in join apply$149 = (inner$94, then$148)
++                 in outer$93 ~ apply$149
                 }
 -               in invoke sum ~ then outer$97 -> {
-+               in join then$159 = then outer$97 -> {
++               in join then$146 = then outer$97 -> {
                   join return$59 = then inner$98 -> {
 -                   outer$97 ~ (inner$98, return$58)
-+                   join apply$158 = (inner$98, return$58)
-+                   in outer$97 ~ apply$158
++                   join apply$145 = (inner$98, return$58)
++                   in outer$97 ~ apply$145
                   }
 -                 in invoke cons ~ then outer$99 -> {
-+                 in join then$157 = then outer$99 -> {
++                 in join then$144 = then outer$99 -> {
                     join return$63 = then inner$100 -> {
 -                     outer$99 ~ ( inner$100
-+                     join then$155 = then outer$101 -> {
++                     join then$142 = then outer$101 -> {
 -                     , then outer$101 -> {
                         join return$60 = then inner$102 -> {
 -                         outer$101 ~ (inner$102, return$59)
-+                         join apply$154 = (inner$102, return$59)
-+                         in outer$101 ~ apply$154
++                         join apply$141 = (inner$102, return$59)
++                         in outer$101 ~ apply$141
                         }
 -                       in invoke cons ~ then outer$103 -> {
-+                       in join then$153 = then outer$103 -> {
++                       in join then$140 = then outer$103 -> {
                           join return$62 = then inner$104 -> {
 -                           outer$103 ~ ( inner$104
-+                           join then$151 = then outer$105 -> {
++                           join then$138 = then outer$105 -> {
 -                           , then outer$105 -> {
                               join return$61 = then inner$106 -> {
 -                               outer$105 ~ (inner$106, return$60)
-+                               join apply$150 = (inner$106, return$60)
-+                               in outer$105 ~ apply$150
++                               join apply$137 = (inner$106, return$60)
++                               in outer$105 ~ apply$137
                               }
                               in invoke nil ~ return$61
 -                           } )
 +                           }
-+                           in join apply$152 = (inner$104, then$151)
-+                           in outer$103 ~ apply$152
++                           in join apply$139 = (inner$104, then$138)
++                           in outer$103 ~ apply$139
                           }
 -                         in invoke Int64# ~ (2L, return$62)
-+                         in join apply$149 = (2L, return$62)
-+                         in invoke Int64# ~ apply$149
++                         in join apply$136 = (2L, return$62)
++                         in invoke Int64# ~ apply$136
                         }
 -                     } )
-+                       in invoke cons ~ then$153
++                       in invoke cons ~ then$140
 +                     }
-+                     in join apply$156 = (inner$100, then$155)
-+                     in outer$99 ~ apply$156
++                     in join apply$143 = (inner$100, then$142)
++                     in outer$99 ~ apply$143
                     }
 -                   in invoke Int64# ~ (1L, return$63)
-+                   in join apply$148 = (1L, return$63)
-+                   in invoke Int64# ~ apply$148
++                   in join apply$135 = (1L, return$63)
++                   in invoke Int64# ~ apply$135
                   }
-+                 in invoke cons ~ then$157
++                 in invoke cons ~ then$144
                 }
-+               in invoke sum ~ then$159
++               in invoke sum ~ then$146
               }
-+             in invoke |> ~ then$163
++             in invoke |> ~ then$150
             }
-+           in invoke |> ~ then$167
++           in invoke |> ~ then$154
           }
 +         in \param$30 return$64 . {
-+           join select$147 = select {
++           join select$134 = select {
 +             _#16 ->
-+               join then$146 = then outer$83 -> {
-+                 join return$68 = then inner$84 -> {
-+                   join apply$144 = ( \param$31 return$65 . {
-+                     join select$143 = select {
-+                       _#17 ->
-+                         join then$142 = then outer$85 -> {
-+                           join return$67 = then inner$86 -> {
-+                             join then$140 = then outer$87 -> {
-+                               join return$66 = then inner$88 -> {
-+                                 join apply$139 = (inner$88, return$65)
-+                                 in outer$87 ~ apply$139
-+                               }
-+                               in invoke nil ~ return$66
-+                             }
-+                             in join apply$141 = (inner$86, then$140)
-+                             in outer$85 ~ apply$141
-+                           }
-+                           in join apply$138 = (2L, return$67)
-+                           in invoke Int64# ~ apply$138
++               join label$83 = return$64
++               in join return$65 = then var$84 -> {
++                 LCons( var$84
++                 , \param$31 return$66 . {
++                   join select$133 = select {
++                     _#17 ->
++                       join label$85 = return$66
++                       in join return$67 = then var$86 -> {
++                         join label$87 = label$85
++                         in join return$68 = then var$88 -> {
++                           LCons(var$86, var$88) ~ label$87
 +                         }
-+                         in invoke LCons ~ then$142
-+                     }
-+                     in param$31 ~ select$143
++                         in invoke nil ~ return$68
++                       }
++                       in join apply$132 = (2L, return$67)
++                       in invoke Int64# ~ apply$132
 +                   }
-+                   , return$64 )
-+                   in join apply$145 = (inner$84, apply$144)
-+                   in outer$83 ~ apply$145
-+                 }
-+                 in join apply$137 = (1L, return$68)
-+                 in invoke Int64# ~ apply$137
++                   in param$31 ~ select$133
++                 } ) ~ label$83
 +               }
-+               in invoke LCons ~ then$146
++               in join apply$131 = (1L, return$65)
++               in invoke Int64# ~ apply$131
 +           }
-+           in param$30 ~ select$147
-+         } ~ then$168
++           in param$30 ~ select$134
++         } ~ then$155
       }
-+     in param$29 ~ select$169
++     in param$29 ~ select$156
     } ~ return$53
   
   def LNil(return$69) = LNil() ~ return$69

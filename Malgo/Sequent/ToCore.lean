@@ -4,12 +4,14 @@ import Malgo.Core.Module
 import Malgo.Core.Monad
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Full
+import Malgo.Sequent.SaturateCtor
 
 /-! Port of `srcMalgo/Sequent/ToCore.hs`: the CPS conversion from the Fun
 IR into the sequent-calculus Core (Full) IR.
 
-CPS-converts each definition, minting a fresh `return` continuation per
-definition.
+`toCore` runs `saturateProgram` (pure) first so saturated constructor
+applications never reach CPS conversion in curried form, then CPS-converts
+each definition, minting a fresh `return` continuation per definition.
 
 Effect mapping: Haskell `State Uniq` + `Reader ModuleName` (no errors,
 `ErrorType = Void`) becomes `MalgoM` with the `ModuleName` threaded
@@ -19,6 +21,7 @@ namespace Malgo.Sequent.ToCore
 
 open Malgo
 open Malgo.Sequent.Fun (Name)
+open Malgo.Sequent.SaturateCtor (saturateProgram)
 
 namespace F
 export Malgo.Sequent.Fun (Expr Branch Program)
@@ -114,9 +117,9 @@ def convertDefinition (mn : ModuleName) :
     let body' ← toStatement mn body (.label range ret)
     pure { range, name, ret, body := body' }
 
-/-- CPS-convert every definition. -/
+/-- Saturate constructor call spines, then CPS-convert every definition. -/
 def toCore (mn : ModuleName) (program : F.Program) : MalgoM C.Program := do
-  let definitions ← program.definitions.mapM (convertDefinition mn)
+  let definitions ← (saturateProgram program).definitions.mapM (convertDefinition mn)
   pure { definitions, dependencies := program.dependencies }
 
 end Malgo.Sequent.ToCore

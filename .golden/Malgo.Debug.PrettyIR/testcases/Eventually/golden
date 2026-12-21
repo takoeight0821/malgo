@@ -298,7 +298,7 @@ def NotYetDone = \constructor$43 -> NotYetDone(constructor$43)
 def step(return$44) =
   \param$29 return$45 . {
     param$29 ~ select {
-      Done(value#12) -> invoke Done ~ (value#12, return$45)
+      Done(value#12) -> Done(value#12) ~ return$45
       NotYetDone(work#13) -> work#13 ~ (Tuple(), return$45)
     }
   } ~ return$44
@@ -316,7 +316,7 @@ def eventuallyBind(return$48) =
       Tuple(param$31, param$32) ~ select {
         Tuple(Done(value#7), k#8) -> k#8 ~ (value#7, return$50)
         Tuple(NotYetDone(work#9), k#10) ->
-          invoke NotYetDone ~ ( \param$33 return$51 . {
+          NotYetDone( \param$33 return$51 . {
             param$33 ~ select {
               _#11 ->
                 invoke eventuallyBind ~ ( do return$52 . {
@@ -324,8 +324,7 @@ def eventuallyBind(return$48) =
                 }
                 , (k#10, return$51) )
             }
-          }
-          , return$50 )
+          } ) ~ return$50
       }
     } ~ return$49
   } ~ return$48
@@ -346,45 +345,37 @@ def bind(return$56) =
   } ~ return$56
 
 def comp(return$58) =
-  invoke bind ~ ( do return$72 . {
-    invoke eventually ~ return$72
+  invoke bind ~ ( do return$70 . {
+    invoke eventually ~ return$70
   }
-  , ( do return$68 . {
-    invoke NotYetDone ~ ( \param$35 return$69 . {
-      param$35 ~ select {
-        _#22 ->
-          invoke Done ~ ( do return$70 . {
-            invoke printString ~ ( do return$71 . {
-              invoke String# ~ ("1", return$71)
-            }
-            , return$70 )
+  , ( NotYetDone( \param$35 return$67 . {
+    param$35 ~ select {
+      _#22 ->
+        Done( do return$68 . {
+          invoke printString ~ ( do return$69 . {
+            invoke String# ~ ("1", return$69)
           }
-          , return$69 )
-      }
+          , return$68 )
+        } ) ~ return$67
     }
-    , return$68 )
-  }
+  } )
   , ( \param$36 return$59 . {
     param$36 ~ select {
       _#23 ->
-        invoke bind ~ ( do return$67 . {
-          invoke eventually ~ return$67
+        invoke bind ~ ( do return$66 . {
+          invoke eventually ~ return$66
         }
-        , ( do return$63 . {
-          invoke NotYetDone ~ ( \param$37 return$64 . {
-            param$37 ~ select {
-              _#24 ->
-                invoke Done ~ ( do return$65 . {
-                  invoke printString ~ ( do return$66 . {
-                    invoke String# ~ ("2", return$66)
-                  }
-                  , return$65 )
+        , ( NotYetDone( \param$37 return$63 . {
+          param$37 ~ select {
+            _#24 ->
+              Done( do return$64 . {
+                invoke printString ~ ( do return$65 . {
+                  invoke String# ~ ("2", return$65)
                 }
                 , return$64 )
-            }
+              } ) ~ return$63
           }
-          , return$63 )
-        }
+        } )
         , ( \param$38 return$60 . {
           param$38 ~ select {
             _#25 ->
@@ -402,75 +393,75 @@ def comp(return$58) =
   }
   , return$58 ) ) )
 
-def main(return$73) =
-  \param$39 return$74 . {
+def main(return$71) =
+  \param$39 return$72 . {
     param$39 ~ select {
       _#26 ->
-        \tmp$40 return$78 . {
-          invoke |> ~ ( do return$82 . {
-            invoke |> ~ ( do return$84 . {
-              invoke |> ~ ( do return$86 . {
-                invoke |> ~ ( do return$88 . {
-                  invoke comp ~ return$88
+        \tmp$40 return$76 . {
+          invoke |> ~ ( do return$80 . {
+            invoke |> ~ ( do return$82 . {
+              invoke |> ~ ( do return$84 . {
+                invoke |> ~ ( do return$86 . {
+                  invoke comp ~ return$86
                 }
-                , ( do return$87 . {
-                  invoke step ~ return$87
+                , ( do return$85 . {
+                  invoke step ~ return$85
                 }
-                , return$86 ) )
+                , return$84 ) )
               }
-              , ( do return$85 . {
-                invoke step ~ return$85
+              , ( do return$83 . {
+                invoke step ~ return$83
               }
-              , return$84 ) )
+              , return$82 ) )
             }
-            , ( do return$83 . {
-              invoke step ~ return$83
+            , ( do return$81 . {
+              invoke step ~ return$81
             }
-            , return$82 ) )
+            , return$80 ) )
           }
-          , ( \param$41 return$79 . {
+          , ( \param$41 return$77 . {
             param$41 ~ select {
               Done(x#27) ->
-                invoke printString ~ ( do return$80 . {
-                  invoke toStringInt32 ~ (x#27, return$80)
+                invoke printString ~ ( do return$78 . {
+                  invoke toStringInt32 ~ (x#27, return$78)
                 }
-                , return$79 )
+                , return$77 )
               NotYetDone(_#28) ->
-                invoke printString ~ ( do return$81 . {
-                  invoke String# ~ ("not yet", return$81)
+                invoke printString ~ ( do return$79 . {
+                  invoke String# ~ ("not yet", return$79)
                 }
-                , return$79 )
+                , return$77 )
             }
           }
-          , return$78 ) )
-        } ~ ( do return$75 . {
-          invoke |> ~ ( do return$77 . {
-            invoke comp ~ return$77
+          , return$76 ) )
+        } ~ ( do return$73 . {
+          invoke |> ~ ( do return$75 . {
+            invoke comp ~ return$75
           }
-          , ( do return$76 . {
-            invoke step ~ return$76
+          , ( do return$74 . {
+            invoke step ~ return$74
           }
-          , return$75 ) )
+          , return$73 ) )
         }
-        , return$74 )
+        , return$72 )
     }
-  } ~ return$73
+  } ~ return$71
 
-def Done(return$89) =
-  \constructor$42 return$90 . {
-    Done(constructor$42) ~ return$90
+def Done(return$87) =
+  \constructor$42 return$88 . {
+    Done(constructor$42) ~ return$88
+  } ~ return$87
+
+def NotYetDone(return$89) =
+  \constructor$43 return$90 . {
+    NotYetDone(constructor$43) ~ return$90
   } ~ return$89
-
-def NotYetDone(return$91) =
-  \constructor$43 return$92 . {
-    NotYetDone(constructor$43) ~ return$92
-  } ~ return$91
 
 === Flat ===
 def step(return$44) =
   \param$29 return$45 . {
     param$29 ~ select {
-      Done(value#12) -> invoke Done ~ (value#12, return$45)
+      Done(value#12) -> Done(value#12) ~ return$45
       NotYetDone(work#13) -> work#13 ~ (Tuple(), return$45)
     }
   } ~ return$44
@@ -488,18 +479,17 @@ def eventuallyBind(return$48) =
       Tuple(param$31, param$32) ~ select {
         Tuple(Done(value#7), k#8) -> k#8 ~ (value#7, return$50)
         Tuple(NotYetDone(work#9), k#10) ->
-          invoke NotYetDone ~ ( \param$33 return$51 . {
+          NotYetDone( \param$33 return$51 . {
             param$33 ~ select {
               _#11 ->
-                invoke eventuallyBind ~ then outer$93 -> {
-                  join return$52 = then inner$94 -> {
-                    outer$93 ~ (inner$94, (k#10, return$51))
+                invoke eventuallyBind ~ then outer$91 -> {
+                  join return$52 = then inner$92 -> {
+                    outer$91 ~ (inner$92, (k#10, return$51))
                   }
                   in work#9 ~ (Tuple(), return$52)
                 }
             }
-          }
-          , return$50 )
+          } ) ~ return$50
       }
     } ~ return$49
   } ~ return$48
@@ -520,230 +510,212 @@ def bind(return$56) =
   } ~ return$56
 
 def comp(return$58) =
-  invoke bind ~ then outer$95 -> {
-    join return$72 = then inner$96 -> {
-      outer$95 ~ ( inner$96
-      , then outer$97 -> {
-        join return$68 = then inner$98 -> {
-          outer$97 ~ ( inner$98
-          , ( \param$36 return$59 . {
-            param$36 ~ select {
-              _#23 ->
-                invoke bind ~ then outer$99 -> {
-                  join return$67 = then inner$100 -> {
-                    outer$99 ~ ( inner$100
-                    , then outer$101 -> {
-                      join return$63 = then inner$102 -> {
-                        outer$101 ~ ( inner$102
-                        , ( \param$38 return$60 . {
-                          param$38 ~ select {
-                            _#25 ->
-                              invoke return ~ then outer$103 -> {
-                                join return$62 = then inner$104 -> {
-                                  outer$103 ~ ( inner$104
-                                  , then outer$105 -> {
-                                    join return$61 = then inner$106 -> {
-                                      outer$105 ~ (inner$106, return$60)
-                                    }
-                                    in invoke Int32# ~ (3, return$61)
-                                  } )
-                                }
-                                in invoke eventually ~ return$62
-                              }
-                          }
-                        }
-                        , return$59 ) )
-                      }
-                      in invoke NotYetDone ~ ( \param$37 return$64 . {
-                        param$37 ~ select {
-                          _#24 ->
-                            invoke Done ~ then outer$107 -> {
-                              join return$65 = then inner$108 -> {
-                                outer$107 ~ (inner$108, return$64)
-                              }
-                              in invoke printString ~ then outer$109 -> {
-                                join return$66 = then inner$110 -> {
-                                  outer$109 ~ (inner$110, return$65)
-                                }
-                                in invoke String# ~ ("2", return$66)
-                              }
-                            }
-                        }
-                      }
-                      , return$63 )
-                    } )
-                  }
-                  in invoke eventually ~ return$67
-                }
+  invoke bind ~ then outer$93 -> {
+    join return$70 = then inner$94 -> {
+      outer$93 ~ ( inner$94
+      , ( NotYetDone( \param$35 return$67 . {
+        param$35 ~ select {
+          _#22 ->
+            join label$95 = return$67
+            in join return$68 = then var$96 -> {
+              Done(var$96) ~ label$95
             }
-          }
-          , return$58 ) )
-        }
-        in invoke NotYetDone ~ ( \param$35 return$69 . {
-          param$35 ~ select {
-            _#22 ->
-              invoke Done ~ then outer$111 -> {
-                join return$70 = then inner$112 -> {
-                  outer$111 ~ (inner$112, return$69)
-                }
-                in invoke printString ~ then outer$113 -> {
-                  join return$71 = then inner$114 -> {
-                    outer$113 ~ (inner$114, return$70)
-                  }
-                  in invoke String# ~ ("1", return$71)
-                }
+            in invoke printString ~ then outer$97 -> {
+              join return$69 = then inner$98 -> {
+                outer$97 ~ (inner$98, return$68)
               }
-          }
+              in invoke String# ~ ("1", return$69)
+            }
         }
-        , return$68 )
       } )
+      , ( \param$36 return$59 . {
+        param$36 ~ select {
+          _#23 ->
+            invoke bind ~ then outer$99 -> {
+              join return$66 = then inner$100 -> {
+                outer$99 ~ ( inner$100
+                , ( NotYetDone( \param$37 return$63 . {
+                  param$37 ~ select {
+                    _#24 ->
+                      join label$101 = return$63
+                      in join return$64 = then var$102 -> {
+                        Done(var$102) ~ label$101
+                      }
+                      in invoke printString ~ then outer$103 -> {
+                        join return$65 = then inner$104 -> {
+                          outer$103 ~ (inner$104, return$64)
+                        }
+                        in invoke String# ~ ("2", return$65)
+                      }
+                  }
+                } )
+                , ( \param$38 return$60 . {
+                  param$38 ~ select {
+                    _#25 ->
+                      invoke return ~ then outer$105 -> {
+                        join return$62 = then inner$106 -> {
+                          outer$105 ~ ( inner$106
+                          , then outer$107 -> {
+                            join return$61 = then inner$108 -> {
+                              outer$107 ~ (inner$108, return$60)
+                            }
+                            in invoke Int32# ~ (3, return$61)
+                          } )
+                        }
+                        in invoke eventually ~ return$62
+                      }
+                  }
+                }
+                , return$59 ) ) )
+              }
+              in invoke eventually ~ return$66
+            }
+        }
+      }
+      , return$58 ) ) )
     }
-    in invoke eventually ~ return$72
+    in invoke eventually ~ return$70
   }
 
-def main(return$73) =
-  \param$39 return$74 . {
+def main(return$71) =
+  \param$39 return$72 . {
     param$39 ~ select {
       _#26 ->
-        \tmp$40 return$78 . {
-          invoke |> ~ then outer$115 -> {
-            join return$82 = then inner$116 -> {
-              outer$115 ~ ( inner$116
-              , ( \param$41 return$79 . {
+        \tmp$40 return$76 . {
+          invoke |> ~ then outer$109 -> {
+            join return$80 = then inner$110 -> {
+              outer$109 ~ ( inner$110
+              , ( \param$41 return$77 . {
                 param$41 ~ select {
                   Done(x#27) ->
-                    invoke printString ~ then outer$117 -> {
-                      join return$80 = then inner$118 -> {
-                        outer$117 ~ (inner$118, return$79)
+                    invoke printString ~ then outer$111 -> {
+                      join return$78 = then inner$112 -> {
+                        outer$111 ~ (inner$112, return$77)
                       }
-                      in invoke toStringInt32 ~ (x#27, return$80)
+                      in invoke toStringInt32 ~ (x#27, return$78)
                     }
                   NotYetDone(_#28) ->
-                    invoke printString ~ then outer$119 -> {
-                      join return$81 = then inner$120 -> {
-                        outer$119 ~ (inner$120, return$79)
+                    invoke printString ~ then outer$113 -> {
+                      join return$79 = then inner$114 -> {
+                        outer$113 ~ (inner$114, return$77)
                       }
-                      in invoke String# ~ ("not yet", return$81)
+                      in invoke String# ~ ("not yet", return$79)
                     }
                 }
               }
-              , return$78 ) )
+              , return$76 ) )
             }
-            in invoke |> ~ then outer$121 -> {
-              join return$84 = then inner$122 -> {
-                outer$121 ~ ( inner$122
-                , then outer$123 -> {
-                  join return$83 = then inner$124 -> {
-                    outer$123 ~ (inner$124, return$82)
+            in invoke |> ~ then outer$115 -> {
+              join return$82 = then inner$116 -> {
+                outer$115 ~ ( inner$116
+                , then outer$117 -> {
+                  join return$81 = then inner$118 -> {
+                    outer$117 ~ (inner$118, return$80)
                   }
-                  in invoke step ~ return$83
+                  in invoke step ~ return$81
                 } )
               }
-              in invoke |> ~ then outer$125 -> {
-                join return$86 = then inner$126 -> {
-                  outer$125 ~ ( inner$126
-                  , then outer$127 -> {
-                    join return$85 = then inner$128 -> {
-                      outer$127 ~ (inner$128, return$84)
+              in invoke |> ~ then outer$119 -> {
+                join return$84 = then inner$120 -> {
+                  outer$119 ~ ( inner$120
+                  , then outer$121 -> {
+                    join return$83 = then inner$122 -> {
+                      outer$121 ~ (inner$122, return$82)
                     }
-                    in invoke step ~ return$85
+                    in invoke step ~ return$83
                   } )
                 }
-                in invoke |> ~ then outer$129 -> {
-                  join return$88 = then inner$130 -> {
-                    outer$129 ~ ( inner$130
-                    , then outer$131 -> {
-                      join return$87 = then inner$132 -> {
-                        outer$131 ~ (inner$132, return$86)
+                in invoke |> ~ then outer$123 -> {
+                  join return$86 = then inner$124 -> {
+                    outer$123 ~ ( inner$124
+                    , then outer$125 -> {
+                      join return$85 = then inner$126 -> {
+                        outer$125 ~ (inner$126, return$84)
                       }
-                      in invoke step ~ return$87
+                      in invoke step ~ return$85
                     } )
                   }
-                  in invoke comp ~ return$88
+                  in invoke comp ~ return$86
                 }
               }
             }
           }
-        } ~ then outer$133 -> {
-          join return$75 = then inner$134 -> {
-            outer$133 ~ (inner$134, return$74)
+        } ~ then outer$127 -> {
+          join return$73 = then inner$128 -> {
+            outer$127 ~ (inner$128, return$72)
           }
-          in invoke |> ~ then outer$135 -> {
-            join return$77 = then inner$136 -> {
-              outer$135 ~ ( inner$136
-              , then outer$137 -> {
-                join return$76 = then inner$138 -> {
-                  outer$137 ~ (inner$138, return$75)
+          in invoke |> ~ then outer$129 -> {
+            join return$75 = then inner$130 -> {
+              outer$129 ~ ( inner$130
+              , then outer$131 -> {
+                join return$74 = then inner$132 -> {
+                  outer$131 ~ (inner$132, return$73)
                 }
-                in invoke step ~ return$76
+                in invoke step ~ return$74
               } )
             }
-            in invoke comp ~ return$77
+            in invoke comp ~ return$75
           }
         }
     }
-  } ~ return$73
+  } ~ return$71
 
-def Done(return$89) =
-  \constructor$42 return$90 . {
-    Done(constructor$42) ~ return$90
+def Done(return$87) =
+  \constructor$42 return$88 . {
+    Done(constructor$42) ~ return$88
+  } ~ return$87
+
+def NotYetDone(return$89) =
+  \constructor$43 return$90 . {
+    NotYetDone(constructor$43) ~ return$90
   } ~ return$89
-
-def NotYetDone(return$91) =
-  \constructor$43 return$92 . {
-    NotYetDone(constructor$43) ~ return$92
-  } ~ return$91
 
 === Join ===
 def step(return$44) =
   \param$29 return$45 . {
-    join select$141 = select {
-      Done(value#12) ->
-        join apply$139 = (value#12, return$45)
-        in invoke Done ~ apply$139
+    join select$134 = select {
+      Done(value#12) -> Done(value#12) ~ return$45
       NotYetDone(work#13) ->
-        join apply$140 = (Tuple(), return$45)
-        in work#13 ~ apply$140
+        join apply$133 = (Tuple(), return$45)
+        in work#13 ~ apply$133
     }
-    in param$29 ~ select$141
+    in param$29 ~ select$134
   } ~ return$44
 
 def return(return$46) =
   \param$30 return$47 . {
-    join select$142 = select {
+    join select$135 = select {
       {bind = _#20, return = x#21} -> x#21 ~ return$47
     }
-    in param$30 ~ select$142
+    in param$30 ~ select$135
   } ~ return$46
 
 def eventuallyBind(return$48) =
   \param$31 return$49 . {
     \param$32 return$50 . {
-      join select$150 = select {
+      join select$142 = select {
         Tuple(Done(value#7), k#8) ->
-          join apply$143 = (value#7, return$50)
-          in k#8 ~ apply$143
+          join apply$136 = (value#7, return$50)
+          in k#8 ~ apply$136
         Tuple(NotYetDone(work#9), k#10) ->
-          join apply$149 = ( \param$33 return$51 . {
-            join select$148 = select {
+          NotYetDone( \param$33 return$51 . {
+            join select$141 = select {
               _#11 ->
-                join then$147 = then outer$93 -> {
-                  join return$52 = then inner$94 -> {
-                    join apply$145 = (k#10, return$51)
-                    in join apply$146 = (inner$94, apply$145)
-                    in outer$93 ~ apply$146
+                join then$140 = then outer$91 -> {
+                  join return$52 = then inner$92 -> {
+                    join apply$138 = (k#10, return$51)
+                    in join apply$139 = (inner$92, apply$138)
+                    in outer$91 ~ apply$139
                   }
-                  in join apply$144 = (Tuple(), return$52)
-                  in work#9 ~ apply$144
+                  in join apply$137 = (Tuple(), return$52)
+                  in work#9 ~ apply$137
                 }
-                in invoke eventuallyBind ~ then$147
+                in invoke eventuallyBind ~ then$140
             }
-            in param$33 ~ select$148
-          }
-          , return$50 )
-          in invoke NotYetDone ~ apply$149
+            in param$33 ~ select$141
+          } ) ~ return$50
       }
-      in Tuple(param$31, param$32) ~ select$150
+      in Tuple(param$31, param$32) ~ select$142
     } ~ return$49
   } ~ return$48
 
@@ -757,236 +729,216 @@ def eventually(return$53) =
 
 def bind(return$56) =
   \param$34 return$57 . {
-    join select$151 = select {
+    join select$143 = select {
       {bind = x#16, return = _#17} -> x#16 ~ return$57
     }
-    in param$34 ~ select$151
+    in param$34 ~ select$143
   } ~ return$56
 
 def comp(return$58) =
-  join then$182 = then outer$95 -> {
-    join return$72 = then inner$96 -> {
-      join then$180 = then outer$97 -> {
-        join return$68 = then inner$98 -> {
-          join apply$178 = ( \param$36 return$59 . {
-            join select$177 = select {
-              _#23 ->
-                join then$176 = then outer$99 -> {
-                  join return$67 = then inner$100 -> {
-                    join then$174 = then outer$101 -> {
-                      join return$63 = then inner$102 -> {
-                        join apply$172 = ( \param$38 return$60 . {
-                          join select$171 = select {
-                            _#25 ->
-                              join then$170 = then outer$103 -> {
-                                join return$62 = then inner$104 -> {
-                                  join then$168 = then outer$105 -> {
-                                    join return$61 = then inner$106 -> {
-                                      join apply$167 = (inner$106, return$60)
-                                      in outer$105 ~ apply$167
-                                    }
-                                    in join apply$166 = (3, return$61)
-                                    in invoke Int32# ~ apply$166
-                                  }
-                                  in join apply$169 = (inner$104, then$168)
-                                  in outer$103 ~ apply$169
-                                }
-                                in invoke eventually ~ return$62
-                              }
-                              in invoke return ~ then$170
-                          }
-                          in param$38 ~ select$171
-                        }
-                        , return$59 )
-                        in join apply$173 = (inner$102, apply$172)
-                        in outer$101 ~ apply$173
-                      }
-                      in join apply$165 = ( \param$37 return$64 . {
-                        join select$164 = select {
-                          _#24 ->
-                            join then$163 = then outer$107 -> {
-                              join return$65 = then inner$108 -> {
-                                join apply$162 = (inner$108, return$64)
-                                in outer$107 ~ apply$162
-                              }
-                              in join then$161 = then outer$109 -> {
-                                join return$66 = then inner$110 -> {
-                                  join apply$160 = (inner$110, return$65)
-                                  in outer$109 ~ apply$160
-                                }
-                                in join apply$159 = ("2", return$66)
-                                in invoke String# ~ apply$159
-                              }
-                              in invoke printString ~ then$161
+  join then$166 = then outer$93 -> {
+    join return$70 = then inner$94 -> {
+      join apply$163 = ( \param$36 return$59 . {
+        join select$162 = select {
+          _#23 ->
+            join then$161 = then outer$99 -> {
+              join return$66 = then inner$100 -> {
+                join apply$158 = ( \param$38 return$60 . {
+                  join select$157 = select {
+                    _#25 ->
+                      join then$156 = then outer$105 -> {
+                        join return$62 = then inner$106 -> {
+                          join then$154 = then outer$107 -> {
+                            join return$61 = then inner$108 -> {
+                              join apply$153 = (inner$108, return$60)
+                              in outer$107 ~ apply$153
                             }
-                            in invoke Done ~ then$163
+                            in join apply$152 = (3, return$61)
+                            in invoke Int32# ~ apply$152
+                          }
+                          in join apply$155 = (inner$106, then$154)
+                          in outer$105 ~ apply$155
                         }
-                        in param$37 ~ select$164
+                        in invoke eventually ~ return$62
                       }
-                      , return$63 )
-                      in invoke NotYetDone ~ apply$165
-                    }
-                    in join apply$175 = (inner$100, then$174)
-                    in outer$99 ~ apply$175
+                      in invoke return ~ then$156
                   }
-                  in invoke eventually ~ return$67
+                  in param$38 ~ select$157
                 }
-                in invoke bind ~ then$176
-            }
-            in param$36 ~ select$177
-          }
-          , return$58 )
-          in join apply$179 = (inner$98, apply$178)
-          in outer$97 ~ apply$179
-        }
-        in join apply$158 = ( \param$35 return$69 . {
-          join select$157 = select {
-            _#22 ->
-              join then$156 = then outer$111 -> {
-                join return$70 = then inner$112 -> {
-                  join apply$155 = (inner$112, return$69)
-                  in outer$111 ~ apply$155
-                }
-                in join then$154 = then outer$113 -> {
-                  join return$71 = then inner$114 -> {
-                    join apply$153 = (inner$114, return$70)
-                    in outer$113 ~ apply$153
+                , return$59 )
+                in join apply$159 = ( NotYetDone( \param$37 return$63 . {
+                  join select$151 = select {
+                    _#24 ->
+                      join label$101 = return$63
+                      in join return$64 = then var$102 -> {
+                        Done(var$102) ~ label$101
+                      }
+                      in join then$150 = then outer$103 -> {
+                        join return$65 = then inner$104 -> {
+                          join apply$149 = (inner$104, return$64)
+                          in outer$103 ~ apply$149
+                        }
+                        in join apply$148 = ("2", return$65)
+                        in invoke String# ~ apply$148
+                      }
+                      in invoke printString ~ then$150
                   }
-                  in join apply$152 = ("1", return$71)
-                  in invoke String# ~ apply$152
-                }
-                in invoke printString ~ then$154
+                  in param$37 ~ select$151
+                } )
+                , apply$158 )
+                in join apply$160 = (inner$100, apply$159)
+                in outer$99 ~ apply$160
               }
-              in invoke Done ~ then$156
-          }
-          in param$35 ~ select$157
+              in invoke eventually ~ return$66
+            }
+            in invoke bind ~ then$161
         }
-        , return$68 )
-        in invoke NotYetDone ~ apply$158
+        in param$36 ~ select$162
       }
-      in join apply$181 = (inner$96, then$180)
-      in outer$95 ~ apply$181
-    }
-    in invoke eventually ~ return$72
-  }
-  in invoke bind ~ then$182
-
-def main(return$73) =
-  \param$39 return$74 . {
-    join select$211 = select {
-      _#26 ->
-        join then$210 = then outer$133 -> {
-          join return$75 = then inner$134 -> {
-            join apply$209 = (inner$134, return$74)
-            in outer$133 ~ apply$209
-          }
-          in join then$208 = then outer$135 -> {
-            join return$77 = then inner$136 -> {
-              join then$206 = then outer$137 -> {
-                join return$76 = then inner$138 -> {
-                  join apply$205 = (inner$138, return$75)
-                  in outer$137 ~ apply$205
-                }
-                in invoke step ~ return$76
-              }
-              in join apply$207 = (inner$136, then$206)
-              in outer$135 ~ apply$207
+      , return$58 )
+      in join apply$164 = ( NotYetDone( \param$35 return$67 . {
+        join select$147 = select {
+          _#22 ->
+            join label$95 = return$67
+            in join return$68 = then var$96 -> {
+              Done(var$96) ~ label$95
             }
-            in invoke comp ~ return$77
-          }
-          in invoke |> ~ then$208
+            in join then$146 = then outer$97 -> {
+              join return$69 = then inner$98 -> {
+                join apply$145 = (inner$98, return$68)
+                in outer$97 ~ apply$145
+              }
+              in join apply$144 = ("1", return$69)
+              in invoke String# ~ apply$144
+            }
+            in invoke printString ~ then$146
         }
-        in \tmp$40 return$78 . {
-          join then$204 = then outer$115 -> {
-            join return$82 = then inner$116 -> {
-              join apply$202 = ( \param$41 return$79 . {
-                join select$201 = select {
-                  Done(x#27) ->
-                    join then$197 = then outer$117 -> {
-                      join return$80 = then inner$118 -> {
-                        join apply$196 = (inner$118, return$79)
-                        in outer$117 ~ apply$196
-                      }
-                      in join apply$195 = (x#27, return$80)
-                      in invoke toStringInt32 ~ apply$195
-                    }
-                    in invoke printString ~ then$197
-                  NotYetDone(_#28) ->
-                    join then$200 = then outer$119 -> {
-                      join return$81 = then inner$120 -> {
-                        join apply$199 = (inner$120, return$79)
-                        in outer$119 ~ apply$199
-                      }
-                      in join apply$198 = ("not yet", return$81)
-                      in invoke String# ~ apply$198
-                    }
-                    in invoke printString ~ then$200
-                }
-                in param$41 ~ select$201
-              }
-              , return$78 )
-              in join apply$203 = (inner$116, apply$202)
-              in outer$115 ~ apply$203
-            }
-            in join then$194 = then outer$121 -> {
-              join return$84 = then inner$122 -> {
-                join then$192 = then outer$123 -> {
-                  join return$83 = then inner$124 -> {
-                    join apply$191 = (inner$124, return$82)
-                    in outer$123 ~ apply$191
-                  }
-                  in invoke step ~ return$83
-                }
-                in join apply$193 = (inner$122, then$192)
-                in outer$121 ~ apply$193
-              }
-              in join then$190 = then outer$125 -> {
-                join return$86 = then inner$126 -> {
-                  join then$188 = then outer$127 -> {
-                    join return$85 = then inner$128 -> {
-                      join apply$187 = (inner$128, return$84)
-                      in outer$127 ~ apply$187
-                    }
-                    in invoke step ~ return$85
-                  }
-                  in join apply$189 = (inner$126, then$188)
-                  in outer$125 ~ apply$189
-                }
-                in join then$186 = then outer$129 -> {
-                  join return$88 = then inner$130 -> {
-                    join then$184 = then outer$131 -> {
-                      join return$87 = then inner$132 -> {
-                        join apply$183 = (inner$132, return$86)
-                        in outer$131 ~ apply$183
-                      }
-                      in invoke step ~ return$87
-                    }
-                    in join apply$185 = (inner$130, then$184)
-                    in outer$129 ~ apply$185
-                  }
-                  in invoke comp ~ return$88
-                }
-                in invoke |> ~ then$186
-              }
-              in invoke |> ~ then$190
-            }
-            in invoke |> ~ then$194
-          }
-          in invoke |> ~ then$204
-        } ~ then$210
+        in param$35 ~ select$147
+      } )
+      , apply$163 )
+      in join apply$165 = (inner$94, apply$164)
+      in outer$93 ~ apply$165
     }
-    in param$39 ~ select$211
-  } ~ return$73
+    in invoke eventually ~ return$70
+  }
+  in invoke bind ~ then$166
 
-def Done(return$89) =
-  \constructor$42 return$90 . {
-    Done(constructor$42) ~ return$90
+def main(return$71) =
+  \param$39 return$72 . {
+    join select$195 = select {
+      _#26 ->
+        join then$194 = then outer$127 -> {
+          join return$73 = then inner$128 -> {
+            join apply$193 = (inner$128, return$72)
+            in outer$127 ~ apply$193
+          }
+          in join then$192 = then outer$129 -> {
+            join return$75 = then inner$130 -> {
+              join then$190 = then outer$131 -> {
+                join return$74 = then inner$132 -> {
+                  join apply$189 = (inner$132, return$73)
+                  in outer$131 ~ apply$189
+                }
+                in invoke step ~ return$74
+              }
+              in join apply$191 = (inner$130, then$190)
+              in outer$129 ~ apply$191
+            }
+            in invoke comp ~ return$75
+          }
+          in invoke |> ~ then$192
+        }
+        in \tmp$40 return$76 . {
+          join then$188 = then outer$109 -> {
+            join return$80 = then inner$110 -> {
+              join apply$186 = ( \param$41 return$77 . {
+                join select$185 = select {
+                  Done(x#27) ->
+                    join then$181 = then outer$111 -> {
+                      join return$78 = then inner$112 -> {
+                        join apply$180 = (inner$112, return$77)
+                        in outer$111 ~ apply$180
+                      }
+                      in join apply$179 = (x#27, return$78)
+                      in invoke toStringInt32 ~ apply$179
+                    }
+                    in invoke printString ~ then$181
+                  NotYetDone(_#28) ->
+                    join then$184 = then outer$113 -> {
+                      join return$79 = then inner$114 -> {
+                        join apply$183 = (inner$114, return$77)
+                        in outer$113 ~ apply$183
+                      }
+                      in join apply$182 = ("not yet", return$79)
+                      in invoke String# ~ apply$182
+                    }
+                    in invoke printString ~ then$184
+                }
+                in param$41 ~ select$185
+              }
+              , return$76 )
+              in join apply$187 = (inner$110, apply$186)
+              in outer$109 ~ apply$187
+            }
+            in join then$178 = then outer$115 -> {
+              join return$82 = then inner$116 -> {
+                join then$176 = then outer$117 -> {
+                  join return$81 = then inner$118 -> {
+                    join apply$175 = (inner$118, return$80)
+                    in outer$117 ~ apply$175
+                  }
+                  in invoke step ~ return$81
+                }
+                in join apply$177 = (inner$116, then$176)
+                in outer$115 ~ apply$177
+              }
+              in join then$174 = then outer$119 -> {
+                join return$84 = then inner$120 -> {
+                  join then$172 = then outer$121 -> {
+                    join return$83 = then inner$122 -> {
+                      join apply$171 = (inner$122, return$82)
+                      in outer$121 ~ apply$171
+                    }
+                    in invoke step ~ return$83
+                  }
+                  in join apply$173 = (inner$120, then$172)
+                  in outer$119 ~ apply$173
+                }
+                in join then$170 = then outer$123 -> {
+                  join return$86 = then inner$124 -> {
+                    join then$168 = then outer$125 -> {
+                      join return$85 = then inner$126 -> {
+                        join apply$167 = (inner$126, return$84)
+                        in outer$125 ~ apply$167
+                      }
+                      in invoke step ~ return$85
+                    }
+                    in join apply$169 = (inner$124, then$168)
+                    in outer$123 ~ apply$169
+                  }
+                  in invoke comp ~ return$86
+                }
+                in invoke |> ~ then$170
+              }
+              in invoke |> ~ then$174
+            }
+            in invoke |> ~ then$178
+          }
+          in invoke |> ~ then$188
+        } ~ then$194
+    }
+    in param$39 ~ select$195
+  } ~ return$71
+
+def Done(return$87) =
+  \constructor$42 return$88 . {
+    Done(constructor$42) ~ return$88
+  } ~ return$87
+
+def NotYetDone(return$89) =
+  \constructor$43 return$90 . {
+    NotYetDone(constructor$43) ~ return$90
   } ~ return$89
-
-def NotYetDone(return$91) =
-  \constructor$43 return$92 . {
-    NotYetDone(constructor$43) ~ return$92
-  } ~ return$91
 
 === DIFFS ===
 
@@ -1331,7 +1283,7 @@ def NotYetDone(return$91) =
 -     case param$29 of {
 +     param$29 ~ select {
 -       Done(value#12) -> invoke Done(value#12)
-+       Done(value#12) -> invoke Done ~ (value#12, return$45)
++       Done(value#12) -> Done(value#12) ~ return$45
 -       NotYetDone(work#13) -> work#13(Tuple())
 +       NotYetDone(work#13) -> work#13 ~ (Tuple(), return$45)
       }
@@ -1360,7 +1312,7 @@ def NotYetDone(return$91) =
 +         Tuple(Done(value#7), k#8) -> k#8 ~ (value#7, return$50)
           Tuple(NotYetDone(work#9), k#10) ->
 -           invoke NotYetDone( \param$33 ->
-+           invoke NotYetDone ~ ( \param$33 return$51 . {
++           NotYetDone( \param$33 return$51 . {
 -             case param$33 of {
 +             param$33 ~ select {
 -               _#11 -> invoke eventuallyBind(work#9(Tuple()))(k#10)
@@ -1371,8 +1323,7 @@ def NotYetDone(return$91) =
 +                 }
 +                 , (k#10, return$51) )
 +             }
-+           }
-+           , return$50 )
++           } ) ~ return$50
         }
 +     } ~ return$49
 +   } ~ return$48
@@ -1400,57 +1351,49 @@ def NotYetDone(return$91) =
 - def comp =
 + def comp(return$58) =
 -   invoke bind(invoke eventually)( invoke NotYetDone( \param$35 ->
-+   invoke bind ~ ( do return$72 . {
++   invoke bind ~ ( do return$70 . {
 -     case param$35 of {
-+     invoke eventually ~ return$72
++     invoke eventually ~ return$70
 -       _#22 -> invoke Done(invoke printString(invoke String#("1")))
 +   }
 -     } ) )( \param$36 ->
-+   , ( do return$68 . {
++   , ( NotYetDone( \param$35 return$67 . {
 -     case param$36 of {
-+     invoke NotYetDone ~ ( \param$35 return$69 . {
-+       param$35 ~ select {
-+         _#22 ->
-+           invoke Done ~ ( do return$70 . {
-+             invoke printString ~ ( do return$71 . {
-+               invoke String# ~ ("1", return$71)
-+             }
-+             , return$70 )
++     param$35 ~ select {
++       _#22 ->
++         Done( do return$68 . {
++           invoke printString ~ ( do return$69 . {
++             invoke String# ~ ("1", return$69)
 +           }
-+           , return$69 )
-+       }
++           , return$68 )
++         } ) ~ return$67
 +     }
-+     , return$68 )
-+   }
++   } )
 +   , ( \param$36 return$59 . {
 +     param$36 ~ select {
         _#23 ->
 -         invoke bind(invoke eventually)( invoke NotYetDone( \param$37 ->
-+         invoke bind ~ ( do return$67 . {
++         invoke bind ~ ( do return$66 . {
 -           case param$37 of {
-+           invoke eventually ~ return$67
++           invoke eventually ~ return$66
 -             _#24 -> invoke Done(invoke printString(invoke String#("2")))
 +         }
 -           } ) )( \param$38 ->
-+         , ( do return$63 . {
++         , ( NotYetDone( \param$37 return$63 . {
 -           case param$38 of {
-+           invoke NotYetDone ~ ( \param$37 return$64 . {
++           param$37 ~ select {
 -             _#25 -> invoke return(invoke eventually)(invoke Int32#(3))
-+             param$37 ~ select {
++             _#24 ->
 -           } )
-+               _#24 ->
++               Done( do return$64 . {
 -     } )
-+                 invoke Done ~ ( do return$65 . {
-+                   invoke printString ~ ( do return$66 . {
-+                     invoke String# ~ ("2", return$66)
-+                   }
-+                   , return$65 )
++                 invoke printString ~ ( do return$65 . {
++                   invoke String# ~ ("2", return$65)
 +                 }
 +                 , return$64 )
-+             }
++               } ) ~ return$63
 +           }
-+           , return$63 )
-+         }
++         } )
 +         , ( \param$38 return$60 . {
 +           param$38 ~ select {
 +             _#25 ->
@@ -1469,86 +1412,86 @@ def NotYetDone(return$91) =
 +   , return$58 ) ) )
   
 - def main =
-+ def main(return$73) =
++ def main(return$71) =
 -   \param$39 ->
-+   \param$39 return$74 . {
++   \param$39 return$72 . {
 -     case param$39 of {
 +     param$39 ~ select {
         _#26 ->
 -         \tmp$40 ->
-+         \tmp$40 return$78 . {
++         \tmp$40 return$76 . {
 -           invoke |>( invoke |>( invoke |>( invoke |>( invoke comp )( invoke step ) )( invoke step ) )( invoke step ) )( \param$41 ->
-+           invoke |> ~ ( do return$82 . {
++           invoke |> ~ ( do return$80 . {
 -             case param$41 of {
-+             invoke |> ~ ( do return$84 . {
++             invoke |> ~ ( do return$82 . {
 -               Done(x#27) -> invoke printString(invoke toStringInt32(x#27))
-+               invoke |> ~ ( do return$86 . {
++               invoke |> ~ ( do return$84 . {
 -               NotYetDone(_#28) -> invoke printString(invoke String#("not yet"))
-+                 invoke |> ~ ( do return$88 . {
++                 invoke |> ~ ( do return$86 . {
 -             } )(invoke |>(invoke comp)(invoke step))
-+                   invoke comp ~ return$88
++                   invoke comp ~ return$86
 +                 }
-+                 , ( do return$87 . {
-+                   invoke step ~ return$87
++                 , ( do return$85 . {
++                   invoke step ~ return$85
 +                 }
-+                 , return$86 ) )
++                 , return$84 ) )
 +               }
-+               , ( do return$85 . {
-+                 invoke step ~ return$85
++               , ( do return$83 . {
++                 invoke step ~ return$83
 +               }
-+               , return$84 ) )
++               , return$82 ) )
 +             }
-+             , ( do return$83 . {
-+               invoke step ~ return$83
++             , ( do return$81 . {
++               invoke step ~ return$81
 +             }
-+             , return$82 ) )
++             , return$80 ) )
 +           }
-+           , ( \param$41 return$79 . {
++           , ( \param$41 return$77 . {
 +             param$41 ~ select {
 +               Done(x#27) ->
-+                 invoke printString ~ ( do return$80 . {
-+                   invoke toStringInt32 ~ (x#27, return$80)
++                 invoke printString ~ ( do return$78 . {
++                   invoke toStringInt32 ~ (x#27, return$78)
 +                 }
-+                 , return$79 )
++                 , return$77 )
 +               NotYetDone(_#28) ->
-+                 invoke printString ~ ( do return$81 . {
-+                   invoke String# ~ ("not yet", return$81)
++                 invoke printString ~ ( do return$79 . {
++                   invoke String# ~ ("not yet", return$79)
 +                 }
-+                 , return$79 )
++                 , return$77 )
 +             }
 +           }
-+           , return$78 ) )
-+         } ~ ( do return$75 . {
-+           invoke |> ~ ( do return$77 . {
-+             invoke comp ~ return$77
++           , return$76 ) )
++         } ~ ( do return$73 . {
++           invoke |> ~ ( do return$75 . {
++             invoke comp ~ return$75
 +           }
-+           , ( do return$76 . {
-+             invoke step ~ return$76
++           , ( do return$74 . {
++             invoke step ~ return$74
 +           }
-+           , return$75 ) )
++           , return$73 ) )
 +         }
-+         , return$74 )
++         , return$72 )
       }
-+   } ~ return$73
++   } ~ return$71
   
 - def Done = \constructor$42 -> Done(constructor$42)
-+ def Done(return$89) =
-+   \constructor$42 return$90 . {
-+     Done(constructor$42) ~ return$90
-+   } ~ return$89
++ def Done(return$87) =
++   \constructor$42 return$88 . {
++     Done(constructor$42) ~ return$88
++   } ~ return$87
   
 - def NotYetDone = \constructor$43 -> NotYetDone(constructor$43)
-+ def NotYetDone(return$91) =
-+   \constructor$43 return$92 . {
-+     NotYetDone(constructor$43) ~ return$92
-+   } ~ return$91
++ def NotYetDone(return$89) =
++   \constructor$43 return$90 . {
++     NotYetDone(constructor$43) ~ return$90
++   } ~ return$89
 
 
 === ToCore -> Flat ===
   def step(return$44) =
     \param$29 return$45 . {
       param$29 ~ select {
-        Done(value#12) -> invoke Done ~ (value#12, return$45)
+        Done(value#12) -> Done(value#12) ~ return$45
         NotYetDone(work#13) -> work#13 ~ (Tuple(), return$45)
       }
     } ~ return$44
@@ -1566,21 +1509,20 @@ def NotYetDone(return$91) =
         Tuple(param$31, param$32) ~ select {
           Tuple(Done(value#7), k#8) -> k#8 ~ (value#7, return$50)
           Tuple(NotYetDone(work#9), k#10) ->
-            invoke NotYetDone ~ ( \param$33 return$51 . {
+            NotYetDone( \param$33 return$51 . {
               param$33 ~ select {
                 _#11 ->
 -                 invoke eventuallyBind ~ ( do return$52 . {
-+                 invoke eventuallyBind ~ then outer$93 -> {
++                 invoke eventuallyBind ~ then outer$91 -> {
 -                   work#9 ~ (Tuple(), return$52)
-+                   join return$52 = then inner$94 -> {
-+                     outer$93 ~ (inner$94, (k#10, return$51))
++                   join return$52 = then inner$92 -> {
++                     outer$91 ~ (inner$92, (k#10, return$51))
 +                   }
 +                   in work#9 ~ (Tuple(), return$52)
                   }
 -                 , (k#10, return$51) )
               }
-            }
-            , return$50 )
+            } ) ~ return$50
         }
       } ~ return$49
     } ~ return$48
@@ -1601,323 +1543,299 @@ def NotYetDone(return$91) =
     } ~ return$56
   
   def comp(return$58) =
--   invoke bind ~ ( do return$72 . {
-+   invoke bind ~ then outer$95 -> {
--     invoke eventually ~ return$72
-+     join return$72 = then inner$96 -> {
+-   invoke bind ~ ( do return$70 . {
++   invoke bind ~ then outer$93 -> {
+-     invoke eventually ~ return$70
++     join return$70 = then inner$94 -> {
 -   }
-+       outer$95 ~ ( inner$96
--   , ( do return$68 . {
-+       , then outer$97 -> {
--     invoke NotYetDone ~ ( \param$35 return$69 . {
-+         join return$68 = then inner$98 -> {
--       param$35 ~ select {
-+           outer$97 ~ ( inner$98
--         _#22 ->
-+           , ( \param$36 return$59 . {
--           invoke Done ~ ( do return$70 . {
-+             param$36 ~ select {
--             invoke printString ~ ( do return$71 . {
-+               _#23 ->
--               invoke String# ~ ("1", return$71)
-+                 invoke bind ~ then outer$99 -> {
--             }
-+                   join return$67 = then inner$100 -> {
--             , return$70 )
-+                     outer$99 ~ ( inner$100
++       outer$93 ~ ( inner$94
+-   , ( NotYetDone( \param$35 return$67 . {
++       , ( NotYetDone( \param$35 return$67 . {
+-     param$35 ~ select {
++         param$35 ~ select {
+-       _#22 ->
++           _#22 ->
+-         Done( do return$68 . {
++             join label$95 = return$67
+-           invoke printString ~ ( do return$69 . {
++             in join return$68 = then var$96 -> {
+-             invoke String# ~ ("1", return$69)
++               Done(var$96) ~ label$95
 -           }
-+                     , then outer$101 -> {
--           , return$69 )
-+                       join return$63 = then inner$102 -> {
--       }
-+                         outer$101 ~ ( inner$102
++             }
+-           , return$68 )
++             in invoke printString ~ then outer$97 -> {
+-         } ) ~ return$67
++               join return$69 = then inner$98 -> {
 -     }
-+                         , ( \param$38 return$60 . {
--     , return$68 )
-+                           param$38 ~ select {
--   }
-+                             _#25 ->
++                 outer$97 ~ (inner$98, return$68)
+-   } )
++               }
 -   , ( \param$36 return$59 . {
-+                               invoke return ~ then outer$103 -> {
++               in invoke String# ~ ("1", return$69)
 -     param$36 ~ select {
-+                                 join return$62 = then inner$104 -> {
++             }
 -       _#23 ->
-+                                   outer$103 ~ ( inner$104
--         invoke bind ~ ( do return$67 . {
-+                                   , then outer$105 -> {
--           invoke eventually ~ return$67
-+                                     join return$61 = then inner$106 -> {
--         }
-+                                       outer$105 ~ (inner$106, return$60)
--         , ( do return$63 . {
-+                                     }
--           invoke NotYetDone ~ ( \param$37 return$64 . {
-+                                     in invoke Int32# ~ (3, return$61)
--             param$37 ~ select {
-+                                   } )
--               _#24 ->
-+                                 }
--                 invoke Done ~ ( do return$65 . {
-+                                 in invoke eventually ~ return$62
--                   invoke printString ~ ( do return$66 . {
-+                               }
--                     invoke String# ~ ("2", return$66)
-+                           }
-+                         }
-+                         , return$59 ) )
+-         invoke bind ~ ( do return$66 . {
+-           invoke eventually ~ return$66
+          }
+-         , ( NotYetDone( \param$37 return$63 . {
++       } )
+-           param$37 ~ select {
++       , ( \param$36 return$59 . {
+-             _#24 ->
++         param$36 ~ select {
+-               Done( do return$64 . {
++           _#23 ->
+-                 invoke printString ~ ( do return$65 . {
++             invoke bind ~ then outer$99 -> {
+-                   invoke String# ~ ("2", return$65)
++               join return$66 = then inner$100 -> {
++                 outer$99 ~ ( inner$100
++                 , ( NotYetDone( \param$37 return$63 . {
++                   param$37 ~ select {
++                     _#24 ->
++                       join label$101 = return$63
++                       in join return$64 = then var$102 -> {
++                         Done(var$102) ~ label$101
 +                       }
-+                       in invoke NotYetDone ~ ( \param$37 return$64 . {
-+                         param$37 ~ select {
-+                           _#24 ->
-+                             invoke Done ~ then outer$107 -> {
-+                               join return$65 = then inner$108 -> {
-+                                 outer$107 ~ (inner$108, return$64)
-+                               }
-+                               in invoke printString ~ then outer$109 -> {
-+                                 join return$66 = then inner$110 -> {
-+                                   outer$109 ~ (inner$110, return$65)
-+                                 }
-+                                 in invoke String# ~ ("2", return$66)
-+                               }
++                       in invoke printString ~ then outer$103 -> {
++                         join return$65 = then inner$104 -> {
++                           outer$103 ~ (inner$104, return$64)
++                         }
++                         in invoke String# ~ ("2", return$65)
++                       }
++                   }
++                 } )
++                 , ( \param$38 return$60 . {
++                   param$38 ~ select {
++                     _#25 ->
++                       invoke return ~ then outer$105 -> {
++                         join return$62 = then inner$106 -> {
++                           outer$105 ~ ( inner$106
++                           , then outer$107 -> {
++                             join return$61 = then inner$108 -> {
++                               outer$107 ~ (inner$108, return$60)
 +                             }
++                             in invoke Int32# ~ (3, return$61)
++                           } )
 +                         }
++                         in invoke eventually ~ return$62
 +                       }
-+                       , return$63 )
-+                     } )
-                    }
--                   , return$65 )
-+                   in invoke eventually ~ return$67
++                   }
                   }
 -                 , return$64 )
-              }
-            }
--           , return$63 )
-+           , return$58 ) )
-          }
++                 , return$59 ) ) )
+-               } ) ~ return$63
+-           }
+-         } )
 -         , ( \param$38 return$60 . {
-+         in invoke NotYetDone ~ ( \param$35 return$69 . {
 -           param$38 ~ select {
-+           param$35 ~ select {
 -             _#25 ->
-+             _#22 ->
 -               invoke return ~ ( do return$62 . {
-+               invoke Done ~ then outer$111 -> {
 -                 invoke eventually ~ return$62
-+                 join return$70 = then inner$112 -> {
 -               }
-+                   outer$111 ~ (inner$112, return$69)
 -               , ( do return$61 . {
-+                 }
 -                 invoke Int32# ~ (3, return$61)
-+                 in invoke printString ~ then outer$113 -> {
-+                   join return$71 = then inner$114 -> {
-+                     outer$113 ~ (inner$114, return$70)
-+                   }
-+                   in invoke String# ~ ("1", return$71)
-+                 }
                 }
 -               , return$60 ) )
-            }
++               in invoke eventually ~ return$66
+-           }
++             }
           }
 -         , return$59 ) ) )
-+         , return$68 )
-+       } )
++       }
++       , return$58 ) ) )
       }
-+     in invoke eventually ~ return$72
++     in invoke eventually ~ return$70
     }
 -   , return$58 ) ) )
   
-  def main(return$73) =
-    \param$39 return$74 . {
+  def main(return$71) =
+    \param$39 return$72 . {
       param$39 ~ select {
         _#26 ->
-          \tmp$40 return$78 . {
--           invoke |> ~ ( do return$82 . {
-+           invoke |> ~ then outer$115 -> {
--             invoke |> ~ ( do return$84 . {
-+             join return$82 = then inner$116 -> {
--               invoke |> ~ ( do return$86 . {
-+               outer$115 ~ ( inner$116
--                 invoke |> ~ ( do return$88 . {
-+               , ( \param$41 return$79 . {
--                   invoke comp ~ return$88
+          \tmp$40 return$76 . {
+-           invoke |> ~ ( do return$80 . {
++           invoke |> ~ then outer$109 -> {
+-             invoke |> ~ ( do return$82 . {
++             join return$80 = then inner$110 -> {
+-               invoke |> ~ ( do return$84 . {
++               outer$109 ~ ( inner$110
+-                 invoke |> ~ ( do return$86 . {
++               , ( \param$41 return$77 . {
+-                   invoke comp ~ return$86
 +                 param$41 ~ select {
 -                 }
 +                   Done(x#27) ->
--                 , ( do return$87 . {
-+                     invoke printString ~ then outer$117 -> {
--                   invoke step ~ return$87
-+                       join return$80 = then inner$118 -> {
-+                         outer$117 ~ (inner$118, return$79)
+-                 , ( do return$85 . {
++                     invoke printString ~ then outer$111 -> {
+-                   invoke step ~ return$85
++                       join return$78 = then inner$112 -> {
++                         outer$111 ~ (inner$112, return$77)
 +                       }
-+                       in invoke toStringInt32 ~ (x#27, return$80)
++                       in invoke toStringInt32 ~ (x#27, return$78)
 +                     }
 +                   NotYetDone(_#28) ->
-+                     invoke printString ~ then outer$119 -> {
-+                       join return$81 = then inner$120 -> {
-+                         outer$119 ~ (inner$120, return$79)
++                     invoke printString ~ then outer$113 -> {
++                       join return$79 = then inner$114 -> {
++                         outer$113 ~ (inner$114, return$77)
 +                       }
-+                       in invoke String# ~ ("not yet", return$81)
++                       in invoke String# ~ ("not yet", return$79)
 +                     }
                   }
--                 , return$86 ) )
+-                 , return$84 ) )
                 }
--               , ( do return$85 . {
-+               , return$78 ) )
--                 invoke step ~ return$85
+-               , ( do return$83 . {
++               , return$76 ) )
+-                 invoke step ~ return$83
 -               }
--               , return$84 ) )
+-               , return$82 ) )
 -             }
--             , ( do return$83 . {
--               invoke step ~ return$83
+-             , ( do return$81 . {
+-               invoke step ~ return$81
               }
--             , return$82 ) )
-+             in invoke |> ~ then outer$121 -> {
+-             , return$80 ) )
++             in invoke |> ~ then outer$115 -> {
 -           }
-+               join return$84 = then inner$122 -> {
--           , ( \param$41 return$79 . {
-+                 outer$121 ~ ( inner$122
++               join return$82 = then inner$116 -> {
+-           , ( \param$41 return$77 . {
++                 outer$115 ~ ( inner$116
 -             param$41 ~ select {
-+                 , then outer$123 -> {
++                 , then outer$117 -> {
 -               Done(x#27) ->
-+                   join return$83 = then inner$124 -> {
--                 invoke printString ~ ( do return$80 . {
-+                     outer$123 ~ (inner$124, return$82)
--                   invoke toStringInt32 ~ (x#27, return$80)
++                   join return$81 = then inner$118 -> {
+-                 invoke printString ~ ( do return$78 . {
++                     outer$117 ~ (inner$118, return$80)
+-                   invoke toStringInt32 ~ (x#27, return$78)
 +                   }
-+                   in invoke step ~ return$83
++                   in invoke step ~ return$81
 +                 } )
 +               }
-+               in invoke |> ~ then outer$125 -> {
-+                 join return$86 = then inner$126 -> {
-+                   outer$125 ~ ( inner$126
-+                   , then outer$127 -> {
-+                     join return$85 = then inner$128 -> {
-+                       outer$127 ~ (inner$128, return$84)
++               in invoke |> ~ then outer$119 -> {
++                 join return$84 = then inner$120 -> {
++                   outer$119 ~ ( inner$120
++                   , then outer$121 -> {
++                     join return$83 = then inner$122 -> {
++                       outer$121 ~ (inner$122, return$82)
 +                     }
-+                     in invoke step ~ return$85
++                     in invoke step ~ return$83
 +                   } )
                   }
--                 , return$79 )
-+                 in invoke |> ~ then outer$129 -> {
+-                 , return$77 )
++                 in invoke |> ~ then outer$123 -> {
 -               NotYetDone(_#28) ->
-+                   join return$88 = then inner$130 -> {
--                 invoke printString ~ ( do return$81 . {
-+                     outer$129 ~ ( inner$130
--                   invoke String# ~ ("not yet", return$81)
-+                     , then outer$131 -> {
-+                       join return$87 = then inner$132 -> {
-+                         outer$131 ~ (inner$132, return$86)
++                   join return$86 = then inner$124 -> {
+-                 invoke printString ~ ( do return$79 . {
++                     outer$123 ~ ( inner$124
+-                   invoke String# ~ ("not yet", return$79)
++                     , then outer$125 -> {
++                       join return$85 = then inner$126 -> {
++                         outer$125 ~ (inner$126, return$84)
 +                       }
-+                       in invoke step ~ return$87
++                       in invoke step ~ return$85
 +                     } )
 +                   }
-+                   in invoke comp ~ return$88
++                   in invoke comp ~ return$86
                   }
--                 , return$79 )
+-                 , return$77 )
 +               }
               }
             }
--           , return$78 ) )
-+         } ~ then outer$133 -> {
--         } ~ ( do return$75 . {
-+           join return$75 = then inner$134 -> {
--           invoke |> ~ ( do return$77 . {
-+             outer$133 ~ (inner$134, return$74)
--             invoke comp ~ return$77
+-           , return$76 ) )
++         } ~ then outer$127 -> {
+-         } ~ ( do return$73 . {
++           join return$73 = then inner$128 -> {
+-           invoke |> ~ ( do return$75 . {
++             outer$127 ~ (inner$128, return$72)
+-             invoke comp ~ return$75
             }
--           , ( do return$76 . {
-+           in invoke |> ~ then outer$135 -> {
--             invoke step ~ return$76
-+             join return$77 = then inner$136 -> {
-+               outer$135 ~ ( inner$136
-+               , then outer$137 -> {
-+                 join return$76 = then inner$138 -> {
-+                   outer$137 ~ (inner$138, return$75)
+-           , ( do return$74 . {
++           in invoke |> ~ then outer$129 -> {
+-             invoke step ~ return$74
++             join return$75 = then inner$130 -> {
++               outer$129 ~ ( inner$130
++               , then outer$131 -> {
++                 join return$74 = then inner$132 -> {
++                   outer$131 ~ (inner$132, return$73)
 +                 }
-+                 in invoke step ~ return$76
++                 in invoke step ~ return$74
 +               } )
 +             }
-+             in invoke comp ~ return$77
++             in invoke comp ~ return$75
             }
--           , return$75 ) )
+-           , return$73 ) )
           }
--         , return$74 )
+-         , return$72 )
       }
-    } ~ return$73
+    } ~ return$71
   
-  def Done(return$89) =
-    \constructor$42 return$90 . {
-      Done(constructor$42) ~ return$90
+  def Done(return$87) =
+    \constructor$42 return$88 . {
+      Done(constructor$42) ~ return$88
+    } ~ return$87
+  
+  def NotYetDone(return$89) =
+    \constructor$43 return$90 . {
+      NotYetDone(constructor$43) ~ return$90
     } ~ return$89
-  
-  def NotYetDone(return$91) =
-    \constructor$43 return$92 . {
-      NotYetDone(constructor$43) ~ return$92
-    } ~ return$91
 
 
 === Flat -> Join ===
   def step(return$44) =
     \param$29 return$45 . {
 -     param$29 ~ select {
-+     join select$141 = select {
--       Done(value#12) -> invoke Done ~ (value#12, return$45)
-+       Done(value#12) ->
++     join select$134 = select {
+        Done(value#12) -> Done(value#12) ~ return$45
 -       NotYetDone(work#13) -> work#13 ~ (Tuple(), return$45)
-+         join apply$139 = (value#12, return$45)
-+         in invoke Done ~ apply$139
 +       NotYetDone(work#13) ->
-+         join apply$140 = (Tuple(), return$45)
-+         in work#13 ~ apply$140
++         join apply$133 = (Tuple(), return$45)
++         in work#13 ~ apply$133
       }
-+     in param$29 ~ select$141
++     in param$29 ~ select$134
     } ~ return$44
   
   def return(return$46) =
     \param$30 return$47 . {
 -     param$30 ~ select {
-+     join select$142 = select {
++     join select$135 = select {
         {bind = _#20, return = x#21} -> x#21 ~ return$47
       }
-+     in param$30 ~ select$142
++     in param$30 ~ select$135
     } ~ return$46
   
   def eventuallyBind(return$48) =
     \param$31 return$49 . {
       \param$32 return$50 . {
 -       Tuple(param$31, param$32) ~ select {
-+       join select$150 = select {
++       join select$142 = select {
 -         Tuple(Done(value#7), k#8) -> k#8 ~ (value#7, return$50)
 +         Tuple(Done(value#7), k#8) ->
-+           join apply$143 = (value#7, return$50)
-+           in k#8 ~ apply$143
++           join apply$136 = (value#7, return$50)
++           in k#8 ~ apply$136
           Tuple(NotYetDone(work#9), k#10) ->
--           invoke NotYetDone ~ ( \param$33 return$51 . {
-+           join apply$149 = ( \param$33 return$51 . {
+            NotYetDone( \param$33 return$51 . {
 -             param$33 ~ select {
-+             join select$148 = select {
++             join select$141 = select {
                 _#11 ->
--                 invoke eventuallyBind ~ then outer$93 -> {
-+                 join then$147 = then outer$93 -> {
-                    join return$52 = then inner$94 -> {
--                     outer$93 ~ (inner$94, (k#10, return$51))
-+                     join apply$145 = (k#10, return$51)
-+                     in join apply$146 = (inner$94, apply$145)
-+                     in outer$93 ~ apply$146
+-                 invoke eventuallyBind ~ then outer$91 -> {
++                 join then$140 = then outer$91 -> {
+                    join return$52 = then inner$92 -> {
+-                     outer$91 ~ (inner$92, (k#10, return$51))
++                     join apply$138 = (k#10, return$51)
++                     in join apply$139 = (inner$92, apply$138)
++                     in outer$91 ~ apply$139
                     }
 -                   in work#9 ~ (Tuple(), return$52)
-+                   in join apply$144 = (Tuple(), return$52)
-+                   in work#9 ~ apply$144
++                   in join apply$137 = (Tuple(), return$52)
++                   in work#9 ~ apply$137
                   }
-+                 in invoke eventuallyBind ~ then$147
++                 in invoke eventuallyBind ~ then$140
               }
-+             in param$33 ~ select$148
-            }
-            , return$50 )
-+           in invoke NotYetDone ~ apply$149
++             in param$33 ~ select$141
+            } ) ~ return$50
         }
-+       in Tuple(param$31, param$32) ~ select$150
++       in Tuple(param$31, param$32) ~ select$142
       } ~ return$49
     } ~ return$48
   
@@ -1932,314 +1850,303 @@ def NotYetDone(return$91) =
   def bind(return$56) =
     \param$34 return$57 . {
 -     param$34 ~ select {
-+     join select$151 = select {
++     join select$143 = select {
         {bind = x#16, return = _#17} -> x#16 ~ return$57
       }
-+     in param$34 ~ select$151
++     in param$34 ~ select$143
     } ~ return$56
   
   def comp(return$58) =
--   invoke bind ~ then outer$95 -> {
-+   join then$182 = then outer$95 -> {
-      join return$72 = then inner$96 -> {
--       outer$95 ~ ( inner$96
-+       join then$180 = then outer$97 -> {
--       , then outer$97 -> {
-          join return$68 = then inner$98 -> {
--           outer$97 ~ ( inner$98
-+           join apply$178 = ( \param$36 return$59 . {
--           , ( \param$36 return$59 . {
-+             join select$177 = select {
--             param$36 ~ select {
-                _#23 ->
--                 invoke bind ~ then outer$99 -> {
-+                 join then$176 = then outer$99 -> {
-                    join return$67 = then inner$100 -> {
--                     outer$99 ~ ( inner$100
-+                     join then$174 = then outer$101 -> {
--                     , then outer$101 -> {
-                        join return$63 = then inner$102 -> {
--                         outer$101 ~ ( inner$102
-+                         join apply$172 = ( \param$38 return$60 . {
--                         , ( \param$38 return$60 . {
-+                           join select$171 = select {
--                           param$38 ~ select {
-                              _#25 ->
--                               invoke return ~ then outer$103 -> {
-+                               join then$170 = then outer$103 -> {
-                                  join return$62 = then inner$104 -> {
--                                   outer$103 ~ ( inner$104
-+                                   join then$168 = then outer$105 -> {
--                                   , then outer$105 -> {
-                                      join return$61 = then inner$106 -> {
--                                       outer$105 ~ (inner$106, return$60)
-+                                       join apply$167 = (inner$106, return$60)
-+                                       in outer$105 ~ apply$167
-                                      }
--                                     in invoke Int32# ~ (3, return$61)
-+                                     in join apply$166 = (3, return$61)
--                                   } )
-+                                     in invoke Int32# ~ apply$166
-+                                   }
-+                                   in join apply$169 = (inner$104, then$168)
-+                                   in outer$103 ~ apply$169
-                                  }
-                                  in invoke eventually ~ return$62
-                                }
-+                               in invoke return ~ then$170
-                            }
-+                           in param$38 ~ select$171
-                          }
--                         , return$59 ) )
-+                         , return$59 )
-+                         in join apply$173 = (inner$102, apply$172)
-+                         in outer$101 ~ apply$173
-                        }
--                       in invoke NotYetDone ~ ( \param$37 return$64 . {
-+                       in join apply$165 = ( \param$37 return$64 . {
--                         param$37 ~ select {
-+                         join select$164 = select {
-                            _#24 ->
--                             invoke Done ~ then outer$107 -> {
-+                             join then$163 = then outer$107 -> {
-                                join return$65 = then inner$108 -> {
--                                 outer$107 ~ (inner$108, return$64)
-+                                 join apply$162 = (inner$108, return$64)
-+                                 in outer$107 ~ apply$162
-                                }
--                               in invoke printString ~ then outer$109 -> {
-+                               in join then$161 = then outer$109 -> {
-                                  join return$66 = then inner$110 -> {
--                                   outer$109 ~ (inner$110, return$65)
-+                                   join apply$160 = (inner$110, return$65)
-+                                   in outer$109 ~ apply$160
-                                  }
--                                 in invoke String# ~ ("2", return$66)
-+                                 in join apply$159 = ("2", return$66)
-+                                 in invoke String# ~ apply$159
-                                }
-+                               in invoke printString ~ then$161
-                              }
-+                             in invoke Done ~ then$163
-                          }
-+                         in param$37 ~ select$164
-                        }
-                        , return$63 )
--                     } )
-+                       in invoke NotYetDone ~ apply$165
-+                     }
-+                     in join apply$175 = (inner$100, then$174)
-+                     in outer$99 ~ apply$175
-                    }
-                    in invoke eventually ~ return$67
-                  }
-+                 in invoke bind ~ then$176
-              }
-+             in param$36 ~ select$177
-            }
--           , return$58 ) )
-+           , return$58 )
-+           in join apply$179 = (inner$98, apply$178)
-+           in outer$97 ~ apply$179
-          }
--         in invoke NotYetDone ~ ( \param$35 return$69 . {
-+         in join apply$158 = ( \param$35 return$69 . {
--           param$35 ~ select {
-+           join select$157 = select {
-              _#22 ->
--               invoke Done ~ then outer$111 -> {
-+               join then$156 = then outer$111 -> {
-                  join return$70 = then inner$112 -> {
--                   outer$111 ~ (inner$112, return$69)
-+                   join apply$155 = (inner$112, return$69)
-+                   in outer$111 ~ apply$155
-                  }
--                 in invoke printString ~ then outer$113 -> {
-+                 in join then$154 = then outer$113 -> {
-                    join return$71 = then inner$114 -> {
--                     outer$113 ~ (inner$114, return$70)
-+                     join apply$153 = (inner$114, return$70)
-+                     in outer$113 ~ apply$153
-                    }
--                   in invoke String# ~ ("1", return$71)
-+                   in join apply$152 = ("1", return$71)
-+                   in invoke String# ~ apply$152
-                  }
-+                 in invoke printString ~ then$154
-                }
-+               in invoke Done ~ then$156
-            }
-+           in param$35 ~ select$157
-          }
-          , return$68 )
+-   invoke bind ~ then outer$93 -> {
++   join then$166 = then outer$93 -> {
+      join return$70 = then inner$94 -> {
+-       outer$93 ~ ( inner$94
++       join apply$163 = ( \param$36 return$59 . {
+-       , ( NotYetDone( \param$35 return$67 . {
++         join select$162 = select {
+-         param$35 ~ select {
+-           _#22 ->
+-             join label$95 = return$67
+-             in join return$68 = then var$96 -> {
+-               Done(var$96) ~ label$95
+-             }
+-             in invoke printString ~ then outer$97 -> {
+-               join return$69 = then inner$98 -> {
+-                 outer$97 ~ (inner$98, return$68)
+-               }
+-               in invoke String# ~ ("1", return$69)
+-             }
+-         }
 -       } )
-+         in invoke NotYetDone ~ apply$158
-+       }
-+       in join apply$181 = (inner$96, then$180)
-+       in outer$95 ~ apply$181
-      }
-      in invoke eventually ~ return$72
-    }
-+   in invoke bind ~ then$182
-  
-  def main(return$73) =
-    \param$39 return$74 . {
--     param$39 ~ select {
-+     join select$211 = select {
-        _#26 ->
--         \tmp$40 return$78 . {
-+         join then$210 = then outer$133 -> {
--           invoke |> ~ then outer$115 -> {
-+           join return$75 = then inner$134 -> {
-+             join apply$209 = (inner$134, return$74)
-+             in outer$133 ~ apply$209
-+           }
-+           in join then$208 = then outer$135 -> {
-+             join return$77 = then inner$136 -> {
-+               join then$206 = then outer$137 -> {
-+                 join return$76 = then inner$138 -> {
-+                   join apply$205 = (inner$138, return$75)
-+                   in outer$137 ~ apply$205
+-       , ( \param$36 return$59 . {
+-         param$36 ~ select {
+            _#23 ->
+-             invoke bind ~ then outer$99 -> {
++             join then$161 = then outer$99 -> {
+                join return$66 = then inner$100 -> {
+-                 outer$99 ~ ( inner$100
++                 join apply$158 = ( \param$38 return$60 . {
+-                 , ( NotYetDone( \param$37 return$63 . {
++                   join select$157 = select {
+-                   param$37 ~ select {
++                     _#25 ->
++                       join then$156 = then outer$105 -> {
++                         join return$62 = then inner$106 -> {
++                           join then$154 = then outer$107 -> {
++                             join return$61 = then inner$108 -> {
++                               join apply$153 = (inner$108, return$60)
++                               in outer$107 ~ apply$153
++                             }
++                             in join apply$152 = (3, return$61)
++                             in invoke Int32# ~ apply$152
++                           }
++                           in join apply$155 = (inner$106, then$154)
++                           in outer$105 ~ apply$155
++                         }
++                         in invoke eventually ~ return$62
++                       }
++                       in invoke return ~ then$156
++                   }
++                   in param$38 ~ select$157
 +                 }
-+                 in invoke step ~ return$76
-+               }
-+               in join apply$207 = (inner$136, then$206)
-+               in outer$135 ~ apply$207
++                 , return$59 )
++                 in join apply$159 = ( NotYetDone( \param$37 return$63 . {
++                   join select$151 = select {
+                      _#24 ->
+                        join label$101 = return$63
+                        in join return$64 = then var$102 -> {
+                          Done(var$102) ~ label$101
+                        }
+-                       in invoke printString ~ then outer$103 -> {
++                       in join then$150 = then outer$103 -> {
+                          join return$65 = then inner$104 -> {
+-                           outer$103 ~ (inner$104, return$64)
++                           join apply$149 = (inner$104, return$64)
++                           in outer$103 ~ apply$149
+                          }
+-                         in invoke String# ~ ("2", return$65)
++                         in join apply$148 = ("2", return$65)
++                         in invoke String# ~ apply$148
+                        }
++                       in invoke printString ~ then$150
+                    }
++                   in param$37 ~ select$151
+                  } )
+-                 , ( \param$38 return$60 . {
++                 , apply$158 )
+-                   param$38 ~ select {
++                 in join apply$160 = (inner$100, apply$159)
+-                     _#25 ->
++                 in outer$99 ~ apply$160
+-                       invoke return ~ then outer$105 -> {
+-                         join return$62 = then inner$106 -> {
+-                           outer$105 ~ ( inner$106
+-                           , then outer$107 -> {
+-                             join return$61 = then inner$108 -> {
+-                               outer$107 ~ (inner$108, return$60)
+-                             }
+-                             in invoke Int32# ~ (3, return$61)
+-                           } )
+-                         }
+-                         in invoke eventually ~ return$62
+-                       }
+-                   }
+-                 }
+-                 , return$59 ) ) )
+                }
+                in invoke eventually ~ return$66
+              }
++             in invoke bind ~ then$161
+          }
++         in param$36 ~ select$162
+        }
+-       , return$58 ) ) )
++       , return$58 )
++       in join apply$164 = ( NotYetDone( \param$35 return$67 . {
++         join select$147 = select {
++           _#22 ->
++             join label$95 = return$67
++             in join return$68 = then var$96 -> {
++               Done(var$96) ~ label$95
 +             }
-+             in invoke comp ~ return$77
-+           }
-+           in invoke |> ~ then$208
++             in join then$146 = then outer$97 -> {
++               join return$69 = then inner$98 -> {
++                 join apply$145 = (inner$98, return$68)
++                 in outer$97 ~ apply$145
++               }
++               in join apply$144 = ("1", return$69)
++               in invoke String# ~ apply$144
++             }
++             in invoke printString ~ then$146
 +         }
-+         in \tmp$40 return$78 . {
-+           join then$204 = then outer$115 -> {
-              join return$82 = then inner$116 -> {
--               outer$115 ~ ( inner$116
-+               join apply$202 = ( \param$41 return$79 . {
--               , ( \param$41 return$79 . {
-+                 join select$201 = select {
++         in param$35 ~ select$147
++       } )
++       , apply$163 )
++       in join apply$165 = (inner$94, apply$164)
++       in outer$93 ~ apply$165
+      }
+      in invoke eventually ~ return$70
+    }
++   in invoke bind ~ then$166
+  
+  def main(return$71) =
+    \param$39 return$72 . {
+-     param$39 ~ select {
++     join select$195 = select {
+        _#26 ->
+-         \tmp$40 return$76 . {
++         join then$194 = then outer$127 -> {
+-           invoke |> ~ then outer$109 -> {
++           join return$73 = then inner$128 -> {
++             join apply$193 = (inner$128, return$72)
++             in outer$127 ~ apply$193
++           }
++           in join then$192 = then outer$129 -> {
++             join return$75 = then inner$130 -> {
++               join then$190 = then outer$131 -> {
++                 join return$74 = then inner$132 -> {
++                   join apply$189 = (inner$132, return$73)
++                   in outer$131 ~ apply$189
++                 }
++                 in invoke step ~ return$74
++               }
++               in join apply$191 = (inner$130, then$190)
++               in outer$129 ~ apply$191
++             }
++             in invoke comp ~ return$75
++           }
++           in invoke |> ~ then$192
++         }
++         in \tmp$40 return$76 . {
++           join then$188 = then outer$109 -> {
+              join return$80 = then inner$110 -> {
+-               outer$109 ~ ( inner$110
++               join apply$186 = ( \param$41 return$77 . {
+-               , ( \param$41 return$77 . {
++                 join select$185 = select {
 -                 param$41 ~ select {
                     Done(x#27) ->
--                     invoke printString ~ then outer$117 -> {
-+                     join then$197 = then outer$117 -> {
-                        join return$80 = then inner$118 -> {
--                         outer$117 ~ (inner$118, return$79)
-+                         join apply$196 = (inner$118, return$79)
-+                         in outer$117 ~ apply$196
+-                     invoke printString ~ then outer$111 -> {
++                     join then$181 = then outer$111 -> {
+                        join return$78 = then inner$112 -> {
+-                         outer$111 ~ (inner$112, return$77)
++                         join apply$180 = (inner$112, return$77)
++                         in outer$111 ~ apply$180
                         }
--                       in invoke toStringInt32 ~ (x#27, return$80)
-+                       in join apply$195 = (x#27, return$80)
-+                       in invoke toStringInt32 ~ apply$195
+-                       in invoke toStringInt32 ~ (x#27, return$78)
++                       in join apply$179 = (x#27, return$78)
++                       in invoke toStringInt32 ~ apply$179
                       }
-+                     in invoke printString ~ then$197
++                     in invoke printString ~ then$181
                     NotYetDone(_#28) ->
--                     invoke printString ~ then outer$119 -> {
-+                     join then$200 = then outer$119 -> {
-                        join return$81 = then inner$120 -> {
--                         outer$119 ~ (inner$120, return$79)
-+                         join apply$199 = (inner$120, return$79)
-+                         in outer$119 ~ apply$199
+-                     invoke printString ~ then outer$113 -> {
++                     join then$184 = then outer$113 -> {
+                        join return$79 = then inner$114 -> {
+-                         outer$113 ~ (inner$114, return$77)
++                         join apply$183 = (inner$114, return$77)
++                         in outer$113 ~ apply$183
                         }
--                       in invoke String# ~ ("not yet", return$81)
-+                       in join apply$198 = ("not yet", return$81)
-+                       in invoke String# ~ apply$198
+-                       in invoke String# ~ ("not yet", return$79)
++                       in join apply$182 = ("not yet", return$79)
++                       in invoke String# ~ apply$182
                       }
-+                     in invoke printString ~ then$200
++                     in invoke printString ~ then$184
                   }
-+                 in param$41 ~ select$201
++                 in param$41 ~ select$185
                 }
--               , return$78 ) )
-+               , return$78 )
-+               in join apply$203 = (inner$116, apply$202)
-+               in outer$115 ~ apply$203
+-               , return$76 ) )
++               , return$76 )
++               in join apply$187 = (inner$110, apply$186)
++               in outer$109 ~ apply$187
               }
--             in invoke |> ~ then outer$121 -> {
-+             in join then$194 = then outer$121 -> {
-                join return$84 = then inner$122 -> {
--                 outer$121 ~ ( inner$122
-+                 join then$192 = then outer$123 -> {
--                 , then outer$123 -> {
-                    join return$83 = then inner$124 -> {
--                     outer$123 ~ (inner$124, return$82)
-+                     join apply$191 = (inner$124, return$82)
-+                     in outer$123 ~ apply$191
+-             in invoke |> ~ then outer$115 -> {
++             in join then$178 = then outer$115 -> {
+                join return$82 = then inner$116 -> {
+-                 outer$115 ~ ( inner$116
++                 join then$176 = then outer$117 -> {
+-                 , then outer$117 -> {
+                    join return$81 = then inner$118 -> {
+-                     outer$117 ~ (inner$118, return$80)
++                     join apply$175 = (inner$118, return$80)
++                     in outer$117 ~ apply$175
                     }
-                    in invoke step ~ return$83
+                    in invoke step ~ return$81
 -                 } )
 +                 }
-+                 in join apply$193 = (inner$122, then$192)
-+                 in outer$121 ~ apply$193
++                 in join apply$177 = (inner$116, then$176)
++                 in outer$115 ~ apply$177
                 }
--               in invoke |> ~ then outer$125 -> {
-+               in join then$190 = then outer$125 -> {
-                  join return$86 = then inner$126 -> {
--                   outer$125 ~ ( inner$126
-+                   join then$188 = then outer$127 -> {
--                   , then outer$127 -> {
-                      join return$85 = then inner$128 -> {
--                       outer$127 ~ (inner$128, return$84)
-+                       join apply$187 = (inner$128, return$84)
-+                       in outer$127 ~ apply$187
+-               in invoke |> ~ then outer$119 -> {
++               in join then$174 = then outer$119 -> {
+                  join return$84 = then inner$120 -> {
+-                   outer$119 ~ ( inner$120
++                   join then$172 = then outer$121 -> {
+-                   , then outer$121 -> {
+                      join return$83 = then inner$122 -> {
+-                       outer$121 ~ (inner$122, return$82)
++                       join apply$171 = (inner$122, return$82)
++                       in outer$121 ~ apply$171
                       }
-                      in invoke step ~ return$85
+                      in invoke step ~ return$83
 -                   } )
 +                   }
-+                   in join apply$189 = (inner$126, then$188)
-+                   in outer$125 ~ apply$189
++                   in join apply$173 = (inner$120, then$172)
++                   in outer$119 ~ apply$173
                   }
--                 in invoke |> ~ then outer$129 -> {
-+                 in join then$186 = then outer$129 -> {
-                    join return$88 = then inner$130 -> {
--                     outer$129 ~ ( inner$130
-+                     join then$184 = then outer$131 -> {
--                     , then outer$131 -> {
-                        join return$87 = then inner$132 -> {
--                         outer$131 ~ (inner$132, return$86)
-+                         join apply$183 = (inner$132, return$86)
-+                         in outer$131 ~ apply$183
+-                 in invoke |> ~ then outer$123 -> {
++                 in join then$170 = then outer$123 -> {
+                    join return$86 = then inner$124 -> {
+-                     outer$123 ~ ( inner$124
++                     join then$168 = then outer$125 -> {
+-                     , then outer$125 -> {
+                        join return$85 = then inner$126 -> {
+-                         outer$125 ~ (inner$126, return$84)
++                         join apply$167 = (inner$126, return$84)
++                         in outer$125 ~ apply$167
                         }
-                        in invoke step ~ return$87
+                        in invoke step ~ return$85
 -                     } )
 +                     }
-+                     in join apply$185 = (inner$130, then$184)
-+                     in outer$129 ~ apply$185
++                     in join apply$169 = (inner$124, then$168)
++                     in outer$123 ~ apply$169
                     }
-                    in invoke comp ~ return$88
+                    in invoke comp ~ return$86
                   }
-+                 in invoke |> ~ then$186
++                 in invoke |> ~ then$170
                 }
 -             }
-+               in invoke |> ~ then$190
++               in invoke |> ~ then$174
 -           }
--         } ~ then outer$133 -> {
--           join return$75 = then inner$134 -> {
--             outer$133 ~ (inner$134, return$74)
+-         } ~ then outer$127 -> {
+-           join return$73 = then inner$128 -> {
+-             outer$127 ~ (inner$128, return$72)
 -           }
--           in invoke |> ~ then outer$135 -> {
--             join return$77 = then inner$136 -> {
--               outer$135 ~ ( inner$136
--               , then outer$137 -> {
--                 join return$76 = then inner$138 -> {
--                   outer$137 ~ (inner$138, return$75)
+-           in invoke |> ~ then outer$129 -> {
+-             join return$75 = then inner$130 -> {
+-               outer$129 ~ ( inner$130
+-               , then outer$131 -> {
+-                 join return$74 = then inner$132 -> {
+-                   outer$131 ~ (inner$132, return$73)
 -                 }
--                 in invoke step ~ return$76
+-                 in invoke step ~ return$74
 -               } )
               }
--             in invoke comp ~ return$77
-+             in invoke |> ~ then$194
+-             in invoke comp ~ return$75
++             in invoke |> ~ then$178
             }
 -         }
-+           in invoke |> ~ then$204
-+         } ~ then$210
++           in invoke |> ~ then$188
++         } ~ then$194
       }
-+     in param$39 ~ select$211
-    } ~ return$73
++     in param$39 ~ select$195
+    } ~ return$71
   
-  def Done(return$89) =
-    \constructor$42 return$90 . {
-      Done(constructor$42) ~ return$90
+  def Done(return$87) =
+    \constructor$42 return$88 . {
+      Done(constructor$42) ~ return$88
+    } ~ return$87
+  
+  def NotYetDone(return$89) =
+    \constructor$43 return$90 . {
+      NotYetDone(constructor$43) ~ return$90
     } ~ return$89
-  
-  def NotYetDone(return$91) =
-    \constructor$43 return$92 . {
-      NotYetDone(constructor$43) ~ return$92
-    } ~ return$91

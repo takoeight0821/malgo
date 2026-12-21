@@ -16,8 +16,6 @@ def OptMode.toString : OptMode → String
 
 def parseTargetArg : String → Except String Target
   | "eval" => .ok .eval
-  | "scheme" => .ok .scheme
-  | "zig" => .ok .zig
   | "go" => .ok .go
   | t => .error s!"Unknown target: {t}"
 
@@ -29,22 +27,19 @@ def parseEvalModeArg : String → Except String EvalMode
 def parseOptModeArg : String → Except String OptMode :=
   Malgo.Backend.parseOptMode
 
-/-- Targets `malgo compile` can produce a native executable for. `eval` and
-`scheme` are not among them: one is the interpreter, the other needs a Chez
-runtime rather than a linker. -/
+/-- Targets `malgo compile` can produce a native executable for. `eval` is
+not among them: it is the interpreter. -/
 def parseNativeTargetArg : String → Except String Target
-  | "zig" => .ok .zig
   | "go" => .ok .go
-  | t => .error s!"Unknown compile target: {t} (expected zig or go)"
+  | t => .error s!"Unknown compile target: {t} (expected go)"
 
 def usage : String :=
   "malgo programming language\n\n" ++
   "Usage: malgo COMMAND\n\n" ++
   "Commands:\n" ++
-  "  eval SOURCE [--no-opt] [--lambdalift] [--debug-mode]\n" ++
-  "              [--target eval|scheme|zig|go] [--eval-mode smallstep|bigstep]\n" ++
+  "  eval SOURCE [--target eval|go] [--eval-mode smallstep|bigstep]\n" ++
   "              [--infer] [ARG...]\n" ++
-  "  compile SOURCE [-o|--output OUT] [--target zig|go]\n" ++
+  "  compile SOURCE [-o|--output OUT] [--target go]\n" ++
   "                 [--opt debug|release-safe|release-fast]\n" ++
   "  lint SOURCE [--deny-warnings]\n" ++
   "  debug-trace SOURCE [-o|--output trace.html] [--infer] [--malgo2025]"
@@ -73,9 +68,6 @@ def isHelp (a : String) : Bool := a == "--help" || a == "-h"
 
 private structure EvalAcc where
   source : Option System.FilePath := none
-  noOptimize : Bool := false
-  lambdaLift : Bool := false
-  debugMode : Bool := false
   target : Target := .eval
   evalMode : EvalMode := .smallStep
   useInfer : Bool := false
@@ -98,10 +90,7 @@ private partial def parseEval (args : List String) (acc : EvalAcc) (noMoreOpts :
       parseEval rest acc true
     else
       let (name, inline) := splitInline a
-      if name == "--no-opt" then parseEval rest { acc with noOptimize := true } false
-      else if name == "--lambdalift" then parseEval rest { acc with lambdaLift := true } false
-      else if name == "--debug-mode" then parseEval rest { acc with debugMode := true } false
-      else if name == "--infer" then parseEval rest { acc with useInfer := true } false
+      if name == "--infer" then parseEval rest { acc with useInfer := true } false
       else if name == "--target" then do
         let (v, rest') ← takeValue "--target" inline rest
         let t ← parseTargetArg v
@@ -121,7 +110,7 @@ private structure CompileAcc where
   source : Option System.FilePath := none
   outPath : Option System.FilePath := none
   optMode : OptMode := .debug
-  target : Target := .zig
+  target : Target := .go
 
 private partial def parseCompile (args : List String) (acc : CompileAcc) :
     Except String CompileAcc :=
@@ -233,18 +222,6 @@ def runEval (flag : Flag) (source : System.FilePath) : IO UInt32 := do
     catch e =>
       IO.eprintln (toString e)
       return 1
-  | .scheme =>
-    try
-      Malgo.Driver.compileScheme flag source
-    catch e =>
-      IO.eprintln (toString e)
-      return 1
-  | .zig =>
-    try
-      Malgo.Driver.compileZig flag source
-    catch e =>
-      IO.eprintln (toString e)
-      return 1
   | .go =>
     try
       Malgo.Driver.compileGo flag source
@@ -264,8 +241,7 @@ def runCompile (source : System.FilePath) (outPath : Option System.FilePath)
     IO.eprintln "Pass -o/--output to choose a different path."
     return 1
   let flag : Flag :=
-    { noOptimize := false, lambdaLift := false, debugMode := false, testMode := false,
-      target, evalMode := .smallStep, useInfer := false, programArgs := [] }
+    { target, evalMode := .smallStep, useInfer := false, programArgs := [] }
   try
     Malgo.Driver.compileToNativeExecutable flag source out optMode
   catch e =>
@@ -280,8 +256,7 @@ followed by a single newline), then exit 1 if any diagnostic is
 list is non-empty. -/
 def runLint (source : System.FilePath) (denyWarnings : Bool) : IO UInt32 := do
   let lintFlag : Flag :=
-    { noOptimize := true, lambdaLift := false, debugMode := false, testMode := false,
-      target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
+    { target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
   try
     let diags ← Malgo.MalgoM.run lintFlag {} (Malgo.Lint.lintFile source)
     for d in diags do
@@ -320,8 +295,7 @@ def runDump (source : System.FilePath) (stage : DumpStage) : IO UInt32 := do
     let ws ← Malgo.Workspace.setup
     let cache : Malgo.Driver.InterfaceCache ← IO.mkRef {}
     let flag : Flag :=
-      { noOptimize := false, lambdaLift := false, debugMode := false, testMode := false,
-        target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
+      { target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
     let ir ← Malgo.MalgoM.run flag {} (Malgo.Driver.compileToJoin ws cache source)
     IO.println <|
       match stage with
@@ -334,9 +308,7 @@ def runDump (source : System.FilePath) (stage : DumpStage) : IO UInt32 := do
 
 /-- Flag record for `eval`, built from the parsed options. -/
 private def evalFlag (acc : EvalAcc) : Flag :=
-  { noOptimize := acc.noOptimize, lambdaLift := acc.lambdaLift,
-    debugMode := acc.debugMode, testMode := false, target := acc.target,
-    evalMode := acc.evalMode, useInfer := acc.useInfer,
+  { target := acc.target, evalMode := acc.evalMode, useInfer := acc.useInfer,
     programArgs := acc.programArgs.reverse }
 
 /-- Report a parse error with usage and exit 1. -/

@@ -13,8 +13,8 @@ sandbox this project develops under has no egress:
 * The generated program imports only the standard library, so there is
   nothing to fetch from a module proxy.
 
-`findOnPath` is checked up front for the same reason as the Zig toolchain:
-Lean's `IO.Process.output` does not raise when the command is missing — it
+`findOnPath` is checked up front: Lean's `IO.Process.output` does not raise
+when the command is missing — it
 returns `.ok` with a nonzero exit code — so without the check a missing `go`
 would be reported as a build failure with a confusing message. -/
 

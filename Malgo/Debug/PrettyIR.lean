@@ -6,7 +6,6 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Full
 import Malgo.Sequent.Core.Flat
 import Malgo.Sequent.Core.Join
-import Malgo.Backend.Zig.Ir
 import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 
@@ -36,7 +35,6 @@ open Malgo
 open Malgo.Doc
 open Malgo.Sequent
 open Malgo.Sequent.Core
-open Malgo.Backend.Zig
 
 /-! ## Shared helpers (Name/Tag/Literal are the same types across every IR) -/
 
@@ -373,77 +371,6 @@ end
 def renderJoin (p : Join.Program) : String :=
   renderDefs (p.definitions.map fun d =>
     hangEq (atom "def" <+> renderName d.name ++ renderArgs [renderName d.ret]) (renderJoinStmt d.body))
-
-/-! ## Zig backend ANF IR -/
-
-def renderPath : Ir.Path → Doc
-  | .root n => renderName n
-  | .field p i => renderPath p ++ atom "." ++ atom (toString i)
-
-def renderTest : Ir.Test → Doc
-  | .kindIs path k => renderPath path ++ atom ".kind ==" <+> fromString k
-  | .tagEq path tag => renderPath path ++ atom ".tag ==" <+> renderTag tag
-  | .litEq path lit => renderPath path <+> atom "==" <+> renderLit lit
-
-def renderGuard : Ir.Guard → Doc
-  | .and tests => sep (punctuate (atom " &&") (tests.map renderTest))
-  | .isZero v => renderName v <+> atom "== 0"
-
-def renderIrExpr : Ir.Expr → Doc
-  | .lit lit => renderLit lit
-  | .mkStruct tag ops => renderTag tag ++ renderArgs (ops.map renderName)
-  | .mkClosure fn ops => atom "closure" <+> renderName fn ++ renderArgs (ops.map renderName)
-  | .mkRecord fields ops =>
-    atom "record" ++ renderArgs (fields.map fun (f, fn) => fromString f <+> atom "=" <+> renderName fn)
-      <+> atom "captures" ++ renderArgs (ops.map renderName)
-  | .prim name ops => atom "#" ++ fromString name ++ renderArgs (ops.map renderName)
-  | .readPath path => renderPath path
-  | .readCapture self i => renderName self ++ atom ".cap" ++ list [atom (toString i)]
-  | .force v field => renderName v ++ atom "!" ++ fromString field
-  | .panicExpr msg => atom "panic" <+> dquotes (fromString msg)
-  | .mkStructReuse tok tag ops => atom "reuse" <+> renderName tok <+> renderTag tag ++ renderArgs (ops.map renderName)
-
-def renderStmt : Ir.Stmt → Doc
-  | .let x e => atom "let" <+> renderName x <+> atom "=" <+> renderIrExpr e
-  | .dup x => atom "dup" <+> renderName x
-  | .drop x => atom "drop" <+> renderName x
-  | .dropReuse tok x arity =>
-    atom "dropReuse" <+> renderName tok <+> atom "=" <+> renderName x <+> atom "/" ++ atom (toString arity)
-
-mutual
-
-def renderBlock : Ir.Block → Doc
-  | .mk stmts term => vsepHard ((stmts.map renderStmt) ++ [renderTerm term])
-
-def renderTerm : Ir.Terminator → Doc
-  | .applyCo k v => atom "return" <+> renderName k ++ renderArgs [renderName v]
-  | .callClosure f args => atom "return" <+> renderName f ++ renderArgs (args.map renderName)
-  | .staticCall fn args => atom "return" <+> renderName fn ++ renderArgs (args.map renderName)
-  | .project v field k => atom "return" <+> renderName v ++ atom "." ++ fromString field ++ renderArgs [renderName k]
-  | .«return» v => atom "return" <+> renderName v
-  | .«if» guard t e =>
-    group (atom "if" <+> renderGuard guard <+> atom "then" <+> block (renderBlock t) <+> atom "else" <+> block (renderBlock e))
-  | .panic msg => atom "panic" <+> dquotes (fromString msg)
-
-end
-
-def renderKind : Ir.FuncKind → Doc
-  | .topLevelFn => atom "toplevel"
-  | .closureFn => atom "closure"
-  | .fieldFn => atom "field"
-
-def renderFunc (f : Ir.Func) : Doc :=
-  let selfArg := match f.kind with
-    | .topLevelFn => []
-    | _ => [renderName f.selfVar]
-  hangEq (renderKind f.kind <+> atom "fn" <+> renderName f.name ++ renderArgs (selfArg ++ (f.params.map renderName)))
-    (renderBlock f.body)
-
-def renderZigIr (p : Ir.Program) : String :=
-  renderDefs ((p.funcs.map renderFunc) ++
-    (match p.entry with
-     | some e => [atom "entry" <+> atom "=" <+> renderName e]
-     | none => []))
 
 /-! ## Surface syntax (Parse/Rename) -/
 

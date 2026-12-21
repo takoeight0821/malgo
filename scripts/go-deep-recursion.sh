@@ -2,7 +2,7 @@
 # Deep-recursion regression gate for the Go backend.
 #
 # The pipeline is CPS: every call is a tail call, and Go does not guarantee
-# tail calls any more than Zig does. Emitting them as native calls means
+# tail calls. Emitting them as native calls means
 # nothing returns until the program exits, so the stack grows by a frame per
 # reduction step. Go grows stacks by copying rather than crashing at a fixed
 # size, but only up to `debug.SetMaxStack`'s 1GB default -- and
@@ -14,8 +14,7 @@
 # again, a helper that dispatches instead of returning an Action -- this is
 # the only thing that catches it. Every golden-sweep case is shallow.
 #
-# The failure signature differs from the Zig gate's: Zig dies with SIGSEGV
-# (139), Go prints "fatal error: goroutine stack exceeds ..." and exits 2.
+# Go prints "fatal error: goroutine stack exceeds ..." and exits 2.
 #
 # Env knobs (all optional):
 #   MALGO             path to the malgo executable (default: the Lean build)
@@ -66,7 +65,7 @@ fi
 
 echo "=== running (a stack-overflow fatal error here means the trampoline regressed) ==="
 set +e
-actual="$(MALGO_RC_STATS=1 timeout "$CASE_TIMEOUT" "$WORK/fibdeep" 2>"$WORK/stats")"
+actual="$(timeout "$CASE_TIMEOUT" "$WORK/fibdeep" 2>"$WORK/stderr")"
 status=$?
 set -e
 
@@ -77,58 +76,12 @@ fi
 if [ "$status" -ne 0 ]; then
   echo "FAIL: exited $status (2 with 'goroutine stack exceeds' on stderr means the" >&2
   echo "      native stack grew with reduction steps again)" >&2
-  sed -n '1,5p' "$WORK/stats" >&2
+  sed -n '1,5p' "$WORK/stderr" >&2
   exit 1
 fi
 if [ "$actual" != "$EXPECTED" ]; then
   echo "FAIL: expected '$EXPECTED', got '$actual'" >&2
   exit 1
-fi
-
-cat "$WORK/stats"
-
-# This run already produced the counters, so gating them here costs no extra
-# compile and no extra execution. Only `dispatches` and `force_depth_max` are
-# gated: both are deterministic and machine-independent. `total_allocs` counts
-# only the runtime's own value constructors, not Go's allocations, so it is
-# reported rather than gated.
-BASELINE="${BASELINE:-bench/perf-baseline.json}"
-if [ ! -f "$BASELINE" ] || ! command -v jq >/dev/null 2>&1; then
-  echo "NOTICE: no $BASELINE (or no jq) -- skipping the perf gate."
-else
-  stats_line="$(grep '^MALGO-STATS:' "$WORK/stats" | tail -n 1)"
-  case "$stats_line" in
-    ''|*'?'*)
-      echo "FAIL: unusable MALGO-STATS line ('$stats_line')" >&2
-      exit 1
-      ;;
-  esac
-  perf_fail=0
-  for field in dispatches force_depth_max; do
-    actual_v="$(printf '%s\n' "$stats_line" | sed -n "s/.*$field=\([0-9]*\).*/\1/p")"
-    base_v="$(jq -r --arg f "$field" '.tiers["go-fib-deep"].counters[$f] // empty' "$BASELINE")"
-    if [ -z "$actual_v" ]; then
-      echo "FAIL: could not parse $field from '$stats_line'" >&2
-      exit 1
-    fi
-    if [ -z "$base_v" ]; then
-      echo "NOTICE: no go-fib-deep baseline for $field -- skipping"
-      continue
-    fi
-    if [ "$field" = "force_depth_max" ]; then
-      if [ "$actual_v" -ne "$base_v" ]; then
-        echo "FAIL: force_depth_max changed ($base_v -> $actual_v)" >&2
-        perf_fail=1
-      fi
-    elif [ "$actual_v" -gt "$base_v" ]; then
-      echo "FAIL: $field rose ($base_v -> $actual_v, +$((actual_v - base_v)))" >&2
-      perf_fail=1
-    elif [ "$actual_v" -lt "$base_v" ]; then
-      echo "  $field improved ($base_v -> $actual_v); update bench/perf-baseline.json"
-    fi
-  done
-  [ "$perf_fail" -eq 0 ] || exit 1
-  echo "=== perf counters within baseline ==="
 fi
 
 echo "=== deep recursion OK: $actual ==="

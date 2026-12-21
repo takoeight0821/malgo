@@ -4,18 +4,12 @@ import Malgo.Core.Module
 import Malgo.Core.Monad
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Full
-import Malgo.Sequent.SaturateCtor
-import Malgo.Sequent.ReuseSpecialize
 
 /-! Port of `srcMalgo/Sequent/ToCore.hs`: the CPS conversion from the Fun
 IR into the sequent-calculus Core (Full) IR.
 
-`toCore = specializeProgram ∘ saturateProgram >=> toCoreFrom`: it runs
-`saturateProgram` (pure) then `specializeProgram` (effectful) to completion
-first — so saturated constructor applications never reach CPS conversion in
-curried form, and self-recursive match-then-rebuild functions carry their
-`reuseHint` — then CPS-converts each definition, minting a fresh `return`
-continuation per definition.
+CPS-converts each definition, minting a fresh `return` continuation per
+definition.
 
 Effect mapping: Haskell `State Uniq` + `Reader ModuleName` (no errors,
 `ErrorType = Void`) becomes `MalgoM` with the `ModuleName` threaded
@@ -25,8 +19,6 @@ namespace Malgo.Sequent.ToCore
 
 open Malgo
 open Malgo.Sequent.Fun (Name)
-open Malgo.Sequent.SaturateCtor (saturateProgram)
-open Malgo.Sequent.ReuseSpecialize (specializeProgram)
 
 namespace F
 export Malgo.Sequent.Fun (Expr Branch Program)
@@ -122,15 +114,9 @@ def convertDefinition (mn : ModuleName) :
     let body' ← toStatement mn body (.label range ret)
     pure { range, name, ret, body := body' }
 
-/-- The CPS half of `toCore`, taking a program already run through
-`saturateProgram` and `specializeProgram`. -/
-def toCoreFrom (mn : ModuleName) (program : F.Program) : MalgoM C.Program := do
+/-- CPS-convert every definition. -/
+def toCore (mn : ModuleName) (program : F.Program) : MalgoM C.Program := do
   let definitions ← program.definitions.mapM (convertDefinition mn)
   pure { definitions, dependencies := program.dependencies }
-
-/-- Full pass: saturate, specialize (to completion), then CPS-convert. -/
-def toCore (mn : ModuleName) (program : F.Program) : MalgoM C.Program := do
-  let specialized ← specializeProgram mn (saturateProgram program)
-  toCoreFrom mn specialized
 
 end Malgo.Sequent.ToCore

@@ -1,20 +1,11 @@
 module {..} = import "../../../runtime/malgo/Builtin.mlg"
 module {..} = import "../../../runtime/malgo/Prelude.mlg"
 
--- Chez's `get-string-all` returns the EOF object (not "") when a port
--- yields zero bytes -- readFile on a 0-byte file, and getContents on
--- already-exhausted stdin, both hit this on the Scheme backend and need
--- the same `(if (eof-object? s) "" s)` guard `malgo_get_line` already had.
+-- Read/write edge cases: reading a 0-byte file yields "", and writeFile
+-- overwrites an existing file.
 --
--- `call-with-output-file` opens in Chez's default exclusive-create mode,
--- erroring "file exists" the instant the target already has content --
--- writeFile on an existing file (a common overwrite pattern) crashed on
--- the Scheme backend only. Fixed with `(open-output-file path 'replace)`.
---
--- Not diffed against the interpreter output line-by-line via this script
--- (unlike RunProcess.mlg's fixtures): the assertions themselves are the
--- check, printed as pass/fail markers so a compile-time-only regression
--- (a syntax error) still shows up as a compile failure, not a silent skip.
+-- The assertions themselves are the check, printed as pass/fail markers so
+-- a compile-time-only regression still shows up as a compile failure.
 def assertEq : String -> String -> String -> ()
 def assertEq = { caseName expected actual ->
   if (eqString expected actual)

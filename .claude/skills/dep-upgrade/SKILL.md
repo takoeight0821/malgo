@@ -3,7 +3,7 @@ name: dep-upgrade
 description: >
   Detect outdated dependencies, upgrade them safely, verify the build, and create a PR.
   Covers the Lean toolchain (lean-toolchain), GitHub Actions (pinned SHA versions),
-  mise toolchain versions (zig/go/chezscheme pins), and Nix flake inputs. Includes security advisory checks,
+  mise toolchain versions (go pin), and Nix flake inputs. Includes security advisory checks,
   release maturity verification (avoid bleeding-edge releases), and supply chain attack
   detection.
   This skill enforces explicit user-approval gates before modifying files and before
@@ -27,7 +27,7 @@ The malgo project has four categories of dependencies:
 |----------|-------|--------------|---------------|
 | Lean toolchain | `lean-toolchain` (Lake has no package dependencies); `flake.nix` builds it through `lean4-nix` | Lean 4 releases on GitHub | Edit the pin, check `lean4-nix`, then `mise run build && mise run test` |
 | GitHub Actions | `.github/workflows/*.yml`, `.github/actions/*/action.yml` | `gh api` to check latest releases | Update SHA + version comment |
-| mise toolchain | `mise.toml`; Zig also in `.github/workflows/lean.yml` and `flake.nix` | `mise outdated` | Edit the pin and every place listed in §4 |
+| mise toolchain | `mise.toml`; Go is installed via mise in `.github/workflows/lean.yml` | `mise outdated` | Edit the pin and every place listed in §4 |
 | Nix flake inputs | `flake.lock` | `nix flake update --output-lock-file` to a temp file, then diff | `nix flake update` |
 
 ## Prerequisites
@@ -66,9 +66,7 @@ that pins to a SHA (skip local `./.github/actions/...` references):
 mise outdated
 ```
 
-`zig`, `go` and `chezscheme` are pinned deliberately; the comment above each pin in
-`mise.toml` names the golden sweep to re-run after bumping it. Flag Zig minor bumps
-separately — they break `std`.
+`go` is pinned deliberately (see `mise.toml`).
 
 #### Nix flake
 
@@ -98,13 +96,10 @@ gh api repos/{owner}/{repo}/security-advisories --jq '.[].summary'
 For the **toolchains**:
 
 - Lean: `gh api repos/leanprover/lean4/security-advisories --jq '.[].summary'`
-- Chez Scheme: `gh api repos/cisco/ChezScheme/security-advisories --jq '.[].summary'`
 - Go: read the target's entry on <https://go.dev/doc/devel/release>. An entry
   that mentions a security fix ("includes security fixes to ...", "includes a
   security fix to ...") is a security release; list the fixed packages in the
   summary table.
-- Zig: the project publishes no advisory feed (its GitHub repository has moved to
-  Codeberg). Read the release notes at `https://ziglang.org/download/<version>/release-notes.html`.
 
 For **Nix flake inputs**, check the upstream project's security advisories.
 
@@ -151,17 +146,6 @@ gh api repos/{owner}/{repo}/releases/tags/{tag} --jq '.published_at'
 gh api repos/leanprover/lean4/releases/tags/<tag> --jq '.published_at, .prerelease'
 ```
 
-**Chez Scheme** (the GitHub tag has a `v` prefix that `mise.toml` omits, so
-`10.4.1` in `mise.toml` is tag `v10.4.1`):
-```bash
-gh api repos/cisco/ChezScheme/releases/tags/v<version> --jq '.published_at'
-```
-
-**Zig:**
-```bash
-curl -s https://ziglang.org/download/index.json | jq -r '."<version>".date'
-```
-
 **Go:** the release date is in the target's entry on
 <https://go.dev/doc/devel/release> (`goX.Y.Z (released YYYY-MM-DD)`).
 
@@ -178,7 +162,7 @@ Show the user a comprehensive summary table:
 Category        | Package/Action          | Current   | Latest    | Risk   | Security | Age     | Action
 ----------------|-------------------------|-----------|-----------|--------|----------|---------|--------
 Lean            | leanprover/lean4        | v4.A.0    | v4.B.0    | medium | clean    | 2 weeks | upgrade
-mise            | zig                     | 0.X.Y     | 0.X.Y+1   | low    | clean    | 3 weeks | upgrade
+mise            | go                      | 1.X.Y     | 1.X.Y+1   | low    | clean    | 3 weeks | upgrade
 GitHub Actions  | actions/checkout        | vN.M.P    | vN.M.P+1  | low    | clean    | 1 month | upgrade
 GitHub Actions  | some/action             | vN.M.P    | vN.M.P+1  | low    | ⚠ tag moved | 2 days | HOLD
 ```
@@ -253,33 +237,12 @@ Format: `uses: owner/repo@<full-sha> # v<tag>`
 #### mise
 
 Update `mise.toml` directly. For tools pinned to `"latest"`, no change is needed —
-they auto-resolve. For pinned tools (`zig`, `go`, `chezscheme`), update the version string,
-run `mise install`, then run the golden sweep named in the pin's comment.
-`docs/claude-code-web.md` repeats the `zig` and `chezscheme` pins in its
-`mise use -g` setup lines; update those in the same commit.
-
-Zig is pinned in more places than `mise.toml`. Update all of them in the same
-commit:
-
-- `.github/workflows/lean.yml`: the `version:` input of every
-  `mlugg/setup-zig` step (currently three)
-- `flake.nix`: `zig = pkgs.zig_0_X;` and the comments that name the attribute
-  and the version. On a minor bump, first confirm that the locked nixpkgs has
-  the new attribute for every system in `supportedSystems`:
-  ```bash
-  nix eval --inputs-from . --raw nixpkgs#legacyPackages.<system>.zig_0_X.version
-  ```
-  On a patch bump the attribute name stays the same, but nixpkgs may still ship
-  the old patch; if the command above prints the old version, run
-  `nix flake update nixpkgs` or report the mismatch.
-- `README.md`, `AGENTS.md`, `mise.toml`, and `lean-toolchain`: the pinned
-  toolchain versions and setup instructions
-
-Finish with `rg -F` to catch anything this list misses. Search for the full old
-version (`rg -F '0.16.0'`), and on a minor bump also for the major.minor form
-(`rg -F '0.16'`): the prose in the files above and the comment above the pin in
-`mise.toml` write only the major.minor form. Leave historical records (plans,
-wiki entries, benchmark baselines) as they are.
+they auto-resolve. For the pinned tool (`go`), update the version string, run `mise install`, then
+run `mise run test`, `bash scripts/go-golden.sh`, and the self-host gates.
+`docs/claude-code-web.md` repeats the `go` pin in its `mise use -g` setup line;
+update it in the same commit. Also check `README.md` and `AGENTS.md` for setup
+instructions. Leave historical records (plans, wiki entries, benchmark
+baselines) as they are.
 
 #### Nix flake
 

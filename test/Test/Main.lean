@@ -58,8 +58,7 @@ pre-built once in uniq-isolated runs (mirroring `setupBuiltin`/
 
 /-- Test flag, matching Haskell `TestUtils.flag`. -/
 def flag : Flag :=
-  { noOptimize := false, lambdaLift := false, debugMode := false, testMode := true,
-    target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
+  { target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
 
 initialize prebuiltRef : IO.Ref (Option (Std.TreeMap ModuleName Malgo.Rename.Interface)) ←
   IO.mkRef none
@@ -266,9 +265,8 @@ for its own reason:
   directly, the latter via `Prelude.mlg`'s `cond`'s `Nil -> panic "no
   branch"` fallback (the specific path #426's own issue text called out as
   untested) -- which *by design* terminates evaluation nonzero with a
-  message on stderr, matching the Zig (`runtime/zig/runtime.zig`'s `panic`)
-  and Scheme (`Backend/Scheme.lean`'s `(error 'panic ...)`) backends —
-  there is no successful stdout to pin as a golden. `PanicGate.run` below
+  message on stderr, matching the Go backend's `malgoPanic` — there is no
+  successful stdout to pin as a golden. `PanicGate.run` below
   exercises both directly instead.
 - `PanicNamedImport` (malgo#452) is `Panic`'s named-import twin (`module
   {panic} = import ...` instead of `module {..} = import ...`), added to
@@ -277,10 +275,10 @@ for its own reason:
   excluded from this harness for the same reason as `Panic`.
 
 Excluding these here keeps `scripts/cli-gate.sh`'s `eval` mode, and
-`scripts/zig-golden.sh`/`scripts/scheme-golden.sh`/`scripts/selfhost-golden.sh`
-(all of which discover their cases by listing `.golden/Malgo.Sequent.Eval/*/`
-rather than scanning `test/testcases/malgo/` directly), from ever seeing
-any of these names — no per-script skip-list needed. -/
+`scripts/go-golden.sh`/`scripts/selfhost-golden.sh` (all of which discover
+their cases by listing `.golden/Malgo.Sequent.Eval/*/` rather than scanning
+`test/testcases/malgo/` directly), from ever seeing any of these names — no
+per-script skip-list needed. -/
 def evalHarnessUnsupported : List String :=
   ["TaggedRecordCrossModuleUse", "TaggedRecordDiamondUse", "Panic", "CondPanic", "PanicNamedImport"]
 
@@ -535,35 +533,6 @@ def prettyIRCases (testcaseNames exampleNames : List String) : List GoldenCase :
 /-! ## MET page gate (M8, authored fresh — no Haskell reference test
 exists; see `Test/MetPage.lean`'s module doc). -/
 
-/-! ## Zig Reuse placement gate (port of `ReuseSpec.hs`'s `placementSpec`)
-
-`reuseFunc` mints fresh token names, so it lives in `MalgoM` and cannot be a
-`#guard` the way the pass's pure siblings (`Peephole`, `RcCheck`) are. Same
-determinism the Haskell spec relies on: `MalgoM.run` starts `Uniq` at 0, so
-within one call the tokens are `reuse_0`, `reuse_1`, ... in pairing order.
-
-The four negative cases matter most -- an unpaired drop that got swallowed
-instead of flushed back out would leak, and the golden sweep would not
-notice. -/
-
-/-! ## Zig corpus linearity oracle (port of `PerceusSpec.hs`'s `corpusSpec`)
-
-Every golden testcase is lowered through the real backend pipeline
-(ClosureConv → Peephole → Perceus → Reuse) and handed to the `RcCheck`
-linearity checker. That covers **every control-flow path** of the whole
-corpus, including paths no golden input actually executes, with no Zig
-toolchain in the loop -- which is exactly what `zig-golden.sh` cannot do,
-since it only observes the stdout of the paths a run happens to take.
-
-Two properties, both from the Haskell spec:
-
-  * ClosureConv alone must not insert any RC op (they are Perceus's job);
-  * the full pipeline must stay linear, reuse-token obligations included.
-
-Plus the guard against vacuity: a pairing pass that silently matched nothing
-corpus-wide would satisfy every linearity check above, so at least one
-`dropReuse` must fire somewhere. -/
-
 /-! ## Flat/Join structural invariants (port of `FlatCheck.hs`/`JoinCheck.hs`)
 
 `ToCoreSpec` drives these over every testcase alongside its goldens. The
@@ -582,125 +551,6 @@ the program is already a total value by the time we hold it -- porting the
 traversal would assert nothing. What does carry over is the non-vacuity
 check: a Join program with no definitions means the pipeline dropped
 everything on the floor. -/
-
-/-! ## ReuseSpecialize (port of `test/Malgo/Sequent/ReuseSpecializeSpec.hs`)
-
-`specializeProgram` inserts the `reuseHint` primitive that lets the Zig
-backend recycle a matched cell in place. It runs in `MalgoM` (it mints
-`reuseArg`/`reuseHint` names), so this is a gate rather than a `#guard`.
-
-Five of the six cases assert the pass leaves a definition **alone**. That is
-the important direction: #354 records two attempts at more aggressive
-hint placement that both crashed the runtime's `rc == 1` assertion, so a pass
-that fires where it should not is a live failure mode, not a hypothetical
-one. Compared via `sShow`, exactly as the Haskell spec does. -/
-
-namespace ReuseSpec
-
-open Malgo.Sequent.Fun
-
-private def rr : Range := ⟨SourcePos.initial "", SourcePos.initial ""⟩
-private def sn (s : String) : Name := { name := s, moduleName := .moduleName "t", sort := .external }
-private def vr (s : String) : Expr := .var rr (sn s)
-
-/-- `sShow` of the named definition after specialization. -/
-private def specialized (defs : List (Range × Name × Expr)) (target : String) : IO String := do
-  let prog : Program := { definitions := defs, dependencies := [] }
-  let out ← MalgoM.run Malgo.Test.flag {}
-    (Malgo.Sequent.ReuseSpecialize.specializeProgram (.moduleName "t") prog)
-  match out.definitions.find? (fun d => d.2.1 == sn target) with
-  | some (_, _, b) => return Malgo.sShow b
-  | none => return "<not found>"
-
-private structure Case where
-  name : String
-  defs : List (Range × Name × Expr)
-  target : String
-  /-- `none` means "must come back unchanged". -/
-  expected : Option Expr
-
--- mapList: `Cons (f x) (mapList f xs)` in the recursive arm.
-private def mapListBody : Expr :=
-  .lambda rr [sn "f"] (.lambda rr [sn "xs"]
-    (.select rr (.construct rr .tuple [vr "f", vr "xs"])
-      [ .branch rr (.destruct rr .tuple [.pvar rr (sn "_"),
-          .destruct rr (.tag "Nil") []]) (.construct rr (.tag "Nil") []),
-        .branch rr (.destruct rr .tuple [.pvar rr (sn "f2"),
-          .destruct rr (.tag "Cons") [.pvar rr (sn "x2"), .pvar rr (sn "xs2")]])
-          (.construct rr (.tag "Cons")
-            [ .apply rr (vr "f2") [vr "x2"],
-              .apply rr (.apply rr (.invoke rr (sn "mapList")) [vr "f2"]) [vr "xs2"] ]) ]))
-
--- Two recursive calls into one Construct: which cell would be reused?
-private def mirrorBody : Expr :=
-  .lambda rr [sn "tree"] (.select rr (vr "tree")
-    [ .branch rr (.destruct rr (.tag "Node")
-        [.pvar rr (sn "val"), .pvar rr (sn "left"), .pvar rr (sn "right")])
-        (.construct rr (.tag "Node")
-          [ vr "val",
-            .apply rr (.invoke rr (sn "mirror")) [vr "right"],
-            .apply rr (.invoke rr (sn "mirror")) [vr "left"] ]) ])
-
--- Rebuilt through a different tag than the one matched.
-private def snocBody : Expr :=
-  .lambda rr [sn "xs"] (.select rr (vr "xs")
-    [ .branch rr (.destruct rr (.tag "Cons") [.pvar rr (sn "x2"), .pvar rr (sn "xs2")])
-        (.construct rr (.tag "Snoc")
-          [vr "x2", .apply rr (.invoke rr (sn "f")) [vr "xs2"]]) ])
-
--- Models Map.mlg's AVL insert: rebuilt via a rebalancing helper, not a
--- direct Construct, so there is no cell to recycle in place.
-private def smartCtorBody : Expr :=
-  .lambda rr [sn "x"] (.lambda rr [sn "tree"] (.select rr (vr "tree")
-    [ .branch rr (.destruct rr (.tag "Node")
-        [.pvar rr (sn "val"), .pvar rr (sn "left"), .pvar rr (sn "right")])
-        (.apply rr (.apply rr (.apply rr (.invoke rr (sn "mkNode"))
-          [.apply rr (.apply rr (.invoke rr (sn "insert")) [vr "x"]) [vr "left"]])
-          [vr "val"]) [vr "right"]) ]))
-
-private def baseCaseBody : Expr :=
-  .lambda rr [sn "xs"] (.select rr (vr "xs")
-    [ .branch rr (.destruct rr (.tag "Nil") []) (.construct rr (.tag "Nil") []) ])
-
-private def notLambdaSelectBody : Expr := .construct rr (.tag "Unit") []
-
-private def cases : List Case :=
-  [ { name := "instruments a mapList-shaped self-recursive rebuild"
-    , defs := [(rr, sn "mapList", mapListBody)], target := "mapList", expected := none }
-  , { name := "leaves two recursive calls into one Construct untouched (ambiguous)"
-    , defs := [(rr, sn "mirror", mirrorBody)], target := "mirror", expected := some mirrorBody }
-  , { name := "leaves a rebuild through a different tag untouched"
-    , defs := [(rr, sn "f", snocBody)], target := "f", expected := some snocBody }
-  , { name := "leaves a smart-constructor rebuild untouched"
-    , defs := [(rr, sn "insert", smartCtorBody)], target := "insert", expected := some smartCtorBody }
-  , { name := "leaves a non-recursive base case untouched"
-    , defs := [(rr, sn "f", baseCaseBody)], target := "f", expected := some baseCaseBody }
-  , { name := "leaves a definition that isn't Lambda+Select shaped untouched"
-    , defs := [(rr, sn "f", notLambdaSelectBody)], target := "f", expected := some notLambdaSelectBody } ]
-
-def run : IO Nat := do
-  let mut failed := 0
-  for c in cases do
-    let actual ← specialized c.defs c.target
-    match c.expected with
-    | some e =>
-      if actual == Malgo.sShow e then
-        IO.println s!"ok Malgo.Sequent.ReuseSpecialize/{c.name}"
-      else
-        IO.println s!"FAIL Malgo.Sequent.ReuseSpecialize/{c.name}: changed when it should not have"
-        failed := failed + 1
-    | none =>
-      -- The positive case: assert the hint was actually inserted rather
-      -- than pinning the exact fresh-name numbering.
-      if (actual.splitOn "reuseHint").length > 1 then
-        IO.println s!"ok Malgo.Sequent.ReuseSpecialize/{c.name}"
-      else
-        IO.println s!"FAIL Malgo.Sequent.ReuseSpecialize/{c.name}: no reuseHint inserted"
-        failed := failed + 1
-  IO.println s!"=== reuse-specialize {cases.length - failed}/{cases.length} passed ==="
-  return failed
-
-end ReuseSpec
 
 namespace IrInvariants
 
@@ -930,7 +780,7 @@ suffix family. Mirrors every `if name == ...` / `| "..." =>` arm in
 `match` arms) — keep this in sync whenever that function gains or loses a
 literal case. -/
 def handledLiteralNames : List String :=
-  [ "reuseHint", "malgo_unsafe_cast"
+  [ "malgo_unsafe_cast"
   , "malgo_print_string", "malgo_newline", "malgo_print_char", "malgo_get_contents"
   , "malgo_string_append", "malgo_string_length", "malgo_string_at", "malgo_string_cons"
   , "malgo_substring", "malgo_string_reverse", "malgo_print"
@@ -994,8 +844,7 @@ ever spells, so they can never carry a `foreign import`. Unlike
 `knownMissing`/`knownUndeclared`, these are not gaps to close, so they are
 checked in the reverse direction but excluded from the staleness pass
 below. -/
-def internalPrimitives : List String :=
-  [ "reuseHint" ]
+def internalPrimitives : List String := []
 
 /-- Primitive names declared via `foreign import` in `Builtin.mlg`'s text,
 in the style of `Malgo.Parser.extractPragmas`. -/
@@ -1065,8 +914,8 @@ def run : IO Nat := do
 
   -- The Go backend has no allowlist: it implements all 99, so any gap here
   -- is a regression. This is the one backend whose coverage is checked
-  -- mechanically -- the Zig runtime's arms would need the same grep, and the
-  -- Scheme backend's are a Lean `match` with nothing to reflect on.
+  -- mechanically -- the interpreter's arms are a Lean `match` with nothing
+  -- to reflect on.
   let goNames := goImplemented Malgo.Backend.Go.goRuntime
   for name in declared do
     total := total + 1
@@ -1103,146 +952,6 @@ def run : IO Nat := do
   return failed
 
 end PrimitiveCoverage
-
-namespace ZigCorpus
-
-open Malgo.Backend.Zig.Ir
-
-private def hasRcOps : Block → Bool
-  | .mk stmts term =>
-    stmts.any (fun st => match st with
-      | .dup _ => true | .drop _ => true | _ => false)
-    || (match term with
-        | .«if» _ t e => hasRcOps t || hasRcOps e
-        | _ => false)
-
-private def hasReuseOp : Block → Bool
-  | .mk stmts term =>
-    stmts.any (fun st => match st with | .dropReuse .. => true | _ => false)
-    || (match term with
-        | .«if» _ t e => hasReuseOp t || hasReuseOp e
-        | _ => false)
-
-def run (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR)) (names : List String) :
-    IO Nat := do
-  let mut failed := 0
-  let mut reuseFired := false
-  for name in names do
-    let path := Malgo.Test.testcasePath name
-    try
-      let ir ← Malgo.Test.getAllIR memo path
-      let stages ← MalgoM.run Malgo.Test.flag {}
-        (Malgo.Backend.Zig.runZigStages ir.moduleName ir.join)
-      if stages.closureConv.program.funcs.any (fun fn => hasRcOps fn.body) then
-        IO.println s!"FAIL Malgo.Backend.Zig.corpus/{name}: ClosureConv inserted an RC op"
-        failed := failed + 1
-      else match Malgo.Backend.Zig.RcCheck.checkProgram stages.reuse with
-        | .ok () =>
-          if stages.reuse.program.funcs.any (fun fn => hasReuseOp fn.body) then
-            reuseFired := true
-          IO.println s!"ok Malgo.Backend.Zig.corpus/{name}"
-        | .error vs =>
-          IO.println s!"FAIL Malgo.Backend.Zig.corpus/{name}: {vs.length} linearity violation(s)"
-          failed := failed + 1
-    catch e =>
-      IO.println s!"FAIL Malgo.Backend.Zig.corpus/{name}: {toString e}"
-      failed := failed + 1
-  if reuseFired then
-    IO.println "ok Malgo.Backend.Zig.corpus/reuse fired at least once"
-  else
-    IO.println "FAIL Malgo.Backend.Zig.corpus: no Drop/MkStruct pairing anywhere in the corpus"
-    failed := failed + 1
-  IO.println s!"=== zig-corpus {names.length + 1 - failed}/{names.length + 1} passed ==="
-  return failed
-
-end ZigCorpus
-
-namespace ZigReuse
-
-open Malgo.Backend.Zig.Ir
-open Malgo.Sequent.Fun (Name Tag)
-
-private def rr : Range := ⟨SourcePos.initial "", SourcePos.initial ""⟩
-
-private def rn (s : String) (uniq : Nat) : Name :=
-  { name := s, moduleName := .moduleName "ReuseTest", sort := .temporal uniq }
-
-private def vA : Name := rn "a" 10
-private def vB : Name := rn "b" 11
-private def vK : Name := rn "k" 12
-private def vS1 : Name := rn "s1" 13
-private def vS2 : Name := rn "s2" 14
-
-/-- The Nth fresh token `reuseFunc` mints, 0-indexed. -/
-private def tok (i : Nat) : Name := rn "reuse" i
-
-private def runReuse (params : List Name) (body : Block) : IO Block := do
-  let fn : Func := { range := rr, name := rn "fn" 0, kind := .topLevelFn,
-                     selfVar := rn "self" 1, params, body }
-  let fn' ← MalgoM.run Malgo.Test.flag {} (Malgo.Backend.Zig.Reuse.reuseFunc (.moduleName "ReuseTest") fn)
-  return fn'.body
-
-private structure Case where
-  name : String
-  params : List Name
-  input : Block
-  expected : Block
-
-private def cases : List Case :=
-  [ { name := "pairs a Drop with a later same-shape MkStruct"
-    , params := [vA, vB, vK]
-    , input := .mk [.drop vA, .let vS1 (.mkStruct .tuple [vB])] (.applyCo vK vS1)
-    , expected := .mk [.dropReuse (tok 0) vA 1,
-                       .let vS1 (.mkStructReuse (tok 0) .tuple [vB])] (.applyCo vK vS1) }
-    -- vB was dropped last, so it pairs with the nearest MkStruct.
-  , { name := "pairs LIFO: the most recently dropped wins the nearest MkStruct"
-    , params := [vA, vB, vK]
-    , input := .mk [.drop vA, .drop vB, .let vS1 (.mkStruct .tuple [vK]),
-                    .let vS2 (.mkStruct .tuple [vK])] (.callClosure vK [vS1, vS2])
-    , expected := .mk [.dropReuse (tok 0) vB 1, .let vS1 (.mkStructReuse (tok 0) .tuple [vK]),
-                       .dropReuse (tok 1) vA 1, .let vS2 (.mkStructReuse (tok 1) .tuple [vK])]
-                    (.callClosure vK [vS1, vS2]) }
-  , { name := "flushes an unpaired Drop (no later MkStruct) unchanged"
-    , params := [vA, vK]
-    , input := .mk [.drop vA] (.applyCo vK vA)
-    , expected := .mk [.drop vA] (.applyCo vK vA) }
-    -- Losing the leftover pending drop here would leak.
-  , { name := "flushes the extra pending drop when drops outnumber MkStructs"
-    , params := [vA, vB, vK]
-    , input := .mk [.drop vA, .drop vB, .let vS1 (.mkStruct .tuple [vK])] (.callClosure vK [vS1])
-    , expected := .mk [.dropReuse (tok 0) vB 1, .let vS1 (.mkStructReuse (tok 0) .tuple [vK]),
-                       .drop vA] (.callClosure vK [vS1]) }
-  , { name := "does not pair a Drop that comes after the MkStruct"
-    , params := [vA, vB, vK]
-    , input := .mk [.let vS1 (.mkStruct .tuple [vB]), .drop vA] (.callClosure vK [vS1])
-    , expected := .mk [.let vS1 (.mkStruct .tuple [vB]), .drop vA] (.callClosure vK [vS1]) }
-  , { name := "treats a bare PanicExpr as a barrier"
-    , params := [vA, vK]
-    , input := .mk [.drop vA, .let vB (.panicExpr "no match")] (.applyCo vK vB)
-    , expected := .mk [.drop vA, .let vB (.panicExpr "no match")] (.applyCo vK vB) }
-  , { name := "pairs within each TIf branch independently"
-    , params := [vA, vB, vK]
-    , input := .mk [] (.«if» (.isZero vA)
-        (.mk [.drop vA, .let vS1 (.mkStruct .tuple [vB])] (.applyCo vK vS1))
-        (.mk [.drop vB] (.applyCo vK vA)))
-    , expected := .mk [] (.«if» (.isZero vA)
-        (.mk [.dropReuse (tok 0) vA 1, .let vS1 (.mkStructReuse (tok 0) .tuple [vB])]
-          (.applyCo vK vS1))
-        (.mk [.drop vB] (.applyCo vK vA))) } ]
-
-def run : IO Nat := do
-  let mut failed := 0
-  for c in cases do
-    let actual ← runReuse c.params c.input
-    if actual == c.expected then
-      IO.println s!"ok Malgo.Backend.Zig.Reuse/{c.name}"
-    else
-      IO.println s!"FAIL Malgo.Backend.Zig.Reuse/{c.name}"
-      failed := failed + 1
-  IO.println s!"=== zig-reuse {cases.length - failed}/{cases.length} passed ==="
-  return failed
-
-end ZigReuse
 
 def runMetPageGate : IO Nat := do
   match ← Malgo.Test.MetPage.run with
@@ -1709,17 +1418,14 @@ def main (args : List String) : IO UInt32 := do
     let inferCliDefaultCode ← Malgo.Test.runInferGateCliDefault cfg names
     let inferErrorCoverageFailures ← Malgo.Test.runInferErrorCoverageGate inferErrorNames
     let metPageFailures ← Malgo.Test.runMetPageGate
-    let reuseFailures ← Malgo.Test.ZigReuse.run
-    let corpusFailures ← Malgo.Test.ZigCorpus.run memo names
     let irFailures ← Malgo.Test.IrInvariants.run memo names
-    let specFailures ← Malgo.Test.ReuseSpec.run
     let parserFailures ← Malgo.Test.ParserSurface.run
     let panicFailures ← Malgo.Test.PanicGate.run memo
     let primitiveCoverageFailures ← Malgo.Test.PrimitiveCoverage.run
     return (if goldenCode == 0 && inferCode == 0 && inferCliDefaultCode == 0
         && inferErrorCoverageFailures == 0
         && metPageFailures == 0
-        && reuseFailures == 0 && corpusFailures == 0 && irFailures == 0
-        && specFailures == 0 && parserFailures == 0 && panicFailures == 0
+        && irFailures == 0
+        && parserFailures == 0 && panicFailures == 0
         && primitiveCoverageFailures == 0
       then 0 else 1)

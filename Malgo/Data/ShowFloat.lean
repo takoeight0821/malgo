@@ -2,7 +2,7 @@
 round-trips, formatted fixed for `0.1 ≤ |x| < 10^7` and scientific
 (`d.ddde±e`, no `+`) otherwise — GHC's `showGFloat`. `Float.toString`'s
 fixed six decimals are wrong outside a narrow range (`1e-7` would print
-as `0.000000`), and interpreter output/Scheme literals must match the
+as `0.000000`), and interpreter/Go backend output must match the
 Haskell oracle byte-for-byte.
 
 Method: decompose `f = m53 * 2^e2` exactly (`frExp`), express it exactly

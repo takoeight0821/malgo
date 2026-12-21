@@ -5,12 +5,10 @@
 # end) and diffs its stdout against the interpreter's golden output
 # byte-for-byte.
 #
-# There is no leak bucket, unlike scripts/zig-golden.sh: the Go backend is
-# garbage-collected, so there is no reference count to get wrong.
+# The Go backend is garbage-collected, so there is no leak bucket.
 #
-# The build runs at Go's default optimization. Zig's sweep uses `--opt debug`
-# to get DebugAllocator's leak accounting; nothing here needs that, and
-# `--opt debug` would turn off inlining for the trampoline's dispatch loop.
+# The build runs at Go's default optimization: `--opt debug` would turn off
+# inlining for the trampoline's dispatch loop.
 #
 # Env knobs (all optional):
 #   MALGO             path to the malgo executable (default: the Lean build)
@@ -134,7 +132,6 @@ echo "timeout:      $timeout_fail ${timeout_names[*]:-}"
 # `.golden/Malgo.Sequent.Eval/*` because they never return normally, so the
 # directory-listing sweep above never runs them -- leaving this backend's own
 # `malgoPanic` (writes "Malgo: <msg>\n" to stderr, exits 1) unverified.
-# Mirrors the same gate in scripts/zig-golden.sh.
 panic_fail=0
 panic_scenarios=(
   $'Panic\001before panic\001malgo#426 regression check'

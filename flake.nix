@@ -1,15 +1,7 @@
 {
-  description = "Malgo: a statically typed functional language (Lean 4 + Zig backend)";
+  description = "Malgo: a statically typed functional language (Lean 4 + Go backend)";
 
   inputs = {
-    # Not `nixpkgs.follows = "lean4-nix/nixpkgs"`: lean4-nix's own pin
-    # predates `zig_0_16` (nixpkgs added it after lean4-nix's pinned
-    # revision), and that attribute name is a hard requirement, not a
-    # preference -- Zig minor releases break std (see mise.toml), so
-    # silently falling back to zig_0_15 would be the wrong kind of quiet.
-    # The Lean source-build overlay below only needs long-stable nixpkgs
-    # packages (cmake, gmp, git, ...), not anything as version-sensitive as
-    # `zig_0_16`, so applying it to an independently-pinned nixpkgs is safe.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     lean4-nix.url = "github:lenianiva/lean4-nix";
   };
@@ -107,17 +99,6 @@
             overlays = [ lean432Overlay ];
           };
 
-          # zig only needs to be on PATH at `malgo compile` *runtime* -- it's
-          # not a build input. `lake build` embeds runtime/zig/runtime.zig as
-          # text (`include_str`, see Backend/Zig/Runtime.lean) and never
-          # invokes zig itself; only the resulting `malgo` binary's
-          # `compile` subcommand shells out to a real `zig build-exe` when a
-          # user runs it. nixpkgs pins zig_0_16 to exactly 0.16.0, matching
-          # mise.toml's pin -- use that name explicitly rather than the
-          # unversioned `zig` alias, which tracks whatever nixpkgs currently
-          # defaults to. Confirmed nixpkgs carries `zig_0_16` for all three
-          # `supportedSystems` above, not just aarch64-darwin.
-          zig = pkgs.zig_0_16;
         in
         # `lake-manifest.json` (empty `packages`, no Lake dependencies -- see
         # lake-manifest.json lives at the repository root, so
@@ -127,8 +108,8 @@
         # fighting that machinery over the subdirectory layout.
         #
         # `src` has to be the whole repo: Runtime.lean's
-        # `include_str "../../../runtime/zig/runtime.zig"` reaches
-        # outside the compiler package to embed the Zig runtime source.
+        # `include_str "../../../runtime/go/runtime.go"` reaches
+        # outside the compiler package to embed the Go runtime source.
         pkgs.stdenv.mkDerivation {
           pname = "malgo";
           # Matches the latest release tag (`git tag`), not an independent
@@ -149,7 +130,6 @@
 
           nativeBuildInputs = [
             pkgs.lean.lean-all
-            pkgs.makeWrapper
           ];
 
           buildPhase = ''
@@ -170,7 +150,7 @@
           # breaks the moment that layout changes, silently, in neither
           # repo. Not `runtime/malgo/compiler/` (the self-hosted
           # evaluator's own internals, not meant for external `.mlg`
-          # programs to import) or `runtime/zig/` (already embedded into
+          # programs to import) or `runtime/go/` (already embedded into
           # the compiled binary via `include_str`, per Runtime.lean).
           installPhase = ''
             runHook preInstall
@@ -178,7 +158,6 @@
             cp .lake/build/bin/malgo "$out/bin/malgo"
             cp runtime/malgo/Builtin.mlg runtime/malgo/Prelude.mlg runtime/malgo/Either.mlg \
               "$out/share/malgo/runtime/malgo/"
-            wrapProgram "$out/bin/malgo" --prefix PATH : ${pkgs.lib.makeBinPath [ zig ]}
             runHook postInstall
           '';
         };

@@ -29,10 +29,7 @@ import Malgo.Sequent.Core.Full
 import Malgo.Sequent.Core.Flat
 import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Core.Normalize
-import Malgo.Sequent.Core.Escape
 import Malgo.Sequent.ToFun
-import Malgo.Sequent.SaturateCtor
-import Malgo.Sequent.ReuseSpecialize
 import Malgo.Sequent.ToCore
 import Malgo.Sequent.Core.Json
 import Malgo.Sequent.Eval
@@ -46,18 +43,6 @@ import Malgo.Query
 import Malgo.Query.Engine
 
 -- Code generation backends
-import Malgo.Backend.Scheme
-import Malgo.Backend.Zig.Ir
-import Malgo.Backend.Zig.Stage
-import Malgo.Backend.Zig.ClosureConv
-import Malgo.Backend.Zig.Peephole
-import Malgo.Backend.Zig.Perceus
-import Malgo.Backend.Zig.Reuse
-import Malgo.Backend.Zig.Runtime
-import Malgo.Backend.Zig.Toolchain
-import Malgo.Backend.Zig.RcCheck
-import Malgo.Backend.Zig.Emit
-import Malgo.Backend.Zig
 import Malgo.Backend.OptMode
 import Malgo.Backend.Go.Runtime
 import Malgo.Backend.Go

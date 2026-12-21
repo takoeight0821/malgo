@@ -13,9 +13,6 @@ import Malgo.Sequent.Eval
 import Malgo.Sequent.BigStepEval
 import Malgo.Query
 import Malgo.Query.Engine
-import Malgo.Backend.Scheme
-import Malgo.Backend.Zig
-import Malgo.Backend.Zig.Toolchain
 import Malgo.Backend.Go
 import Malgo.Backend.Go.Toolchain
 
@@ -115,8 +112,8 @@ def prebuildInterface (ws : Workspace) (cache : InterfaceCache) (path : System.F
 
 /-! ## Lowering to the sequent IRs (single module, unlinked)
 
-Mirrors Haskell `TestUtils`/`Query.Engine` for one module: ToFun → ToCore
-(runs saturate+specialize internally — not re-run here) → Flat → Join.
+Mirrors Haskell `TestUtils`/`Query.Engine` for one module: ToFun → ToCore →
+Flat → Join.
 Cross-module linking (concatenating Builtin/Prelude programs) comes with
 Eval integration; these produce the single module's IR, as the ToFun/ToCore
 specs dump. -/
@@ -166,7 +163,7 @@ def linkPrograms (progs : List Malgo.Sequent.Core.Join.Program) :
 srcModulePath ".mlg" src` in `Driver.compile`). Bare-name imports (`import
 Builtin`) resolve by searching the mirror, so evaluating
 `runtime/malgo/Builtin.mlg` once seeds it for later runs — the protocol
-`scripts/zig-golden.sh` and the selfhost scripts rely on. Resolves `modName`
+`scripts/go-golden.sh` and the selfhost scripts rely on. Resolves `modName`
 via the workspace (works for both `.artifact`- and `.moduleName`-keyed
 modules), independent of any particular IR representation. -/
 private def seedMirrorFor (ws : Workspace) (modName : ModuleName) : IO Unit := do
@@ -208,10 +205,9 @@ already-parsed module seeded into the engine's `cacheParsedModule` under its
 own resolved name, so `fetchLinkedProgram` starts from a cache hit instead
 of re-deriving the module's identity.
 
-`compileAndEval`/`compileScheme`/`compileZig`/`compileToNativeExecutable`
-(all four CLI entries below) share this exact parse+link+seed sequence —
-`linkForCli` is the one place it lives, so a future fix only has one call
-site to update. -/
+`compileAndEval`/`compileGo`/`compileToNativeExecutable` share this exact
+parse+link+seed sequence — `linkForCli` is the one place it lives, so a
+future fix only has one call site to update. -/
 private def linkForCli (ws : Workspace) (path : System.FilePath) :
     MalgoM (ModuleName × Malgo.Sequent.Core.Join.Program) := do
   let db ← MalgoM.io Malgo.Query.newQueryDB
@@ -240,35 +236,10 @@ def compileAndEval (flag : Flag) (path : System.FilePath) : IO UInt32 := do
     | .smallStep => Malgo.Sequent.Eval.evalProgram moduleName handlers linked
     | .bigStep => Malgo.Sequent.BigStepEval.bigStepEvalProgram moduleName handlers linked
 
-/-- CLI entry for `malgo eval --target scheme`: link exactly as
-`compileAndEval` but, instead of interpreting, emit the Scheme source for the
-linked Join program. Mirrors Haskell `Driver.compileFromAST`'s `TargetScheme`
-branch. -/
-def compileScheme (flag : Flag) (path : System.FilePath) : IO UInt32 := do
-  let ws ← Workspace.setup
-  MalgoM.run flag {} do
-    let (moduleName, linked) ← linkForCli ws path
-    MalgoM.io (IO.print (Malgo.Backend.Scheme.compileToScheme moduleName linked))
-  return 0
-
-/-- CLI entry for `malgo eval --target zig`: link exactly as `compileScheme`,
-then run the Zig lowering pipeline (`Malgo.Backend.Zig.compileToZigText`, which
-runs ClosureConv → Peephole → Perceus → Reuse, the linearity check, and Emit)
-and print the generated Zig source. Mirrors Haskell `Driver.compileFromAST`'s
-`TargetZig` branch. -/
-def compileZig (flag : Flag) (path : System.FilePath) : IO UInt32 := do
-  let ws ← Workspace.setup
-  MalgoM.run flag {} do
-    let (moduleName, linked) ← linkForCli ws path
-    let zigText ← Malgo.Backend.Zig.compileToZigText moduleName linked
-    MalgoM.io (IO.print zigText)
-  return 0
-
-/-- CLI entry for `malgo eval --target go`: link exactly as `compileScheme`,
-then lower the linked Join program straight to Go source text and print it.
-No pipeline in between — Go's closures and GC make closure conversion and
-reference counting unnecessary, so `Malgo.Backend.Go.compileToGo` is the
-whole backend. -/
+/-- CLI entry for `malgo eval --target go`: link exactly as
+`compileAndEval` but, instead of interpreting, lower the linked Join program
+straight to Go source text and print it. `Malgo.Backend.Go.compileToGo` is
+the whole backend. -/
 def compileGo (flag : Flag) (path : System.FilePath) : IO UInt32 := do
   let ws ← Workspace.setup
   MalgoM.run flag {} do
@@ -277,12 +248,10 @@ def compileGo (flag : Flag) (path : System.FilePath) : IO UInt32 := do
     MalgoM.io (IO.print goText)
   return 0
 
-/-- CLI entry for `malgo compile SOURCE -o OUT [--target zig|go]`: link, lower
-to the chosen backend's source text, and invoke that backend's toolchain to
-produce a native executable at `OUT`. Both toolchains keep their build caches
-under the workspace dir and leave the generated source next to `OUT` for
-inspection. `eval` and `scheme` are not native targets and are rejected by
-the CLI before reaching here. -/
+/-- CLI entry for `malgo compile SOURCE -o OUT [--target go]`: link, lower
+to Go source text, and invoke the Go toolchain to produce a native executable
+at `OUT`. The toolchain keeps its build cache under the workspace dir and
+leaves the generated source next to `OUT` for inspection. -/
 def compileToNativeExecutable (flag : Flag) (path : System.FilePath)
     (outPath : System.FilePath) (optMode : Malgo.Backend.OptMode) : IO UInt32 := do
   let ws ← Workspace.setup
@@ -293,15 +262,9 @@ def compileToNativeExecutable (flag : Flag) (path : System.FilePath)
       let goText ← Malgo.Backend.Go.compileToGo moduleName linked
       MalgoM.io (Malgo.Backend.Go.Toolchain.buildExecutable
         (toString ws.dir) goText outPath.toString optMode)
-    | .zig =>
-      let zigText ← Malgo.Backend.Zig.compileToZigText moduleName linked
-      let zigPath := outPath.toString ++ ".zig"
-      MalgoM.io (IO.FS.writeFile zigPath zigText)
-      MalgoM.io (Malgo.Backend.Zig.Toolchain.buildExecutable
-        (toString ws.dir) zigPath outPath.toString optMode)
-    | t =>
+    | .eval =>
       throw { passName := "Driver",
-              message := s!"{repr t} is not a native compilation target" }
+              message := "eval is not a native compilation target" }
   return 0
 
 end Malgo.Driver

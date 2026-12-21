@@ -34,7 +34,7 @@ The project is a language processor (parser, type checker, IR transforms, code g
 6. **Dependencies & Build Configuration**
    - `lakefile.toml` / `lean-toolchain` drift
    - `include_str` dependencies Lake does not track (see
-     `Malgo/Backend/Zig/Runtime.lean`)
+     `Malgo/Backend/Go/Runtime.lean`)
 7. **Test Coverage**
    - Missing `#guard` assertions on pure functions
    - Lack of golden tests for printers / formatters

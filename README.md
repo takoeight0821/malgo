@@ -8,9 +8,7 @@ A statically typed functional programming language.
 ## Requirements
 
 * [elan](https://github.com/leanprover/elan) to install the Lean toolchain pinned by `lean-toolchain`
-* Chez Scheme to evaluate with `--target scheme`
-* [Zig](https://ziglang.org/) 0.16 to evaluate or compile with `--target zig`
-* Go to evaluate or compile with `--target go`
+* Go to compile with `--target go`
 
 Tool versions are pinned in `mise.toml`.
 
@@ -38,7 +36,7 @@ Malgo/                 # Compiler modules, written in Lean 4
   Infer/               # Constraint-based type inference
   Sequent/             # Functional and sequent intermediate representations
   Query.lean, Query/   # Query database and memoized compilation engine
-  Backend/             # Scheme, Zig, and Go backends
+  Backend/             # Go backend
   Lint/                # Linter passes and diagnostics
   Debug/               # IR debugging and fingerprint utilities
   Cli.lean             # CLI implementation
@@ -52,7 +50,6 @@ test/
 docs/                 # Documentation and references
 examples/malgo/       # Example Malgo source files
 runtime/malgo/        # Runtime, standard library, and self-hosted compiler
-runtime/zig/          # Zig backend runtime
 runtime/go/           # Go backend runtime
 scripts/              # Development and CI scripts
 bench/                # Benchmarks and performance fixtures
@@ -65,8 +62,8 @@ The CLI provides interpreter and backend evaluation, native compilation,
 source linting, and a compiler trace:
 
 ```sh
-malgo eval SOURCE [--target eval|scheme|zig|go] [--eval-mode smallstep|bigstep]
-malgo compile SOURCE [-o OUT] [--target zig|go] [--opt debug|release-safe|release-fast]
+malgo eval SOURCE [--target eval|go] [--eval-mode smallstep|bigstep]
+malgo compile SOURCE [-o OUT] [--target go] [--opt debug|release-safe|release-fast]
 malgo lint SOURCE [--deny-warnings]
 malgo debug-trace SOURCE [-o trace.html] [--infer] [--malgo2025]
 ```
@@ -174,7 +171,7 @@ This project uses [mise](https://github.com/jdx/mise) for managing development t
 
 ### Toolchain
 - **Lean 4** (via elan; version pinned by `lean-toolchain`)
-- **Zig** 0.16 (pinned in `mise.toml`; the native backend's toolchain)
+- **Go** (pinned in `mise.toml`; the native backend's toolchain)
 - **watchexec** (for file watching)
 - **git-chglog** (for changelog generation)
 
@@ -186,11 +183,10 @@ Run these with `mise run <task>`:
 - `test` — Run the test suite. Filter with `-- --match <pattern>`.
 - `exec` — Run the compiler (`-- eval examples/malgo/Hello.mlg`).
 - `cli-gate` — Drive the CLI over the whole corpus.
-- `zig-golden`, `go-golden` — Compare backend output with the interpreter.
+- `go-golden` — Compare backend output with the interpreter.
 - `selfhost-golden`, `selfhost-level2` — Run the two self-hosting levels.
 - `lint-sources` — Lint every `.mlg` under `examples/`, `test/testcases/` and `runtime/`.
-- `zig-deep-recursion`, `go-deep-recursion` — Verify backend recursion behavior.
-- `perf-baseline` — Check deterministic runtime performance counters.
+- `go-deep-recursion` — Verify backend recursion behavior.
 - `changelog` — Generate the changelog using `git-chglog`.
 
 See `mise.toml` for more details and customization.

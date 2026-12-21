@@ -4,15 +4,6 @@ gh = "latest"
 node = "latest"
 npm = "latest"
 hyperfine = "latest"
-# Pinned, matching CI (.github/workflows/lean.yml's lean-scheme-golden job
-# installs this same version via mise, not apt -- Ubuntu's apt package
-# tracks its own release cadence, not Chez's upstream version numbers, so
-# only a mise-sourced pin keeps local dev and CI on the identical binary).
-# Bump deliberately, re-running the full scheme-golden sweep.
-chezscheme = "10.4.1"
-# Pinned: Zig minor releases break std (e.g. std.Io churn between 0.15 and
-# 0.16). Bump deliberately, re-running the full zig-golden sweep.
-zig = "0.16.0"
 # Pinned so local dev and CI compile the generated Go with the identical
 # toolchain. The generated go.mod names an older floor on purpose (see
 # Backend/Go/Toolchain.lean's `goDirective`) so a build never tries to
@@ -27,12 +18,9 @@ description = "Install elan (Lean toolchain manager); the toolchain itself is pi
 run = "command -v elan >/dev/null 2>&1 || curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none"
 
 [tasks.bust-runtime]
-description = "Force a re-embed of the Zig and Go runtimes (Lake does not reliably track include_str)"
+description = "Force a re-embed of the Go runtime (Lake does not reliably track include_str)"
 run = """
-rm -f .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.olean \
-      .lake/build/lib/lean/Malgo/Backend/Zig/Runtime.trace \
-      .lake/build/ir/Malgo/Backend/Zig/Runtime.c \
-      .lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
+rm -f .lake/build/lib/lean/Malgo/Backend/Go/Runtime.olean \
       .lake/build/lib/lean/Malgo/Backend/Go/Runtime.trace \
       .lake/build/ir/Malgo/Backend/Go/Runtime.c
 """
@@ -75,34 +63,15 @@ description = "Lint every .mlg under examples/, test/testcases/ and runtime/"
 depends = ["build"]
 run = "bash scripts/lint-sources.sh examples/malgo test/testcases runtime/malgo"
 
-[tasks.zig-runtime-test]
-description = "Run the Zig runtime's own unit tests"
-run = "bash scripts/zig-runtime-test.sh"
-
-[tasks.zig-golden]
-description = "Run Zig backend golden parity sweep (byte parity + leak gate)"
-depends = ["build"]
-run = "bash scripts/zig-golden.sh"
-
-[tasks.zig-deep-recursion]
-description = "Run Zig backend deep-recursion gate (18.8M dispatches; #360 regression)"
-depends = ["build"]
-run = "bash scripts/zig-deep-recursion.sh"
-
 [tasks.go-golden]
 description = "Run Go backend golden parity sweep (byte parity + panic gate)"
 depends = ["build"]
 run = "bash scripts/go-golden.sh"
 
 [tasks.go-deep-recursion]
-description = "Run Go backend deep-recursion gate (18.8M dispatches; trampoline regression)"
+description = "Run Go backend deep-recursion gate (trampoline regression)"
 depends = ["build"]
 run = "bash scripts/go-deep-recursion.sh"
-
-[tasks.perf-baseline]
-description = "Compare MALGO_RC_STATS counters against bench/perf-baseline.json (#385); -- --tier=all --update to reseed"
-depends = ["build"]
-run = "bash scripts/perf-baseline.sh"
 
 [tasks.exec]
 description = "Run the compiler (extra args after --, e.g. mise run exec -- eval examples/malgo/Hello.mlg)"

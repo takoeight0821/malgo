@@ -440,7 +440,6 @@ def renderType {p : Syntax.Phase} [RenderId (Syntax.XId p)] : Syntax.Ty p → Do
       (match rowTail with | some r => [atom "|" <+> renderType r] | none => []))
   | .block _ t => block (renderType t)
   | .bottom _ => atom "!"
-  | .tilde _ t => atom "~" ++ renderType t
   | .variant _ cases rowTail =>
     list ((cases.attach.map fun ⟨kts, hkts⟩ =>
         fromString kts.1 ++ renderArgs (kts.2.attach.map fun ⟨t, ht⟩ => renderType t)) ++
@@ -542,3 +541,4 @@ def renderBindGroup (bg : Syntax.BindGroup .rename) : String :=
     (bg.scDefs.flatMap (fun grp => grp.map (fun (_, f, e) => renderScDef f e)))
 
 end Malgo.Debug.PrettyIR
+

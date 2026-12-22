@@ -132,7 +132,6 @@ def getTyVars : Ty .parse → Std.TreeSet String
     | none => base
   | .block _ t => getTyVars t
   | .bottom _ => {}
-  | .tilde _ t => getTyVars t
   | .variant _ cases rowTail =>
     let base := cases.foldl (fun acc kts => acc.merge (kts.2.foldl (fun a x => a.merge (getTyVars x)) {})) {}
     match rowTail with
@@ -266,7 +265,6 @@ partial def rnType : Ty .parse → RnM (Ty .rename)
     pure (.record pos kts' rowTail')
   | .block pos t => do pure (.arr pos (.tuple pos []) (← rnType t))
   | .bottom pos => pure (.bottom pos)
-  | .tilde pos t => do pure (.tilde pos (← rnType t))
   | .variant pos cases rowTail => do
     let cases' ← cases.mapM (fun (k, ts) => do pure (k, ← ts.mapM rnType))
     let rowTail' ← rowTail.mapM rnType
@@ -580,3 +578,4 @@ def pass (loadInterface : ModuleName → MalgoM Interface)
   return ({ moduleName := modName, moduleDefinition := makeBindGroup ds' }, rnState)
 
 end Malgo.Rename
+

@@ -391,7 +391,7 @@ def ident : P String := lexeme do
 def operatorChar : P Char := oneOf "+-*/\\%=><:;|&!#."
 
 def reservedOperators : List String :=
-  ["=>", "=", ":", "|", "->", ";", ".", ",", "!", "#|", "|#", "~"]
+  ["=>", "=", ":", "|", "->", ";", ".", ",", "!", "#|", "|#"]
 
 def reservedOperator (w : String) : P Unit :=
   if reservedOperators.contains w then
@@ -481,3 +481,4 @@ def float : P Float := do
 end P
 
 end Malgo.Parser
+

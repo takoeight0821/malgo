@@ -40,7 +40,6 @@ Malgo/                 # Compiler modules, written in Lean 4
   Lint/                # Linter passes and diagnostics
   Debug/               # IR debugging and fingerprint utilities
   Cli.lean             # CLI implementation
-Malgo.lean             # Library root module
 Main.lean              # CLI executable entry point
 test/
   Test/                # Lean test modules and test runner

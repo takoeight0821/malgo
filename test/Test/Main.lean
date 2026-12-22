@@ -1462,4 +1462,3 @@ def main (args : List String) : IO UInt32 := do
         && parserFailures == 0 && panicFailures == 0
         && primitiveCoverageFailures == 0
       then 0 else 1)
-

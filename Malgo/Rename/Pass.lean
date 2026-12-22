@@ -578,4 +578,3 @@ def pass (loadInterface : ModuleName → MalgoM Interface)
   return ({ moduleName := modName, moduleDefinition := makeBindGroup ds' }, rnState)
 
 end Malgo.Rename
-

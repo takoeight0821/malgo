@@ -541,4 +541,3 @@ def renderBindGroup (bg : Syntax.BindGroup .rename) : String :=
     (bg.scDefs.flatMap (fun grp => grp.map (fun (_, f, e) => renderScDef f e)))
 
 end Malgo.Debug.PrettyIR
-

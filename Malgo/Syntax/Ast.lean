@@ -489,4 +489,3 @@ def makeBindGroup [Ord (XId p)] [BEq (XId p)] (ds : List (Decl p)) : BindGroup p
       | _ => none }
 
 end Malgo.Syntax
-

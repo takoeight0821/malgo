@@ -481,4 +481,3 @@ def float : P Float := do
 end P
 
 end Malgo.Parser
-

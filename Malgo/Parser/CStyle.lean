@@ -660,4 +660,3 @@ def parseCStyle (sourceName : String) (input : String) : Except PError (Module .
   P.run (do let m ← pModule; P.eof; pure m) sourceName input
 
 end Malgo.Parser
-

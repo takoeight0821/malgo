@@ -318,4 +318,3 @@ def pass (moduleName : ModuleName) (importedEnv : TyEnv) (bg : BindGroup .rename
   pure (bg, finalEnv)
 
 end Malgo.Infer
-

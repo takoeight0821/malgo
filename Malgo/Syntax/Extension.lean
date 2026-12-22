@@ -159,4 +159,3 @@ abbrev XForeign : Phase → Type
 abbrev XImport (_ : Phase) : Type := Range
 
 end Malgo.Syntax
-

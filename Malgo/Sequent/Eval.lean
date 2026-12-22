@@ -833,6 +833,12 @@ partial def evalConsumer (env : Env) : JConsumer → Value → EvalM Unit
     match given with
     | .function fenv parameters statement =>
       evalStatement (extendEnv' (parameters.zip (ps ++ cs)) fenv) statement
+    | .consumer k =>
+      -- Applying a captured continuation (`goto(v, k)`): abortive jump.
+      -- The return consumer in `consumers` is discarded.
+      match ps with
+      | [value] => applyConsumerK k value
+      | _ => throw (.expectFunction range given)
     | _ => throw (.expectFunction range given)
   | .project range field consumer, given => do
     let covalue ← lookupEnv env range consumer

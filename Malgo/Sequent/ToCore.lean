@@ -54,6 +54,12 @@ partial def toStatement (mn : ModuleName) (expr : F.Expr) (consumer : C.Consumer
     let branches' ← branches.mapM (convertBranch mn consumer)
     toStatement mn scrutinee (.select range branches')
   | .invoke range name => pure (.invoke range name consumer)
+  | .fix range name e => do
+    -- `label k e`: bind `k` to the current consumer value itself, so the
+    -- captured continuation is the real (re-runnable) consumer closure,
+    -- uniformly in statement and producer position.
+    let body ← toStatement mn e consumer
+    pure (.cut (.mu range name body) consumer)
   | _ => do
     let p ← toProducer mn expr
     pure (.cut p consumer)
@@ -74,9 +80,10 @@ partial def toProducer (mn : ModuleName) : F.Expr → MalgoM C.Producer
       let body ← toStatement mn e (.label range ret)
       pure (k, ret, body))
     pure (.object range fields')
-  | .fix range name e => do
-    let body ← toStatement mn e (.label range name)
-    pure (.mu range name body)
+  | e@(.fix range _ _) => do
+    let ret ← newTemporalId mn "return"
+    let s ← toStatement mn e (.label range ret)
+    pure (.«do» range ret s)
   | e@(.«let» range _ _ _) => do
     let ret ← newTemporalId mn "return"
     let s ← toStatement mn e (.label range ret)

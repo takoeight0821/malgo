@@ -43,6 +43,7 @@ data Expr
   | ExField(Expr, String)     -- field projection: expr.name
   | ExRecord(List ExprField)  -- record literal: { x = e }
   | ExLet(String, Expr, Expr) -- let x = val; body
+  | ExLabel(String, Expr)     -- label k body (abortive continuation capture)
   | ExTuple(List Expr)        -- tuple: (e1, e2, ...)
   | ExUnit                    -- unit: ()
 
@@ -140,6 +141,7 @@ def showExpr = {
   (ExField e field) -> appendString (showExpr e) (appendString "." field),
   (ExRecord fs)    -> appendString "{ " (appendString (intercalate ", " (mapList showExprField fs)) " }"),
   (ExLet x v body) -> appendString "let " (appendString x (appendString " = " (appendString (showExpr v) (appendString "; " (showExpr body))))),
+  (ExLabel name body) -> appendString "label " (appendString name (appendString " " (showExpr body))),
   (ExTuple es)     -> appendString "(" (appendString (intercalate ", " (mapList showExpr es)) ")"),
   ExUnit           -> "()"
 }

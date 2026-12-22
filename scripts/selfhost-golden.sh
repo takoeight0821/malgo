@@ -92,11 +92,7 @@ log "native compilation done"
 # (which -- unlike this script and the Lean-side harness -- follows imports
 # transitively rather than through a fixed module list): see
 # scripts/cli-gate.sh's diamond-use check.
-# LabelGoto exercises abortive multi-shot continuations (#507). The
-# self-hosted evaluator is direct-style (label desugars to the identity
-# function in its parser), so it cannot express capture/escape/multi-shot
-# without a CPS rewrite; excluded until then.
-skip_cases=("TaggedRecordCrossModuleDef" "TaggedRecordDiamondDef" "TaggedRecordDiamondMid" "LabelGoto")
+skip_cases=("TaggedRecordCrossModuleDef" "TaggedRecordDiamondDef" "TaggedRecordDiamondMid")
 
 cases=()
 while IFS= read -r case_name; do

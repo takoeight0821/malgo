@@ -733,13 +733,14 @@ def parseAtom = { ftable ts ->
   }
 }
 
+-- `label k body` captures the continuation of the label expression as an
+-- abortive, multi-shot continuation bound to k (#507). It is kept as its
+-- own AST node; Eval implements it with the host language's label/goto.
 def parseLabelExpr : List FixityEntry -> List Token -> Either String {val: Expr, rest: List Token}
 def parseLabelExpr = { ftable ts ->
   bindRight (eatIdent ts) { {.val -> name, .rest -> ts2} ->
     bindRight (parseApp ftable ts2) { {.val -> body, .rest -> ts3} ->
-      let valueName = "__label_value";
-      let identity = ExCase(Cons (ExArm(Cons (PatVar valueName) Nil, ExVar valueName)) Nil);
-      Right {.val -> ExLet(name, identity, body), .rest -> ts3}
+      Right {.val -> ExLabel(name, body), .rest -> ts3}
     }
   }
 }
@@ -880,9 +881,20 @@ def parseTupleOrGroupedExpr = { ftable e ts ->
     }
     { if (isNextOpStr ":" ts)
         { bindRight (skipAscriptionToRParen 0i32 ts) { ts2 -> Right {.val -> e, .rest -> ts2} } }
-        { bindRight (expectRParen ts) { ts2 ->
-            Right {.val -> e, .rest -> ts2}
-          }
+        { if (isNextOpStr ";" ts)
+            -- Sequence inside parens: (e; stmts)
+            { bindRight (nextTok ts) { {.rest -> ts2} ->
+                bindRight (parseStmts ftable ts2) { {.val -> body, .rest -> ts3} ->
+                  bindRight (expectRParen ts3) { ts4 ->
+                    Right {.val -> ExLet("_", e, body), .rest -> ts4}
+                  }
+                }
+              }
+            }
+            { bindRight (expectRParen ts) { ts2 ->
+                Right {.val -> e, .rest -> ts2}
+              }
+            }
         }
     }
 }

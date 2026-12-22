@@ -9,19 +9,22 @@ def printI64 =
       }
   }
 
-def captureContinuationShape =
+def earlyExit =
   fn {
-    x ->
+    _ ->
       {
-        label k . goto x k
+        label k . {
+          let _ = goto 1L k
+          2L
+        }
       }
   }
 
-def nestedNonLocalShape =
+def nestedExit =
   fn {
-    x ->
+    _ ->
       {
-        label exit . (label inner . (goto x exit))
+        label outer . (label inner . goto 3L outer)
       }
   }
 
@@ -46,13 +49,37 @@ def passThroughLabel =
       }
   }
 
+def producerLabel =
+  fn {
+    _ ->
+      {
+        printI64(label k . goto 8L k)
+      }
+  }
+
 def main =
   fn {
     _ ->
       {
-        printI64(passThroughLabel(6L))
+        printI64(earlyExit(0L))
+        printI64(nestedExit(0L))
         printI64(viaFunctionGoto(7L))
-        printI64(label k . 8L)
+        printI64(passThroughLabel(6L))
+        producerLabel(0L)
+        let (k, n) = label k . goto (k, 0L) k
+        fn {
+          0L ->
+            {
+              {
+                printI64(10L)
+                goto (k, 1L) k
+              }
+            } |
+          _ ->
+            {
+              printI64(11L)
+            }
+        }(n)
       }
   }
 
@@ -61,12 +88,12 @@ import runtime/malgo/Builtin.mlg
 
 def viaFunctionGoto =
   fn {
-    x#6 ->
+    x#7 ->
       {
-        goto x#6 fn {
-          y#7 ->
+        goto x#7 fn {
+          y#8 ->
             {
-              y#7
+              y#8
             }
         }
       }
@@ -80,385 +107,653 @@ def printI64 =
       }
   }
 
-def passThroughLabel =
+def producerLabel =
   fn {
-    x#8 ->
+    _#11 ->
       {
-        label k#9 . x#8
+        printI64(label k#12 . goto 8L k#12)
       }
   }
 
-def nestedNonLocalShape =
+def passThroughLabel =
   fn {
-    x#3 ->
+    x#9 ->
       {
-        label exit#4 . (label inner#5 . (goto x#3 exit#4))
+        label k#10 . x#9
+      }
+  }
+
+def nestedExit =
+  fn {
+    _#4 ->
+      {
+        label outer#5 . (label inner#6 . goto 3L outer#5)
+      }
+  }
+
+def earlyExit =
+  fn {
+    _#1 ->
+      {
+        label k#2 . {
+          let _#3 = goto 1L k#2
+          2L
+        }
       }
   }
 
 def main =
   fn {
-    _#10 ->
+    _#13 ->
       {
-        printI64(passThroughLabel(6L))
+        printI64(earlyExit(0L))
+        printI64(nestedExit(0L))
         printI64(viaFunctionGoto(7L))
-        printI64(label k#11 . 8L)
-      }
-  }
-
-def captureContinuationShape =
-  fn {
-    x#1 ->
-      {
-        label k#2 . goto x#1 k#2
+        printI64(passThroughLabel(6L))
+        producerLabel(0L)
+        fn {
+          (k#15, n#16) ->
+            {
+              fn {
+                0L ->
+                  {
+                    {
+                      printI64(10L)
+                      goto (k#15, 1L) k#15
+                    }
+                  } |
+                _#17 ->
+                  {
+                    printI64(11L)
+                  }
+              }(n#16)
+            }
+        }(label k#14 . goto (k#14, 0L) k#14)
       }
   }
 
 === ToFun ===
 def viaFunctionGoto =
-  \param$12 ->
-    case param$12 of {
-      x#6 ->
-        \param$13 ->
-          case param$13 of {
-            y#7 -> y#7
-          }(x#6)
+  \param$18 ->
+    case param$18 of {
+      x#7 ->
+        \param$19 ->
+          case param$19 of {
+            y#8 -> y#8
+          }(x#7)
     }
 
 def printI64 =
-  \param$14 ->
-    case param$14 of {
+  \param$20 ->
+    case param$20 of {
       x#0 -> invoke printString#(invoke toStringInt64#(x#0))
     }
 
-def passThroughLabel =
-  \param$15 ->
-    case param$15 of {
-      x#8 -> fix k#9 = x#8
+def producerLabel =
+  \param$21 ->
+    case param$21 of {
+      _#11 -> invoke printI64(fix k#12 = k#12(8L))
     }
 
-def nestedNonLocalShape =
-  \param$16 ->
-    case param$16 of {
-      x#3 -> fix exit#4 = fix inner#5 = exit#4(x#3)
+def passThroughLabel =
+  \param$22 ->
+    case param$22 of {
+      x#9 -> fix k#10 = x#9
+    }
+
+def nestedExit =
+  \param$23 ->
+    case param$23 of {
+      _#4 -> fix outer#5 = fix inner#6 = outer#5(3L)
+    }
+
+def earlyExit =
+  \param$24 ->
+    case param$24 of {
+      _#1 -> fix k#2 = let _#3 = k#2(1L) in 2L
     }
 
 def main =
-  \param$17 ->
-    case param$17 of {
-      _#10 ->
-        \tmp$18 ->
-          \tmp$19 ->
-            invoke printI64( fix k#11 =
-              8L )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )
-    }
-
-def captureContinuationShape =
-  \param$20 ->
-    case param$20 of {
-      x#1 -> fix k#2 = k#2(x#1)
+  \param$25 ->
+    case param$25 of {
+      _#13 ->
+        \tmp$26 ->
+          \tmp$27 ->
+            \tmp$28 ->
+              \tmp$29 ->
+                \tmp$30 ->
+                  \param$31 ->
+                    case param$31 of {
+                      Tuple(k#15, n#16) ->
+                        \param$32 ->
+                          case param$32 of {
+                            0L ->
+                              \tmp$33 ->
+                                k#15(Tuple(k#15, 1L))(invoke printI64(10L))
+                            _#17 -> invoke printI64(11L)
+                          }(n#16)
+                    }( fix k#14 =
+                    k#14( Tuple( k#14
+                    , 0L ) ) )( invoke producerLabel( 0L ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke nestedExit( 0L ) ) )( invoke printI64( invoke earlyExit( 0L ) ) )
     }
 
 === ToCore ===
-def viaFunctionGoto(return$21) =
-  \param$12 return$22 . {
-    param$12 ~ select {
-      x#6 ->
-        \param$13 return$23 . {
-          param$13 ~ select {
-            y#7 -> y#7 ~ return$23
+def viaFunctionGoto(return$34) =
+  \param$18 return$35 . {
+    param$18 ~ select {
+      x#7 ->
+        \param$19 return$36 . {
+          param$19 ~ select {
+            y#8 -> y#8 ~ return$36
           }
-        } ~ (x#6, return$22)
+        } ~ (x#7, return$35)
     }
-  } ~ return$21
+  } ~ return$34
 
-def printI64(return$24) =
-  \param$14 return$25 . {
-    param$14 ~ select {
-      x#0 ->
-        invoke printString# ~ ( do return$26 . {
-          invoke toStringInt64# ~ (x#0, return$26)
-        }
-        , return$25 )
-    }
-  } ~ return$24
-
-def passThroughLabel(return$27) =
-  \param$15 return$28 . {
-    param$15 ~ select {
-      x#8 ->
-        mu k#9 . {
-          x#8 ~ k#9
-        } ~ return$28
-    }
-  } ~ return$27
-
-def nestedNonLocalShape(return$29) =
-  \param$16 return$30 . {
-    param$16 ~ select {
-      x#3 ->
-        mu exit#4 . {
-          mu inner#5 . {
-            exit#4 ~ (x#3, inner#5)
-          } ~ exit#4
-        } ~ return$30
-    }
-  } ~ return$29
-
-def main(return$31) =
-  \param$17 return$32 . {
-    param$17 ~ select {
-      _#10 ->
-        \tmp$18 return$35 . {
-          \tmp$19 return$38 . {
-            invoke printI64 ~ ( mu k#11 . {
-              8L ~ k#11
-            }
-            , return$38 )
-          } ~ ( do return$36 . {
-            invoke printI64 ~ ( do return$37 . {
-              invoke viaFunctionGoto ~ (7L, return$37)
-            }
-            , return$36 )
-          }
-          , return$35 )
-        } ~ ( do return$33 . {
-          invoke printI64 ~ ( do return$34 . {
-            invoke passThroughLabel ~ (6L, return$34)
-          }
-          , return$33 )
-        }
-        , return$32 )
-    }
-  } ~ return$31
-
-def captureContinuationShape(return$39) =
-  \param$20 return$40 . {
+def printI64(return$37) =
+  \param$20 return$38 . {
     param$20 ~ select {
-      x#1 ->
-        mu k#2 . {
-          k#2 ~ (x#1, k#2)
-        } ~ return$40
+      x#0 ->
+        invoke printString# ~ ( do return$39 . {
+          invoke toStringInt64# ~ (x#0, return$39)
+        }
+        , return$38 )
     }
-  } ~ return$39
+  } ~ return$37
+
+def producerLabel(return$40) =
+  \param$21 return$41 . {
+    param$21 ~ select {
+      _#11 ->
+        invoke printI64 ~ ( do return$42 . {
+          mu k#12 . {
+            k#12 ~ (8L, return$42)
+          } ~ return$42
+        }
+        , return$41 )
+    }
+  } ~ return$40
+
+def passThroughLabel(return$43) =
+  \param$22 return$44 . {
+    param$22 ~ select {
+      x#9 ->
+        mu k#10 . {
+          x#9 ~ return$44
+        } ~ return$44
+    }
+  } ~ return$43
+
+def nestedExit(return$45) =
+  \param$23 return$46 . {
+    param$23 ~ select {
+      _#4 ->
+        mu outer#5 . {
+          mu inner#6 . {
+            outer#5 ~ (3L, return$46)
+          } ~ return$46
+        } ~ return$46
+    }
+  } ~ return$45
+
+def earlyExit(return$47) =
+  \param$24 return$48 . {
+    param$24 ~ select {
+      _#1 ->
+        mu k#2 . {
+          k#2 ~ ( 1L
+          , then _#3 -> {
+            2L ~ return$48
+          } )
+        } ~ return$48
+    }
+  } ~ return$47
+
+def main(return$49) =
+  \param$25 return$50 . {
+    param$25 ~ select {
+      _#13 ->
+        \tmp$26 return$53 . {
+          \tmp$27 return$56 . {
+            \tmp$28 return$59 . {
+              \tmp$29 return$62 . {
+                \tmp$30 return$64 . {
+                  \param$31 return$66 . {
+                    param$31 ~ select {
+                      Tuple(k#15, n#16) ->
+                        \param$32 return$67 . {
+                          param$32 ~ select {
+                            0L ->
+                              \tmp$33 return$69 . {
+                                k#15 ~ (Tuple(k#15, 1L), return$69)
+                              } ~ ( do return$68 . {
+                                invoke printI64 ~ (10L, return$68)
+                              }
+                              , return$67 )
+                            _#17 -> invoke printI64 ~ (11L, return$67)
+                          }
+                        } ~ (n#16, return$66)
+                    }
+                  } ~ ( do return$65 . {
+                    mu k#14 . {
+                      k#14 ~ (Tuple(k#14, 0L), return$65)
+                    } ~ return$65
+                  }
+                  , return$64 )
+                } ~ ( do return$63 . {
+                  invoke producerLabel ~ (0L, return$63)
+                }
+                , return$62 )
+              } ~ ( do return$60 . {
+                invoke printI64 ~ ( do return$61 . {
+                  invoke passThroughLabel ~ (6L, return$61)
+                }
+                , return$60 )
+              }
+              , return$59 )
+            } ~ ( do return$57 . {
+              invoke printI64 ~ ( do return$58 . {
+                invoke viaFunctionGoto ~ (7L, return$58)
+              }
+              , return$57 )
+            }
+            , return$56 )
+          } ~ ( do return$54 . {
+            invoke printI64 ~ ( do return$55 . {
+              invoke nestedExit ~ (0L, return$55)
+            }
+            , return$54 )
+          }
+          , return$53 )
+        } ~ ( do return$51 . {
+          invoke printI64 ~ ( do return$52 . {
+            invoke earlyExit ~ (0L, return$52)
+          }
+          , return$51 )
+        }
+        , return$50 )
+    }
+  } ~ return$49
 
 === Flat ===
-def viaFunctionGoto(return$21) =
-  \param$12 return$22 . {
-    param$12 ~ select {
-      x#6 ->
-        \param$13 return$23 . {
-          param$13 ~ select {
-            y#7 -> y#7 ~ return$23
+def viaFunctionGoto(return$34) =
+  \param$18 return$35 . {
+    param$18 ~ select {
+      x#7 ->
+        \param$19 return$36 . {
+          param$19 ~ select {
+            y#8 -> y#8 ~ return$36
           }
-        } ~ (x#6, return$22)
+        } ~ (x#7, return$35)
     }
-  } ~ return$21
+  } ~ return$34
 
-def printI64(return$24) =
-  \param$14 return$25 . {
-    param$14 ~ select {
-      x#0 ->
-        invoke printString# ~ then outer$41 -> {
-          join return$26 = then inner$42 -> {
-            outer$41 ~ (inner$42, return$25)
-          }
-          in invoke toStringInt64# ~ (x#0, return$26)
-        }
-    }
-  } ~ return$24
-
-def passThroughLabel(return$27) =
-  \param$15 return$28 . {
-    param$15 ~ select {
-      x#8 ->
-        mu k#9 . {
-          x#8 ~ k#9
-        } ~ return$28
-    }
-  } ~ return$27
-
-def nestedNonLocalShape(return$29) =
-  \param$16 return$30 . {
-    param$16 ~ select {
-      x#3 ->
-        mu exit#4 . {
-          mu inner#5 . {
-            exit#4 ~ (x#3, inner#5)
-          } ~ exit#4
-        } ~ return$30
-    }
-  } ~ return$29
-
-def main(return$31) =
-  \param$17 return$32 . {
-    param$17 ~ select {
-      _#10 ->
-        \tmp$18 return$35 . {
-          \tmp$19 return$38 . {
-            invoke printI64 ~ then outer$43 -> {
-              mu k#11 . {
-                8L ~ k#11
-              } ~ then inner$44 -> {
-                outer$43 ~ (inner$44, return$38)
-              }
-            }
-          } ~ then outer$45 -> {
-            join return$36 = then inner$46 -> {
-              outer$45 ~ (inner$46, return$35)
-            }
-            in invoke printI64 ~ then outer$47 -> {
-              join return$37 = then inner$48 -> {
-                outer$47 ~ (inner$48, return$36)
-              }
-              in invoke viaFunctionGoto ~ (7L, return$37)
-            }
-          }
-        } ~ then outer$49 -> {
-          join return$33 = then inner$50 -> {
-            outer$49 ~ (inner$50, return$32)
-          }
-          in invoke printI64 ~ then outer$51 -> {
-            join return$34 = then inner$52 -> {
-              outer$51 ~ (inner$52, return$33)
-            }
-            in invoke passThroughLabel ~ (6L, return$34)
-          }
-        }
-    }
-  } ~ return$31
-
-def captureContinuationShape(return$39) =
-  \param$20 return$40 . {
+def printI64(return$37) =
+  \param$20 return$38 . {
     param$20 ~ select {
-      x#1 ->
-        mu k#2 . {
-          k#2 ~ (x#1, k#2)
-        } ~ return$40
+      x#0 ->
+        invoke printString# ~ then outer$70 -> {
+          join return$39 = then inner$71 -> {
+            outer$70 ~ (inner$71, return$38)
+          }
+          in invoke toStringInt64# ~ (x#0, return$39)
+        }
     }
-  } ~ return$39
+  } ~ return$37
+
+def producerLabel(return$40) =
+  \param$21 return$41 . {
+    param$21 ~ select {
+      _#11 ->
+        invoke printI64 ~ then outer$72 -> {
+          join return$42 = then inner$73 -> {
+            outer$72 ~ (inner$73, return$41)
+          }
+          in mu k#12 . {
+            k#12 ~ (8L, return$42)
+          } ~ return$42
+        }
+    }
+  } ~ return$40
+
+def passThroughLabel(return$43) =
+  \param$22 return$44 . {
+    param$22 ~ select {
+      x#9 ->
+        mu k#10 . {
+          x#9 ~ return$44
+        } ~ return$44
+    }
+  } ~ return$43
+
+def nestedExit(return$45) =
+  \param$23 return$46 . {
+    param$23 ~ select {
+      _#4 ->
+        mu outer#5 . {
+          mu inner#6 . {
+            outer#5 ~ (3L, return$46)
+          } ~ return$46
+        } ~ return$46
+    }
+  } ~ return$45
+
+def earlyExit(return$47) =
+  \param$24 return$48 . {
+    param$24 ~ select {
+      _#1 ->
+        mu k#2 . {
+          k#2 ~ ( 1L
+          , then _#3 -> {
+            2L ~ return$48
+          } )
+        } ~ return$48
+    }
+  } ~ return$47
+
+def main(return$49) =
+  \param$25 return$50 . {
+    param$25 ~ select {
+      _#13 ->
+        \tmp$26 return$53 . {
+          \tmp$27 return$56 . {
+            \tmp$28 return$59 . {
+              \tmp$29 return$62 . {
+                \tmp$30 return$64 . {
+                  \param$31 return$66 . {
+                    param$31 ~ select {
+                      Tuple(k#15, n#16) ->
+                        \param$32 return$67 . {
+                          param$32 ~ select {
+                            0L ->
+                              \tmp$33 return$69 . {
+                                k#15 ~ (Tuple(k#15, 1L), return$69)
+                              } ~ then outer$74 -> {
+                                join return$68 = then inner$75 -> {
+                                  outer$74 ~ (inner$75, return$67)
+                                }
+                                in invoke printI64 ~ (10L, return$68)
+                              }
+                            _#17 -> invoke printI64 ~ (11L, return$67)
+                          }
+                        } ~ (n#16, return$66)
+                    }
+                  } ~ then outer$76 -> {
+                    join return$65 = then inner$77 -> {
+                      outer$76 ~ (inner$77, return$64)
+                    }
+                    in mu k#14 . {
+                      k#14 ~ (Tuple(k#14, 0L), return$65)
+                    } ~ return$65
+                  }
+                } ~ then outer$78 -> {
+                  join return$63 = then inner$79 -> {
+                    outer$78 ~ (inner$79, return$62)
+                  }
+                  in invoke producerLabel ~ (0L, return$63)
+                }
+              } ~ then outer$80 -> {
+                join return$60 = then inner$81 -> {
+                  outer$80 ~ (inner$81, return$59)
+                }
+                in invoke printI64 ~ then outer$82 -> {
+                  join return$61 = then inner$83 -> {
+                    outer$82 ~ (inner$83, return$60)
+                  }
+                  in invoke passThroughLabel ~ (6L, return$61)
+                }
+              }
+            } ~ then outer$84 -> {
+              join return$57 = then inner$85 -> {
+                outer$84 ~ (inner$85, return$56)
+              }
+              in invoke printI64 ~ then outer$86 -> {
+                join return$58 = then inner$87 -> {
+                  outer$86 ~ (inner$87, return$57)
+                }
+                in invoke viaFunctionGoto ~ (7L, return$58)
+              }
+            }
+          } ~ then outer$88 -> {
+            join return$54 = then inner$89 -> {
+              outer$88 ~ (inner$89, return$53)
+            }
+            in invoke printI64 ~ then outer$90 -> {
+              join return$55 = then inner$91 -> {
+                outer$90 ~ (inner$91, return$54)
+              }
+              in invoke nestedExit ~ (0L, return$55)
+            }
+          }
+        } ~ then outer$92 -> {
+          join return$51 = then inner$93 -> {
+            outer$92 ~ (inner$93, return$50)
+          }
+          in invoke printI64 ~ then outer$94 -> {
+            join return$52 = then inner$95 -> {
+              outer$94 ~ (inner$95, return$51)
+            }
+            in invoke earlyExit ~ (0L, return$52)
+          }
+        }
+    }
+  } ~ return$49
 
 === Join ===
-def viaFunctionGoto(return$21) =
-  \param$12 return$22 . {
-    join select$55 = select {
-      x#6 ->
-        join apply$54 = (x#6, return$22)
-        in \param$13 return$23 . {
-          join select$53 = select {
-            y#7 -> y#7 ~ return$23
+def viaFunctionGoto(return$34) =
+  \param$18 return$35 . {
+    join select$98 = select {
+      x#7 ->
+        join apply$97 = (x#7, return$35)
+        in \param$19 return$36 . {
+          join select$96 = select {
+            y#8 -> y#8 ~ return$36
           }
-          in param$13 ~ select$53
-        } ~ apply$54
+          in param$19 ~ select$96
+        } ~ apply$97
     }
-    in param$12 ~ select$55
-  } ~ return$21
+    in param$18 ~ select$98
+  } ~ return$34
 
-def printI64(return$24) =
-  \param$14 return$25 . {
-    join select$59 = select {
+def printI64(return$37) =
+  \param$20 return$38 . {
+    join select$102 = select {
       x#0 ->
-        join then$58 = then outer$41 -> {
-          join return$26 = then inner$42 -> {
-            join apply$57 = (inner$42, return$25)
-            in outer$41 ~ apply$57
+        join then$101 = then outer$70 -> {
+          join return$39 = then inner$71 -> {
+            join apply$100 = (inner$71, return$38)
+            in outer$70 ~ apply$100
           }
-          in join apply$56 = (x#0, return$26)
-          in invoke toStringInt64# ~ apply$56
+          in join apply$99 = (x#0, return$39)
+          in invoke toStringInt64# ~ apply$99
         }
-        in invoke printString# ~ then$58
+        in invoke printString# ~ then$101
     }
-    in param$14 ~ select$59
-  } ~ return$24
+    in param$20 ~ select$102
+  } ~ return$37
 
-def passThroughLabel(return$27) =
-  \param$15 return$28 . {
-    join select$60 = select {
-      x#8 ->
-        mu k#9 . {
-          x#8 ~ k#9
-        } ~ return$28
-    }
-    in param$15 ~ select$60
-  } ~ return$27
-
-def nestedNonLocalShape(return$29) =
-  \param$16 return$30 . {
-    join select$62 = select {
-      x#3 ->
-        mu exit#4 . {
-          mu inner#5 . {
-            join apply$61 = (x#3, inner#5)
-            in exit#4 ~ apply$61
-          } ~ exit#4
-        } ~ return$30
-    }
-    in param$16 ~ select$62
-  } ~ return$29
-
-def main(return$31) =
-  \param$17 return$32 . {
-    join select$76 = select {
-      _#10 ->
-        join then$75 = then outer$49 -> {
-          join return$33 = then inner$50 -> {
-            join apply$74 = (inner$50, return$32)
-            in outer$49 ~ apply$74
+def producerLabel(return$40) =
+  \param$21 return$41 . {
+    join select$106 = select {
+      _#11 ->
+        join then$105 = then outer$72 -> {
+          join return$42 = then inner$73 -> {
+            join apply$104 = (inner$73, return$41)
+            in outer$72 ~ apply$104
           }
-          in join then$73 = then outer$51 -> {
-            join return$34 = then inner$52 -> {
-              join apply$72 = (inner$52, return$33)
-              in outer$51 ~ apply$72
-            }
-            in join apply$71 = (6L, return$34)
-            in invoke passThroughLabel ~ apply$71
-          }
-          in invoke printI64 ~ then$73
+          in mu k#12 . {
+            join apply$103 = (8L, return$42)
+            in k#12 ~ apply$103
+          } ~ return$42
         }
-        in \tmp$18 return$35 . {
-          join then$70 = then outer$45 -> {
-            join return$36 = then inner$46 -> {
-              join apply$69 = (inner$46, return$35)
-              in outer$45 ~ apply$69
-            }
-            in join then$68 = then outer$47 -> {
-              join return$37 = then inner$48 -> {
-                join apply$67 = (inner$48, return$36)
-                in outer$47 ~ apply$67
-              }
-              in join apply$66 = (7L, return$37)
-              in invoke viaFunctionGoto ~ apply$66
-            }
-            in invoke printI64 ~ then$68
-          }
-          in \tmp$19 return$38 . {
-            join then$65 = then outer$43 -> {
-              join then$64 = then inner$44 -> {
-                join apply$63 = (inner$44, return$38)
-                in outer$43 ~ apply$63
-              }
-              in mu k#11 . {
-                8L ~ k#11
-              } ~ then$64
-            }
-            in invoke printI64 ~ then$65
-          } ~ then$70
-        } ~ then$75
+        in invoke printI64 ~ then$105
     }
-    in param$17 ~ select$76
-  } ~ return$31
+    in param$21 ~ select$106
+  } ~ return$40
 
-def captureContinuationShape(return$39) =
-  \param$20 return$40 . {
-    join select$78 = select {
-      x#1 ->
+def passThroughLabel(return$43) =
+  \param$22 return$44 . {
+    join select$107 = select {
+      x#9 ->
+        mu k#10 . {
+          x#9 ~ return$44
+        } ~ return$44
+    }
+    in param$22 ~ select$107
+  } ~ return$43
+
+def nestedExit(return$45) =
+  \param$23 return$46 . {
+    join select$109 = select {
+      _#4 ->
+        mu outer#5 . {
+          mu inner#6 . {
+            join apply$108 = (3L, return$46)
+            in outer#5 ~ apply$108
+          } ~ return$46
+        } ~ return$46
+    }
+    in param$23 ~ select$109
+  } ~ return$45
+
+def earlyExit(return$47) =
+  \param$24 return$48 . {
+    join select$112 = select {
+      _#1 ->
         mu k#2 . {
-          join apply$77 = (x#1, k#2)
-          in k#2 ~ apply$77
-        } ~ return$40
+          join then$110 = then _#3 -> {
+            2L ~ return$48
+          }
+          in join apply$111 = (1L, then$110)
+          in k#2 ~ apply$111
+        } ~ return$48
     }
-    in param$20 ~ select$78
-  } ~ return$39
+    in param$24 ~ select$112
+  } ~ return$47
+
+def main(return$49) =
+  \param$25 return$50 . {
+    join select$147 = select {
+      _#13 ->
+        join then$146 = then outer$92 -> {
+          join return$51 = then inner$93 -> {
+            join apply$145 = (inner$93, return$50)
+            in outer$92 ~ apply$145
+          }
+          in join then$144 = then outer$94 -> {
+            join return$52 = then inner$95 -> {
+              join apply$143 = (inner$95, return$51)
+              in outer$94 ~ apply$143
+            }
+            in join apply$142 = (0L, return$52)
+            in invoke earlyExit ~ apply$142
+          }
+          in invoke printI64 ~ then$144
+        }
+        in \tmp$26 return$53 . {
+          join then$141 = then outer$88 -> {
+            join return$54 = then inner$89 -> {
+              join apply$140 = (inner$89, return$53)
+              in outer$88 ~ apply$140
+            }
+            in join then$139 = then outer$90 -> {
+              join return$55 = then inner$91 -> {
+                join apply$138 = (inner$91, return$54)
+                in outer$90 ~ apply$138
+              }
+              in join apply$137 = (0L, return$55)
+              in invoke nestedExit ~ apply$137
+            }
+            in invoke printI64 ~ then$139
+          }
+          in \tmp$27 return$56 . {
+            join then$136 = then outer$84 -> {
+              join return$57 = then inner$85 -> {
+                join apply$135 = (inner$85, return$56)
+                in outer$84 ~ apply$135
+              }
+              in join then$134 = then outer$86 -> {
+                join return$58 = then inner$87 -> {
+                  join apply$133 = (inner$87, return$57)
+                  in outer$86 ~ apply$133
+                }
+                in join apply$132 = (7L, return$58)
+                in invoke viaFunctionGoto ~ apply$132
+              }
+              in invoke printI64 ~ then$134
+            }
+            in \tmp$28 return$59 . {
+              join then$131 = then outer$80 -> {
+                join return$60 = then inner$81 -> {
+                  join apply$130 = (inner$81, return$59)
+                  in outer$80 ~ apply$130
+                }
+                in join then$129 = then outer$82 -> {
+                  join return$61 = then inner$83 -> {
+                    join apply$128 = (inner$83, return$60)
+                    in outer$82 ~ apply$128
+                  }
+                  in join apply$127 = (6L, return$61)
+                  in invoke passThroughLabel ~ apply$127
+                }
+                in invoke printI64 ~ then$129
+              }
+              in \tmp$29 return$62 . {
+                join then$126 = then outer$78 -> {
+                  join return$63 = then inner$79 -> {
+                    join apply$125 = (inner$79, return$62)
+                    in outer$78 ~ apply$125
+                  }
+                  in join apply$124 = (0L, return$63)
+                  in invoke producerLabel ~ apply$124
+                }
+                in \tmp$30 return$64 . {
+                  join then$123 = then outer$76 -> {
+                    join return$65 = then inner$77 -> {
+                      join apply$122 = (inner$77, return$64)
+                      in outer$76 ~ apply$122
+                    }
+                    in mu k#14 . {
+                      join apply$121 = (Tuple(k#14, 0L), return$65)
+                      in k#14 ~ apply$121
+                    } ~ return$65
+                  }
+                  in \param$31 return$66 . {
+                    join select$120 = select {
+                      Tuple(k#15, n#16) ->
+                        join apply$119 = (n#16, return$66)
+                        in \param$32 return$67 . {
+                          join select$118 = select {
+                            0L ->
+                              join then$116 = then outer$74 -> {
+                                join return$68 = then inner$75 -> {
+                                  join apply$115 = (inner$75, return$67)
+                                  in outer$74 ~ apply$115
+                                }
+                                in join apply$114 = (10L, return$68)
+                                in invoke printI64 ~ apply$114
+                              }
+                              in \tmp$33 return$69 . {
+                                join apply$113 = (Tuple(k#15, 1L), return$69)
+                                in k#15 ~ apply$113
+                              } ~ then$116
+                            _#17 ->
+                              join apply$117 = (11L, return$67)
+                              in invoke printI64 ~ apply$117
+                          }
+                          in param$32 ~ select$118
+                        } ~ apply$119
+                    }
+                    in param$31 ~ select$120
+                  } ~ then$123
+                } ~ then$126
+              } ~ then$131
+            } ~ then$136
+          } ~ then$141
+        } ~ then$146
+    }
+    in param$25 ~ select$147
+  } ~ return$49
 
 === DIFFS ===
 
@@ -469,48 +764,51 @@ def captureContinuationShape(return$39) =
 + def viaFunctionGoto =
     fn {
 -     x ->
-+     x#6 ->
++     x#7 ->
         {
 -         printString#(toStringInt64#(x))
-+         goto x#6 fn {
-+           y#7 ->
++         goto x#7 fn {
++           y#8 ->
 +             {
-+               y#7
++               y#8
 +             }
 +         }
         }
     }
   
-- def captureContinuationShape =
+- def earlyExit =
 + def printI64 =
     fn {
--     x ->
+-     _ ->
 +     x#0 ->
         {
--         label k . goto x k
+-         label k . {
 +         printString#(toStringInt64#(x#0))
+-           let _ = goto 1L k
+-           2L
+-         }
         }
     }
   
-- def nestedNonLocalShape =
-+ def passThroughLabel =
+- def nestedExit =
++ def producerLabel =
     fn {
--     x ->
-+     x#8 ->
+-     _ ->
++     _#11 ->
         {
--         label exit . (label inner . (goto x exit))
-+         label k#9 . x#8
+-         label outer . (label inner . goto 3L outer)
++         printI64(label k#12 . goto 8L k#12)
         }
     }
   
 - def viaFunctionGoto =
-+ def nestedNonLocalShape =
++ def passThroughLabel =
     fn {
 -     x ->
-+     x#3 ->
++     x#9 ->
         {
 -         goto x fn {
-+         label exit#4 . (label inner#5 . (goto x#3 exit#4))
++         label k#10 . x#9
 -           y ->
 -             {
 -               y
@@ -520,28 +818,69 @@ def captureContinuationShape(return$39) =
     }
   
 - def passThroughLabel =
-+ def main =
++ def nestedExit =
     fn {
 -     x ->
-+     _#10 ->
++     _#4 ->
         {
 -         label k . x
-+         printI64(passThroughLabel(6L))
-+         printI64(viaFunctionGoto(7L))
-+         printI64(label k#11 . 8L)
++         label outer#5 . (label inner#6 . goto 3L outer#5)
         }
     }
   
-- def main =
-+ def captureContinuationShape =
+- def producerLabel =
++ def earlyExit =
     fn {
 -     _ ->
-+     x#1 ->
++     _#1 ->
         {
--         printI64(passThroughLabel(6L))
-+         label k#2 . goto x#1 k#2
--         printI64(viaFunctionGoto(7L))
--         printI64(label k . 8L)
+-         printI64(label k . goto 8L k)
++         label k#2 . {
++           let _#3 = goto 1L k#2
++           2L
++         }
+        }
+    }
+  
+  def main =
+    fn {
+-     _ ->
++     _#13 ->
+        {
+          printI64(earlyExit(0L))
+          printI64(nestedExit(0L))
+          printI64(viaFunctionGoto(7L))
+          printI64(passThroughLabel(6L))
+          producerLabel(0L)
+-         let (k, n) = label k . goto (k, 0L) k
+          fn {
+-           0L ->
++           (k#15, n#16) ->
+-             {
+-               {
+-                 printI64(10L)
+-                 goto (k, 1L) k
+-               }
+-             } |
+-           _ ->
+              {
+-               printI64(11L)
++               fn {
++                 0L ->
++                   {
++                     {
++                       printI64(10L)
++                       goto (k#15, 1L) k#15
++                     }
++                   } |
++                 _#17 ->
++                   {
++                     printI64(11L)
++                   }
++               }(n#16)
+              }
+-         }(n)
++         }(label k#14 . goto (k#14, 0L) k#14)
         }
     }
 
@@ -551,19 +890,19 @@ def captureContinuationShape(return$39) =
 - 
   def viaFunctionGoto =
 -   fn {
-+   \param$12 ->
--     x#6 ->
-+     case param$12 of {
++   \param$18 ->
+-     x#7 ->
++     case param$18 of {
 -       {
-+       x#6 ->
--         goto x#6 fn {
-+         \param$13 ->
--           y#7 ->
-+           case param$13 of {
++       x#7 ->
+-         goto x#7 fn {
++         \param$19 ->
+-           y#8 ->
++           case param$19 of {
 -             {
-+             y#7 -> y#7
--               y#7
-+           }(x#6)
++             y#8 -> y#8
+-               y#8
++           }(x#7)
 -             }
 +     }
 -         }
@@ -572,9 +911,9 @@ def captureContinuationShape(return$39) =
   
   def printI64 =
 -   fn {
-+   \param$14 ->
++   \param$20 ->
 -     x#0 ->
-+     case param$14 of {
++     case param$20 of {
 -       {
 +       x#0 -> invoke printString#(invoke toStringInt64#(x#0))
 -         printString#(toStringInt64#(x#0))
@@ -582,443 +921,800 @@ def captureContinuationShape(return$39) =
 -       }
 -   }
   
-  def passThroughLabel =
+  def producerLabel =
 -   fn {
-+   \param$15 ->
--     x#8 ->
-+     case param$15 of {
++   \param$21 ->
+-     _#11 ->
++     case param$21 of {
 -       {
-+       x#8 -> fix k#9 = x#8
--         label k#9 . x#8
++       _#11 -> invoke printI64(fix k#12 = k#12(8L))
+-         printI64(label k#12 . goto 8L k#12)
 +     }
 -       }
 -   }
   
-  def nestedNonLocalShape =
+  def passThroughLabel =
 -   fn {
-+   \param$16 ->
--     x#3 ->
-+     case param$16 of {
++   \param$22 ->
+-     x#9 ->
++     case param$22 of {
 -       {
-+       x#3 -> fix exit#4 = fix inner#5 = exit#4(x#3)
--         label exit#4 . (label inner#5 . (goto x#3 exit#4))
++       x#9 -> fix k#10 = x#9
+-         label k#10 . x#9
 +     }
+-       }
+-   }
+  
+  def nestedExit =
+-   fn {
++   \param$23 ->
+-     _#4 ->
++     case param$23 of {
+-       {
++       _#4 -> fix outer#5 = fix inner#6 = outer#5(3L)
+-         label outer#5 . (label inner#6 . goto 3L outer#5)
++     }
+-       }
+-   }
+  
+  def earlyExit =
+-   fn {
++   \param$24 ->
+-     _#1 ->
++     case param$24 of {
+-       {
++       _#1 -> fix k#2 = let _#3 = k#2(1L) in 2L
+-         label k#2 . {
++     }
+-           let _#3 = goto 1L k#2
+-           2L
+-         }
 -       }
 -   }
   
   def main =
 -   fn {
-+   \param$17 ->
--     _#10 ->
-+     case param$17 of {
++   \param$25 ->
+-     _#13 ->
++     case param$25 of {
 -       {
-+       _#10 ->
--         printI64(passThroughLabel(6L))
-+         \tmp$18 ->
++       _#13 ->
+-         printI64(earlyExit(0L))
++         \tmp$26 ->
+-         printI64(nestedExit(0L))
++           \tmp$27 ->
 -         printI64(viaFunctionGoto(7L))
-+           \tmp$19 ->
--         printI64(label k#11 . 8L)
-+             invoke printI64( fix k#11 =
--       }
-+               8L )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )
--   }
++             \tmp$28 ->
+-         printI64(passThroughLabel(6L))
++               \tmp$29 ->
+-         producerLabel(0L)
++                 \tmp$30 ->
+-         fn {
++                   \param$31 ->
+-           (k#15, n#16) ->
++                     case param$31 of {
+-             {
++                       Tuple(k#15, n#16) ->
+-               fn {
++                         \param$32 ->
+-                 0L ->
++                           case param$32 of {
+-                   {
++                             0L ->
+-                     {
++                               \tmp$33 ->
+-                       printI64(10L)
++                                 k#15(Tuple(k#15, 1L))(invoke printI64(10L))
+-                       goto (k#15, 1L) k#15
++                             _#17 -> invoke printI64(11L)
+-                     }
++                           }(n#16)
+-                   } |
++                     }( fix k#14 =
+-                 _#17 ->
++                     k#14( Tuple( k#14
+-                   {
++                     , 0L ) ) )( invoke producerLabel( 0L ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke nestedExit( 0L ) ) )( invoke printI64( invoke earlyExit( 0L ) ) )
+-                     printI64(11L)
 +     }
-  
-  def captureContinuationShape =
--   fn {
-+   \param$20 ->
--     x#1 ->
-+     case param$20 of {
--       {
-+       x#1 -> fix k#2 = k#2(x#1)
--         label k#2 . goto x#1 k#2
-+     }
+-                   }
+-               }(n#16)
+-             }
+-         }(label k#14 . goto (k#14, 0L) k#14)
 -       }
 -   }
 
 
 === ToFun -> ToCore ===
 - def viaFunctionGoto =
-+ def viaFunctionGoto(return$21) =
--   \param$12 ->
-+   \param$12 return$22 . {
--     case param$12 of {
-+     param$12 ~ select {
-        x#6 ->
--         \param$13 ->
-+         \param$13 return$23 . {
--           case param$13 of {
-+           param$13 ~ select {
--             y#7 -> y#7
-+             y#7 -> y#7 ~ return$23
--           }(x#6)
++ def viaFunctionGoto(return$34) =
+-   \param$18 ->
++   \param$18 return$35 . {
+-     case param$18 of {
++     param$18 ~ select {
+        x#7 ->
+-         \param$19 ->
++         \param$19 return$36 . {
+-           case param$19 of {
++           param$19 ~ select {
+-             y#8 -> y#8
++             y#8 -> y#8 ~ return$36
+-           }(x#7)
 +           }
-+         } ~ (x#6, return$22)
++         } ~ (x#7, return$35)
       }
-+   } ~ return$21
++   } ~ return$34
   
 - def printI64 =
-+ def printI64(return$24) =
--   \param$14 ->
-+   \param$14 return$25 . {
--     case param$14 of {
-+     param$14 ~ select {
--       x#0 -> invoke printString#(invoke toStringInt64#(x#0))
-+       x#0 ->
-+         invoke printString# ~ ( do return$26 . {
-+           invoke toStringInt64# ~ (x#0, return$26)
-+         }
-+         , return$25 )
-      }
-+   } ~ return$24
-  
-- def passThroughLabel =
-+ def passThroughLabel(return$27) =
--   \param$15 ->
-+   \param$15 return$28 . {
--     case param$15 of {
-+     param$15 ~ select {
--       x#8 -> fix k#9 = x#8
-+       x#8 ->
-+         mu k#9 . {
-+           x#8 ~ k#9
-+         } ~ return$28
-      }
-+   } ~ return$27
-  
-- def nestedNonLocalShape =
-+ def nestedNonLocalShape(return$29) =
--   \param$16 ->
-+   \param$16 return$30 . {
--     case param$16 of {
-+     param$16 ~ select {
--       x#3 -> fix exit#4 = fix inner#5 = exit#4(x#3)
-+       x#3 ->
-+         mu exit#4 . {
-+           mu inner#5 . {
-+             exit#4 ~ (x#3, inner#5)
-+           } ~ exit#4
-+         } ~ return$30
-      }
-+   } ~ return$29
-  
-- def main =
-+ def main(return$31) =
--   \param$17 ->
-+   \param$17 return$32 . {
--     case param$17 of {
-+     param$17 ~ select {
-        _#10 ->
--         \tmp$18 ->
-+         \tmp$18 return$35 . {
--           \tmp$19 ->
-+           \tmp$19 return$38 . {
--             invoke printI64( fix k#11 =
-+             invoke printI64 ~ ( mu k#11 . {
--               8L )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )
-+               8L ~ k#11
-+             }
-+             , return$38 )
-+           } ~ ( do return$36 . {
-+             invoke printI64 ~ ( do return$37 . {
-+               invoke viaFunctionGoto ~ (7L, return$37)
-+             }
-+             , return$36 )
-+           }
-+           , return$35 )
-+         } ~ ( do return$33 . {
-+           invoke printI64 ~ ( do return$34 . {
-+             invoke passThroughLabel ~ (6L, return$34)
-+           }
-+           , return$33 )
-+         }
-+         , return$32 )
-      }
-+   } ~ return$31
-  
-- def captureContinuationShape =
-+ def captureContinuationShape(return$39) =
++ def printI64(return$37) =
 -   \param$20 ->
-+   \param$20 return$40 . {
++   \param$20 return$38 . {
 -     case param$20 of {
 +     param$20 ~ select {
--       x#1 -> fix k#2 = k#2(x#1)
-+       x#1 ->
-+         mu k#2 . {
-+           k#2 ~ (x#1, k#2)
-+         } ~ return$40
+-       x#0 -> invoke printString#(invoke toStringInt64#(x#0))
++       x#0 ->
++         invoke printString# ~ ( do return$39 . {
++           invoke toStringInt64# ~ (x#0, return$39)
++         }
++         , return$38 )
       }
-+   } ~ return$39
++   } ~ return$37
+  
+- def producerLabel =
++ def producerLabel(return$40) =
+-   \param$21 ->
++   \param$21 return$41 . {
+-     case param$21 of {
++     param$21 ~ select {
+-       _#11 -> invoke printI64(fix k#12 = k#12(8L))
++       _#11 ->
++         invoke printI64 ~ ( do return$42 . {
++           mu k#12 . {
++             k#12 ~ (8L, return$42)
++           } ~ return$42
++         }
++         , return$41 )
+      }
++   } ~ return$40
+  
+- def passThroughLabel =
++ def passThroughLabel(return$43) =
+-   \param$22 ->
++   \param$22 return$44 . {
+-     case param$22 of {
++     param$22 ~ select {
+-       x#9 -> fix k#10 = x#9
++       x#9 ->
++         mu k#10 . {
++           x#9 ~ return$44
++         } ~ return$44
+      }
++   } ~ return$43
+  
+- def nestedExit =
++ def nestedExit(return$45) =
+-   \param$23 ->
++   \param$23 return$46 . {
+-     case param$23 of {
++     param$23 ~ select {
+-       _#4 -> fix outer#5 = fix inner#6 = outer#5(3L)
++       _#4 ->
++         mu outer#5 . {
++           mu inner#6 . {
++             outer#5 ~ (3L, return$46)
++           } ~ return$46
++         } ~ return$46
+      }
++   } ~ return$45
+  
+- def earlyExit =
++ def earlyExit(return$47) =
+-   \param$24 ->
++   \param$24 return$48 . {
+-     case param$24 of {
++     param$24 ~ select {
+-       _#1 -> fix k#2 = let _#3 = k#2(1L) in 2L
++       _#1 ->
++         mu k#2 . {
++           k#2 ~ ( 1L
++           , then _#3 -> {
++             2L ~ return$48
++           } )
++         } ~ return$48
+      }
++   } ~ return$47
+  
+- def main =
++ def main(return$49) =
+-   \param$25 ->
++   \param$25 return$50 . {
+-     case param$25 of {
++     param$25 ~ select {
+        _#13 ->
+-         \tmp$26 ->
++         \tmp$26 return$53 . {
+-           \tmp$27 ->
++           \tmp$27 return$56 . {
+-             \tmp$28 ->
++             \tmp$28 return$59 . {
+-               \tmp$29 ->
++               \tmp$29 return$62 . {
+-                 \tmp$30 ->
++                 \tmp$30 return$64 . {
+-                   \param$31 ->
++                   \param$31 return$66 . {
+-                     case param$31 of {
++                     param$31 ~ select {
+                        Tuple(k#15, n#16) ->
+-                         \param$32 ->
++                         \param$32 return$67 . {
+-                           case param$32 of {
++                           param$32 ~ select {
+                              0L ->
+-                               \tmp$33 ->
++                               \tmp$33 return$69 . {
+-                                 k#15(Tuple(k#15, 1L))(invoke printI64(10L))
++                                 k#15 ~ (Tuple(k#15, 1L), return$69)
+-                             _#17 -> invoke printI64(11L)
++                               } ~ ( do return$68 . {
+-                           }(n#16)
++                                 invoke printI64 ~ (10L, return$68)
+-                     }( fix k#14 =
++                               }
+-                     k#14( Tuple( k#14
++                               , return$67 )
+-                     , 0L ) ) )( invoke producerLabel( 0L ) )( invoke printI64( invoke passThroughLabel( 6L ) ) )( invoke printI64( invoke viaFunctionGoto( 7L ) ) )( invoke printI64( invoke nestedExit( 0L ) ) )( invoke printI64( invoke earlyExit( 0L ) ) )
++                             _#17 -> invoke printI64 ~ (11L, return$67)
++                           }
++                         } ~ (n#16, return$66)
++                     }
++                   } ~ ( do return$65 . {
++                     mu k#14 . {
++                       k#14 ~ (Tuple(k#14, 0L), return$65)
++                     } ~ return$65
++                   }
++                   , return$64 )
++                 } ~ ( do return$63 . {
++                   invoke producerLabel ~ (0L, return$63)
++                 }
++                 , return$62 )
++               } ~ ( do return$60 . {
++                 invoke printI64 ~ ( do return$61 . {
++                   invoke passThroughLabel ~ (6L, return$61)
++                 }
++                 , return$60 )
++               }
++               , return$59 )
++             } ~ ( do return$57 . {
++               invoke printI64 ~ ( do return$58 . {
++                 invoke viaFunctionGoto ~ (7L, return$58)
++               }
++               , return$57 )
++             }
++             , return$56 )
++           } ~ ( do return$54 . {
++             invoke printI64 ~ ( do return$55 . {
++               invoke nestedExit ~ (0L, return$55)
++             }
++             , return$54 )
++           }
++           , return$53 )
++         } ~ ( do return$51 . {
++           invoke printI64 ~ ( do return$52 . {
++             invoke earlyExit ~ (0L, return$52)
++           }
++           , return$51 )
++         }
++         , return$50 )
+      }
++   } ~ return$49
 
 
 === ToCore -> Flat ===
-  def viaFunctionGoto(return$21) =
-    \param$12 return$22 . {
-      param$12 ~ select {
-        x#6 ->
-          \param$13 return$23 . {
-            param$13 ~ select {
-              y#7 -> y#7 ~ return$23
+  def viaFunctionGoto(return$34) =
+    \param$18 return$35 . {
+      param$18 ~ select {
+        x#7 ->
+          \param$19 return$36 . {
+            param$19 ~ select {
+              y#8 -> y#8 ~ return$36
             }
-          } ~ (x#6, return$22)
+          } ~ (x#7, return$35)
       }
-    } ~ return$21
+    } ~ return$34
   
-  def printI64(return$24) =
-    \param$14 return$25 . {
-      param$14 ~ select {
-        x#0 ->
--         invoke printString# ~ ( do return$26 . {
-+         invoke printString# ~ then outer$41 -> {
--           invoke toStringInt64# ~ (x#0, return$26)
-+           join return$26 = then inner$42 -> {
-+             outer$41 ~ (inner$42, return$25)
-+           }
-+           in invoke toStringInt64# ~ (x#0, return$26)
-          }
--         , return$25 )
-      }
-    } ~ return$24
-  
-  def passThroughLabel(return$27) =
-    \param$15 return$28 . {
-      param$15 ~ select {
-        x#8 ->
-          mu k#9 . {
-            x#8 ~ k#9
-          } ~ return$28
-      }
-    } ~ return$27
-  
-  def nestedNonLocalShape(return$29) =
-    \param$16 return$30 . {
-      param$16 ~ select {
-        x#3 ->
-          mu exit#4 . {
-            mu inner#5 . {
-              exit#4 ~ (x#3, inner#5)
-            } ~ exit#4
-          } ~ return$30
-      }
-    } ~ return$29
-  
-  def main(return$31) =
-    \param$17 return$32 . {
-      param$17 ~ select {
-        _#10 ->
-          \tmp$18 return$35 . {
-            \tmp$19 return$38 . {
--             invoke printI64 ~ ( mu k#11 . {
-+             invoke printI64 ~ then outer$43 -> {
--               8L ~ k#11
-+               mu k#11 . {
-+                 8L ~ k#11
-+               } ~ then inner$44 -> {
-+                 outer$43 ~ (inner$44, return$38)
-+               }
-              }
--             , return$38 )
-+           } ~ then outer$45 -> {
--           } ~ ( do return$36 . {
-+             join return$36 = then inner$46 -> {
--             invoke printI64 ~ ( do return$37 . {
-+               outer$45 ~ (inner$46, return$35)
--               invoke viaFunctionGoto ~ (7L, return$37)
-              }
--             , return$36 )
-+             in invoke printI64 ~ then outer$47 -> {
-+               join return$37 = then inner$48 -> {
-+                 outer$47 ~ (inner$48, return$36)
-+               }
-+               in invoke viaFunctionGoto ~ (7L, return$37)
-+             }
-            }
--           , return$35 )
-+         } ~ then outer$49 -> {
--         } ~ ( do return$33 . {
-+           join return$33 = then inner$50 -> {
--           invoke printI64 ~ ( do return$34 . {
-+             outer$49 ~ (inner$50, return$32)
--             invoke passThroughLabel ~ (6L, return$34)
-            }
--           , return$33 )
-+           in invoke printI64 ~ then outer$51 -> {
-+             join return$34 = then inner$52 -> {
-+               outer$51 ~ (inner$52, return$33)
-+             }
-+             in invoke passThroughLabel ~ (6L, return$34)
-+           }
-          }
--         , return$32 )
-      }
-    } ~ return$31
-  
-  def captureContinuationShape(return$39) =
-    \param$20 return$40 . {
+  def printI64(return$37) =
+    \param$20 return$38 . {
       param$20 ~ select {
-        x#1 ->
-          mu k#2 . {
-            k#2 ~ (x#1, k#2)
-          } ~ return$40
+        x#0 ->
+-         invoke printString# ~ ( do return$39 . {
++         invoke printString# ~ then outer$70 -> {
+-           invoke toStringInt64# ~ (x#0, return$39)
++           join return$39 = then inner$71 -> {
++             outer$70 ~ (inner$71, return$38)
++           }
++           in invoke toStringInt64# ~ (x#0, return$39)
+          }
+-         , return$38 )
       }
-    } ~ return$39
+    } ~ return$37
+  
+  def producerLabel(return$40) =
+    \param$21 return$41 . {
+      param$21 ~ select {
+        _#11 ->
+-         invoke printI64 ~ ( do return$42 . {
++         invoke printI64 ~ then outer$72 -> {
+-           mu k#12 . {
++           join return$42 = then inner$73 -> {
++             outer$72 ~ (inner$73, return$41)
++           }
++           in mu k#12 . {
+              k#12 ~ (8L, return$42)
+            } ~ return$42
+          }
+-         , return$41 )
+      }
+    } ~ return$40
+  
+  def passThroughLabel(return$43) =
+    \param$22 return$44 . {
+      param$22 ~ select {
+        x#9 ->
+          mu k#10 . {
+            x#9 ~ return$44
+          } ~ return$44
+      }
+    } ~ return$43
+  
+  def nestedExit(return$45) =
+    \param$23 return$46 . {
+      param$23 ~ select {
+        _#4 ->
+          mu outer#5 . {
+            mu inner#6 . {
+              outer#5 ~ (3L, return$46)
+            } ~ return$46
+          } ~ return$46
+      }
+    } ~ return$45
+  
+  def earlyExit(return$47) =
+    \param$24 return$48 . {
+      param$24 ~ select {
+        _#1 ->
+          mu k#2 . {
+            k#2 ~ ( 1L
+            , then _#3 -> {
+              2L ~ return$48
+            } )
+          } ~ return$48
+      }
+    } ~ return$47
+  
+  def main(return$49) =
+    \param$25 return$50 . {
+      param$25 ~ select {
+        _#13 ->
+          \tmp$26 return$53 . {
+            \tmp$27 return$56 . {
+              \tmp$28 return$59 . {
+                \tmp$29 return$62 . {
+                  \tmp$30 return$64 . {
+                    \param$31 return$66 . {
+                      param$31 ~ select {
+                        Tuple(k#15, n#16) ->
+                          \param$32 return$67 . {
+                            param$32 ~ select {
+                              0L ->
+                                \tmp$33 return$69 . {
+                                  k#15 ~ (Tuple(k#15, 1L), return$69)
+-                               } ~ ( do return$68 . {
++                               } ~ then outer$74 -> {
+-                                 invoke printI64 ~ (10L, return$68)
++                                 join return$68 = then inner$75 -> {
++                                   outer$74 ~ (inner$75, return$67)
++                                 }
++                                 in invoke printI64 ~ (10L, return$68)
+                                }
+-                               , return$67 )
+                              _#17 -> invoke printI64 ~ (11L, return$67)
+                            }
+                          } ~ (n#16, return$66)
+                      }
+-                   } ~ ( do return$65 . {
++                   } ~ then outer$76 -> {
+-                     mu k#14 . {
++                     join return$65 = then inner$77 -> {
++                       outer$76 ~ (inner$77, return$64)
++                     }
++                     in mu k#14 . {
+                        k#14 ~ (Tuple(k#14, 0L), return$65)
+                      } ~ return$65
+                    }
+-                   , return$64 )
++                 } ~ then outer$78 -> {
+-                 } ~ ( do return$63 . {
++                   join return$63 = then inner$79 -> {
+-                   invoke producerLabel ~ (0L, return$63)
++                     outer$78 ~ (inner$79, return$62)
++                   }
++                   in invoke producerLabel ~ (0L, return$63)
+                  }
+-                 , return$62 )
++               } ~ then outer$80 -> {
+-               } ~ ( do return$60 . {
++                 join return$60 = then inner$81 -> {
+-                 invoke printI64 ~ ( do return$61 . {
++                   outer$80 ~ (inner$81, return$59)
+-                   invoke passThroughLabel ~ (6L, return$61)
+                  }
+-                 , return$60 )
++                 in invoke printI64 ~ then outer$82 -> {
++                   join return$61 = then inner$83 -> {
++                     outer$82 ~ (inner$83, return$60)
++                   }
++                   in invoke passThroughLabel ~ (6L, return$61)
++                 }
+                }
+-               , return$59 )
++             } ~ then outer$84 -> {
+-             } ~ ( do return$57 . {
++               join return$57 = then inner$85 -> {
+-               invoke printI64 ~ ( do return$58 . {
++                 outer$84 ~ (inner$85, return$56)
+-                 invoke viaFunctionGoto ~ (7L, return$58)
+                }
+-               , return$57 )
++               in invoke printI64 ~ then outer$86 -> {
++                 join return$58 = then inner$87 -> {
++                   outer$86 ~ (inner$87, return$57)
++                 }
++                 in invoke viaFunctionGoto ~ (7L, return$58)
++               }
+              }
+-             , return$56 )
++           } ~ then outer$88 -> {
+-           } ~ ( do return$54 . {
++             join return$54 = then inner$89 -> {
+-             invoke printI64 ~ ( do return$55 . {
++               outer$88 ~ (inner$89, return$53)
+-               invoke nestedExit ~ (0L, return$55)
+              }
+-             , return$54 )
++             in invoke printI64 ~ then outer$90 -> {
++               join return$55 = then inner$91 -> {
++                 outer$90 ~ (inner$91, return$54)
++               }
++               in invoke nestedExit ~ (0L, return$55)
++             }
+            }
+-           , return$53 )
++         } ~ then outer$92 -> {
+-         } ~ ( do return$51 . {
++           join return$51 = then inner$93 -> {
+-           invoke printI64 ~ ( do return$52 . {
++             outer$92 ~ (inner$93, return$50)
+-             invoke earlyExit ~ (0L, return$52)
+            }
+-           , return$51 )
++           in invoke printI64 ~ then outer$94 -> {
++             join return$52 = then inner$95 -> {
++               outer$94 ~ (inner$95, return$51)
++             }
++             in invoke earlyExit ~ (0L, return$52)
++           }
+          }
+-         , return$50 )
+      }
+    } ~ return$49
 
 
 === Flat -> Join ===
-  def viaFunctionGoto(return$21) =
-    \param$12 return$22 . {
--     param$12 ~ select {
-+     join select$55 = select {
-        x#6 ->
--         \param$13 return$23 . {
-+         join apply$54 = (x#6, return$22)
--           param$13 ~ select {
-+         in \param$13 return$23 . {
-+           join select$53 = select {
-              y#7 -> y#7 ~ return$23
+  def viaFunctionGoto(return$34) =
+    \param$18 return$35 . {
+-     param$18 ~ select {
++     join select$98 = select {
+        x#7 ->
+-         \param$19 return$36 . {
++         join apply$97 = (x#7, return$35)
+-           param$19 ~ select {
++         in \param$19 return$36 . {
++           join select$96 = select {
+              y#8 -> y#8 ~ return$36
             }
--         } ~ (x#6, return$22)
-+           in param$13 ~ select$53
-+         } ~ apply$54
+-         } ~ (x#7, return$35)
++           in param$19 ~ select$96
++         } ~ apply$97
       }
-+     in param$12 ~ select$55
-    } ~ return$21
++     in param$18 ~ select$98
+    } ~ return$34
   
-  def printI64(return$24) =
-    \param$14 return$25 . {
--     param$14 ~ select {
-+     join select$59 = select {
-        x#0 ->
--         invoke printString# ~ then outer$41 -> {
-+         join then$58 = then outer$41 -> {
-            join return$26 = then inner$42 -> {
--             outer$41 ~ (inner$42, return$25)
-+             join apply$57 = (inner$42, return$25)
-+             in outer$41 ~ apply$57
-            }
--           in invoke toStringInt64# ~ (x#0, return$26)
-+           in join apply$56 = (x#0, return$26)
-+           in invoke toStringInt64# ~ apply$56
-          }
-+         in invoke printString# ~ then$58
-      }
-+     in param$14 ~ select$59
-    } ~ return$24
-  
-  def passThroughLabel(return$27) =
-    \param$15 return$28 . {
--     param$15 ~ select {
-+     join select$60 = select {
-        x#8 ->
-          mu k#9 . {
-            x#8 ~ k#9
-          } ~ return$28
-      }
-+     in param$15 ~ select$60
-    } ~ return$27
-  
-  def nestedNonLocalShape(return$29) =
-    \param$16 return$30 . {
--     param$16 ~ select {
-+     join select$62 = select {
-        x#3 ->
-          mu exit#4 . {
-            mu inner#5 . {
--             exit#4 ~ (x#3, inner#5)
-+             join apply$61 = (x#3, inner#5)
-+             in exit#4 ~ apply$61
-            } ~ exit#4
-          } ~ return$30
-      }
-+     in param$16 ~ select$62
-    } ~ return$29
-  
-  def main(return$31) =
-    \param$17 return$32 . {
--     param$17 ~ select {
-+     join select$76 = select {
-        _#10 ->
--         \tmp$18 return$35 . {
-+         join then$75 = then outer$49 -> {
--           \tmp$19 return$38 . {
-+           join return$33 = then inner$50 -> {
--             invoke printI64 ~ then outer$43 -> {
-+             join apply$74 = (inner$50, return$32)
--               mu k#11 . {
-+             in outer$49 ~ apply$74
--                 8L ~ k#11
-+           }
--               } ~ then inner$44 -> {
-+           in join then$73 = then outer$51 -> {
--                 outer$43 ~ (inner$44, return$38)
-+             join return$34 = then inner$52 -> {
--               }
-+               join apply$72 = (inner$52, return$33)
-+               in outer$51 ~ apply$72
-              }
--           } ~ then outer$45 -> {
-+             in join apply$71 = (6L, return$34)
-+             in invoke passThroughLabel ~ apply$71
-+           }
-+           in invoke printI64 ~ then$73
-+         }
-+         in \tmp$18 return$35 . {
-+           join then$70 = then outer$45 -> {
-              join return$36 = then inner$46 -> {
--               outer$45 ~ (inner$46, return$35)
-+               join apply$69 = (inner$46, return$35)
-+               in outer$45 ~ apply$69
-              }
--             in invoke printI64 ~ then outer$47 -> {
-+             in join then$68 = then outer$47 -> {
-                join return$37 = then inner$48 -> {
--                 outer$47 ~ (inner$48, return$36)
-+                 join apply$67 = (inner$48, return$36)
-+                 in outer$47 ~ apply$67
-                }
--               in invoke viaFunctionGoto ~ (7L, return$37)
-+               in join apply$66 = (7L, return$37)
-+               in invoke viaFunctionGoto ~ apply$66
-              }
--           }
-+             in invoke printI64 ~ then$68
--         } ~ then outer$49 -> {
--           join return$33 = then inner$50 -> {
--             outer$49 ~ (inner$50, return$32)
-            }
--           in invoke printI64 ~ then outer$51 -> {
-+           in \tmp$19 return$38 . {
--             join return$34 = then inner$52 -> {
-+             join then$65 = then outer$43 -> {
--               outer$51 ~ (inner$52, return$33)
-+               join then$64 = then inner$44 -> {
-+                 join apply$63 = (inner$44, return$38)
-+                 in outer$43 ~ apply$63
-+               }
-+               in mu k#11 . {
-+                 8L ~ k#11
-+               } ~ then$64
-              }
--             in invoke passThroughLabel ~ (6L, return$34)
-+             in invoke printI64 ~ then$65
--           }
-+           } ~ then$70
--         }
-+         } ~ then$75
-      }
-+     in param$17 ~ select$76
-    } ~ return$31
-  
-  def captureContinuationShape(return$39) =
-    \param$20 return$40 . {
+  def printI64(return$37) =
+    \param$20 return$38 . {
 -     param$20 ~ select {
-+     join select$78 = select {
-        x#1 ->
-          mu k#2 . {
--           k#2 ~ (x#1, k#2)
-+           join apply$77 = (x#1, k#2)
-+           in k#2 ~ apply$77
-          } ~ return$40
++     join select$102 = select {
+        x#0 ->
+-         invoke printString# ~ then outer$70 -> {
++         join then$101 = then outer$70 -> {
+            join return$39 = then inner$71 -> {
+-             outer$70 ~ (inner$71, return$38)
++             join apply$100 = (inner$71, return$38)
++             in outer$70 ~ apply$100
+            }
+-           in invoke toStringInt64# ~ (x#0, return$39)
++           in join apply$99 = (x#0, return$39)
++           in invoke toStringInt64# ~ apply$99
+          }
++         in invoke printString# ~ then$101
       }
-+     in param$20 ~ select$78
-    } ~ return$39
++     in param$20 ~ select$102
+    } ~ return$37
+  
+  def producerLabel(return$40) =
+    \param$21 return$41 . {
+-     param$21 ~ select {
++     join select$106 = select {
+        _#11 ->
+-         invoke printI64 ~ then outer$72 -> {
++         join then$105 = then outer$72 -> {
+            join return$42 = then inner$73 -> {
+-             outer$72 ~ (inner$73, return$41)
++             join apply$104 = (inner$73, return$41)
++             in outer$72 ~ apply$104
+            }
+            in mu k#12 . {
+-             k#12 ~ (8L, return$42)
++             join apply$103 = (8L, return$42)
++             in k#12 ~ apply$103
+            } ~ return$42
+          }
++         in invoke printI64 ~ then$105
+      }
++     in param$21 ~ select$106
+    } ~ return$40
+  
+  def passThroughLabel(return$43) =
+    \param$22 return$44 . {
+-     param$22 ~ select {
++     join select$107 = select {
+        x#9 ->
+          mu k#10 . {
+            x#9 ~ return$44
+          } ~ return$44
+      }
++     in param$22 ~ select$107
+    } ~ return$43
+  
+  def nestedExit(return$45) =
+    \param$23 return$46 . {
+-     param$23 ~ select {
++     join select$109 = select {
+        _#4 ->
+          mu outer#5 . {
+            mu inner#6 . {
+-             outer#5 ~ (3L, return$46)
++             join apply$108 = (3L, return$46)
++             in outer#5 ~ apply$108
+            } ~ return$46
+          } ~ return$46
+      }
++     in param$23 ~ select$109
+    } ~ return$45
+  
+  def earlyExit(return$47) =
+    \param$24 return$48 . {
+-     param$24 ~ select {
++     join select$112 = select {
+        _#1 ->
+          mu k#2 . {
+-           k#2 ~ ( 1L
++           join then$110 = then _#3 -> {
+-           , then _#3 -> {
+              2L ~ return$48
+-           } )
++           }
++           in join apply$111 = (1L, then$110)
++           in k#2 ~ apply$111
+          } ~ return$48
+      }
++     in param$24 ~ select$112
+    } ~ return$47
+  
+  def main(return$49) =
+    \param$25 return$50 . {
+-     param$25 ~ select {
++     join select$147 = select {
+        _#13 ->
+-         \tmp$26 return$53 . {
++         join then$146 = then outer$92 -> {
+-           \tmp$27 return$56 . {
++           join return$51 = then inner$93 -> {
+-             \tmp$28 return$59 . {
++             join apply$145 = (inner$93, return$50)
+-               \tmp$29 return$62 . {
++             in outer$92 ~ apply$145
+-                 \tmp$30 return$64 . {
++           }
+-                   \param$31 return$66 . {
++           in join then$144 = then outer$94 -> {
+-                     param$31 ~ select {
++             join return$52 = then inner$95 -> {
+-                       Tuple(k#15, n#16) ->
++               join apply$143 = (inner$95, return$51)
+-                         \param$32 return$67 . {
++               in outer$94 ~ apply$143
+-                           param$32 ~ select {
+-                             0L ->
+-                               \tmp$33 return$69 . {
+-                                 k#15 ~ (Tuple(k#15, 1L), return$69)
+-                               } ~ then outer$74 -> {
+-                                 join return$68 = then inner$75 -> {
+-                                   outer$74 ~ (inner$75, return$67)
+-                                 }
+-                                 in invoke printI64 ~ (10L, return$68)
+-                               }
+-                             _#17 -> invoke printI64 ~ (11L, return$67)
+-                           }
+-                         } ~ (n#16, return$66)
+-                     }
+-                   } ~ then outer$76 -> {
+-                     join return$65 = then inner$77 -> {
+-                       outer$76 ~ (inner$77, return$64)
+-                     }
+-                     in mu k#14 . {
+-                       k#14 ~ (Tuple(k#14, 0L), return$65)
+-                     } ~ return$65
+-                   }
+-                 } ~ then outer$78 -> {
+-                   join return$63 = then inner$79 -> {
+-                     outer$78 ~ (inner$79, return$62)
+-                   }
+-                   in invoke producerLabel ~ (0L, return$63)
+-                 }
+-               } ~ then outer$80 -> {
+-                 join return$60 = then inner$81 -> {
+-                   outer$80 ~ (inner$81, return$59)
+-                 }
+-                 in invoke printI64 ~ then outer$82 -> {
+-                   join return$61 = then inner$83 -> {
+-                     outer$82 ~ (inner$83, return$60)
+-                   }
+-                   in invoke passThroughLabel ~ (6L, return$61)
+-                 }
+-               }
+-             } ~ then outer$84 -> {
+-               join return$57 = then inner$85 -> {
+-                 outer$84 ~ (inner$85, return$56)
+-               }
+-               in invoke printI64 ~ then outer$86 -> {
+-                 join return$58 = then inner$87 -> {
+-                   outer$86 ~ (inner$87, return$57)
+-                 }
+-                 in invoke viaFunctionGoto ~ (7L, return$58)
+-               }
+              }
+-           } ~ then outer$88 -> {
++             in join apply$142 = (0L, return$52)
++             in invoke earlyExit ~ apply$142
++           }
++           in invoke printI64 ~ then$144
++         }
++         in \tmp$26 return$53 . {
++           join then$141 = then outer$88 -> {
+              join return$54 = then inner$89 -> {
+-               outer$88 ~ (inner$89, return$53)
++               join apply$140 = (inner$89, return$53)
++               in outer$88 ~ apply$140
+              }
+-             in invoke printI64 ~ then outer$90 -> {
++             in join then$139 = then outer$90 -> {
+                join return$55 = then inner$91 -> {
+-                 outer$90 ~ (inner$91, return$54)
++                 join apply$138 = (inner$91, return$54)
++                 in outer$90 ~ apply$138
+                }
+-               in invoke nestedExit ~ (0L, return$55)
++               in join apply$137 = (0L, return$55)
++               in invoke nestedExit ~ apply$137
+              }
+-           }
++             in invoke printI64 ~ then$139
+-         } ~ then outer$92 -> {
+-           join return$51 = then inner$93 -> {
+-             outer$92 ~ (inner$93, return$50)
+            }
+-           in invoke printI64 ~ then outer$94 -> {
++           in \tmp$27 return$56 . {
+-             join return$52 = then inner$95 -> {
++             join then$136 = then outer$84 -> {
+-               outer$94 ~ (inner$95, return$51)
++               join return$57 = then inner$85 -> {
++                 join apply$135 = (inner$85, return$56)
++                 in outer$84 ~ apply$135
++               }
++               in join then$134 = then outer$86 -> {
++                 join return$58 = then inner$87 -> {
++                   join apply$133 = (inner$87, return$57)
++                   in outer$86 ~ apply$133
++                 }
++                 in join apply$132 = (7L, return$58)
++                 in invoke viaFunctionGoto ~ apply$132
++               }
++               in invoke printI64 ~ then$134
+              }
+-             in invoke earlyExit ~ (0L, return$52)
++             in \tmp$28 return$59 . {
+-           }
++               join then$131 = then outer$80 -> {
+-         }
++                 join return$60 = then inner$81 -> {
++                   join apply$130 = (inner$81, return$59)
++                   in outer$80 ~ apply$130
++                 }
++                 in join then$129 = then outer$82 -> {
++                   join return$61 = then inner$83 -> {
++                     join apply$128 = (inner$83, return$60)
++                     in outer$82 ~ apply$128
++                   }
++                   in join apply$127 = (6L, return$61)
++                   in invoke passThroughLabel ~ apply$127
++                 }
++                 in invoke printI64 ~ then$129
++               }
++               in \tmp$29 return$62 . {
++                 join then$126 = then outer$78 -> {
++                   join return$63 = then inner$79 -> {
++                     join apply$125 = (inner$79, return$62)
++                     in outer$78 ~ apply$125
++                   }
++                   in join apply$124 = (0L, return$63)
++                   in invoke producerLabel ~ apply$124
++                 }
++                 in \tmp$30 return$64 . {
++                   join then$123 = then outer$76 -> {
++                     join return$65 = then inner$77 -> {
++                       join apply$122 = (inner$77, return$64)
++                       in outer$76 ~ apply$122
++                     }
++                     in mu k#14 . {
++                       join apply$121 = (Tuple(k#14, 0L), return$65)
++                       in k#14 ~ apply$121
++                     } ~ return$65
++                   }
++                   in \param$31 return$66 . {
++                     join select$120 = select {
++                       Tuple(k#15, n#16) ->
++                         join apply$119 = (n#16, return$66)
++                         in \param$32 return$67 . {
++                           join select$118 = select {
++                             0L ->
++                               join then$116 = then outer$74 -> {
++                                 join return$68 = then inner$75 -> {
++                                   join apply$115 = (inner$75, return$67)
++                                   in outer$74 ~ apply$115
++                                 }
++                                 in join apply$114 = (10L, return$68)
++                                 in invoke printI64 ~ apply$114
++                               }
++                               in \tmp$33 return$69 . {
++                                 join apply$113 = (Tuple(k#15, 1L), return$69)
++                                 in k#15 ~ apply$113
++                               } ~ then$116
++                             _#17 ->
++                               join apply$117 = (11L, return$67)
++                               in invoke printI64 ~ apply$117
++                           }
++                           in param$32 ~ select$118
++                         } ~ apply$119
++                     }
++                     in param$31 ~ select$120
++                   } ~ then$123
++                 } ~ then$126
++               } ~ then$131
++             } ~ then$136
++           } ~ then$141
++         } ~ then$146
+      }
++     in param$25 ~ select$147
+    } ~ return$49

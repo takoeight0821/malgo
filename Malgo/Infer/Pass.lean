@@ -39,13 +39,9 @@ def buildSynEnv (bg : BindGroup .rename) : SynEnv :=
 -- the ambient `SynEnv`. Recursive expansion is detected via a visited set;
 -- partial application of a synonym is rejected.
 --
--- Two surface forms deserve a note:
--- * `_|_` (bottom) becomes `Ty.tBottom`, which `unifyInternal` unifies
---   with any type in either direction; it is also the inferred type of
---   `goto`.
--- * `~ty` (tilde) is kept as `Ty.tilde` by the parser and Rename, but
---   expands exactly like `ty` here, so it currently has no effect on
---   inference.
+-- `_|_` (bottom) becomes `Ty.tBottom`, which `unifyInternal` unifies
+-- with any type in either direction; it is also the inferred type of
+-- `goto`.
 mutual
 
 partial def expandType (visited : Std.TreeSet Id) : Malgo.Syntax.Ty .rename → InferM Ty

@@ -83,7 +83,6 @@ partial def expandType (visited : Std.TreeSet Id) : Malgo.Syntax.Ty .rename → 
     pure (.tRecord fields' rowTail')
   | .block ext _ => nomatch ext
   | .bottom _ => pure .tBottom
-  | .tilde _ t => expandType visited t
   | .variant _ cases rowTail => do
     let cases' ← cases.mapM (fun (n, ts) => do pure (n, ← ts.mapM (expandType visited)))
     let rowTail' ← rowTail.mapM (expandType visited)

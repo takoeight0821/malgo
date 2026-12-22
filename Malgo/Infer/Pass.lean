@@ -38,6 +38,10 @@ def buildSynEnv (bg : BindGroup .rename) : SynEnv :=
 -- Convert a surface type to an internal type, expanding synonyms found in
 -- the ambient `SynEnv`. Recursive expansion is detected via a visited set;
 -- partial application of a synonym is rejected.
+--
+-- `_|_` (bottom) becomes `Ty.tBottom`, which `unifyInternal` unifies
+-- with any type in either direction; it is also the inferred type of
+-- `goto`.
 mutual
 
 partial def expandType (visited : Std.TreeSet Id) : Malgo.Syntax.Ty .rename → InferM Ty

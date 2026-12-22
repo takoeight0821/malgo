@@ -120,7 +120,7 @@ partial def pTyApp : P (Ty .parse) := P.captureRange do
 -- `pTyBlock` must precede `pTyCStyleTuple`: both parse `{ singleType }`,
 -- and `{T}` is exclusively `pTyBlock`'s block/thunk-type syntax.
 partial def pAtomType : P (Ty .parse) :=
-  P.choice [P.attempt pTyBottom, pTyTilde, pTyVar, pTyTuple,
+  P.choice [P.attempt pTyBottom, pTyVar, pTyTuple,
     P.attempt pTyRecord, pTyVariant, P.attempt pTyBlock, pTyCStyleTuple]
 
 partial def pTyVar : P (Ty .parse) := P.captureRange do
@@ -149,11 +149,6 @@ partial def pTyBottom : P (Ty .parse) := P.captureRange do
     P.notFollowedBy P.identContinue
     pure r
   pure fun range => Ty.bottom range
-
-partial def pTyTilde : P (Ty .parse) := P.captureRange do
-  P.reservedOperator "~"
-  let ty ← pAtomType
-  pure fun range => Ty.tilde range ty
 
 partial def pTyVariant : P (Ty .parse) :=
   P.captureRange <| P.between (P.symbol "[") (P.symbol "]") do

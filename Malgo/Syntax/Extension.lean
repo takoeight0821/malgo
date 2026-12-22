@@ -144,7 +144,6 @@ abbrev XTyBlock : Phase → Type
   | .parse => Range
   | .rename => Empty
 abbrev XTyBottom (_ : Phase) : Type := Range
-abbrev XTyTilde (_ : Phase) : Type := Range
 abbrev XTyVariant (_ : Phase) : Type := Range
 
 -- Decl slots

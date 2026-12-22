@@ -680,7 +680,7 @@ end IrInvariants
 That spec has 19 unit cases; most are "this string parses" smoke checks for
 syntax the golden corpus already exercises end to end -- C-style calls
 (`CStyleApply`), tuples and clauses, data/type defs (`CStyleDataDef`,
-`CStyleTypeSynonym`), the Malgo 2025 bundle (`BottomTilde`, `RowPoly`,
+`CStyleTypeSynonym`), the Malgo 2025 bundle (`Bottom`, `RowPoly`,
 `LabelGoto`), and pragmas (8 corpus files open with `#c-style-apply` or
 `#malgo-2025`). Re-asserting those here would add coverage of nothing.
 

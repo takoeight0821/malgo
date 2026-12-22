@@ -35,7 +35,7 @@
         system:
         let
           devLeanOverlay = lean4-nix.readToolchainFile {
-            toolchain = ./lean/lean-toolchain;
+            toolchain = ./lean-toolchain;
             binary = true;
           };
           devPkgs = import nixpkgs {

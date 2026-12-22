@@ -61,7 +61,6 @@ inductive Ty (p : Phase) where
   | record (ext : XTyRecord p) (fields : List (String × Ty p)) (rowTail : Option (Ty p))
   | block (ext : XTyBlock p) (ty : Ty p)
   | bottom (ext : XTyBottom p)
-  | tilde (ext : XTyTilde p) (ty : Ty p)
   | variant (ext : XTyVariant p) (cases : List (String × List (Ty p))) (rowTail : Option (Ty p))
 
 inductive Expr (p : Phase) where
@@ -203,7 +202,6 @@ def Ty.range : {p : Phase} → Ty p → Range
   | .parse, .block ext _ => ext
   | .rename, .block ext _ => nomatch ext
   | _, .bottom ext => ext
-  | _, .tilde ext _ => ext
   | _, .variant ext _ _ => ext
 
 instance : HasRange (Ty p) := ⟨Ty.range⟩
@@ -248,7 +246,6 @@ def Ty.dump [ToSExpr (XId p)] : Ty p → SExpr
         | none => []))
   | .block _ t => .list [sym "block", t.dump]
   | .bottom _ => sym "_|_"
-  | .tilde _ t => .list [sym "~", t.dump]
   | .variant _ cases rowTail =>
     .list (sym "variant" :: cases.attach.map
         (fun ⟨kts, hkts⟩ => .list (toSExpr kts.1 :: kts.2.attach.map fun ⟨t, ht⟩ => Ty.dump t)) ++
@@ -492,3 +489,4 @@ def makeBindGroup [Ord (XId p)] [BEq (XId p)] (ds : List (Decl p)) : BindGroup p
       | _ => none }
 
 end Malgo.Syntax
+

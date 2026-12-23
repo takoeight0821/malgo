@@ -1,12 +1,11 @@
 import Std.Data.TreeSet
 
-/-! Compiler behavior: source positions, ranges, the `Pretty`
-class and the compiler-wide `Flag` record. The module mostly
-re-exports; only the project-defined pieces are included. -/
+/-! Source positions, ranges, the `Pretty` class, and compiler-wide
+helpers. -/
 
 namespace Malgo
 
-/-- megaparsec `SourcePos`. `line`/`column` are 1-based. -/
+/-- Source position. `line`/`column` are 1-based. -/
 structure SourcePos where
   sourceName : String
   line : Nat
@@ -15,7 +14,7 @@ structure SourcePos where
 
 namespace SourcePos
 
-/-- megaparsec `initialPos`. -/
+/-- Start of a source file. -/
 def initial (name : String) : SourcePos :=
   { sourceName := name, line := 1, column := 1 }
 
@@ -27,7 +26,7 @@ def max (a b : SourcePos) : SourcePos :=
 
 end SourcePos
 
-/-- Range of a token. Field names follow the `_start`/`_end`. -/
+/-- Half-open source range. -/
 structure Range where
   start : SourcePos
   stop : SourcePos
@@ -54,8 +53,7 @@ instance : HasRange Empty := ⟨fun e => nomatch e⟩
 
 /-- Insert `(k, v)` into an assoc list kept in ascending key order. An
 existing equal key wins: `sortAssocAscending` folds from the right, so the
-LAST occurrence in the source list is inserted first and kept — matching
-`Data.Map.fromList`'s last-occurrence-wins semantics for duplicates. -/
+last occurrence in the source list is inserted first and kept. -/
 def insertAssocAscending [Ord κ] (x : κ × α) : List (κ × α) → List (κ × α)
   | [] => [x]
   | y :: ys =>
@@ -64,10 +62,9 @@ def insertAssocAscending [Ord κ] (x : κ × α) : List (κ × α) → List (κ 
     | .eq => y :: ys
     | .lt => x :: y :: ys
 
-/-- Emulate `Data.Map.fromList`/`Map.toList`: an assoc list presented in
-ascending key order. Used for the sequent IRs' `Object`/`Expand` fields,
-which are `Map Text _` in the but must be stored as assoc lists in
-Lean (a `Std.TreeMap` cannot nest inside a recursive inductive). -/
+/-- Present an assoc list in ascending key order. Used for the sequent IRs'
+`Object`/`Expand` fields, which must be stored as assoc lists because a
+`Std.TreeMap` cannot nest inside a recursive inductive. -/
 def sortAssocAscending [Ord κ] (xs : List (κ × α)) : List (κ × α) :=
   xs.foldr insertAssocAscending []
 
@@ -269,7 +266,7 @@ def toList (xs : NEList α) : List α := xs.head :: xs.tail
 
 def map (f : α → β) (xs : NEList α) : NEList β := ⟨f xs.head, xs.tail.map f⟩
 
-/-- Monadic map, head first (mirrors `traverse` on a `NonEmpty`). -/
+/-- Monadic map, head first. -/
 def mapM [Monad m] (f : α → m β) (xs : NEList α) : m (NEList β) := do
   let h ← f xs.head
   let t ← xs.tail.mapM f

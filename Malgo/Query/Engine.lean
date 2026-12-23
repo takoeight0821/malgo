@@ -16,27 +16,18 @@ import Malgo.Sequent.Core.Join
 import Malgo.Sequent.Core.Json
 import Malgo.Infer.Pass
 
-/-! Compiler behavior: the memoized query handlers over a
-`QueryDB`, plus reverse-dependency invalidation (`reverseDepClosure`,
-`invalidateModule`, `updateSource`) that the LSP needs in M7.
+/-! The memoized query handlers over a `QueryDB`, plus reverse-dependency
+invalidation (`reverseDepClosure`, `invalidateModule`, `updateSource`).
 
-Design notes on parity with the current Lean M1 driver (the goldens'
-oracle):
-
-- **Miss on an interface = rename in-run.** the `ModuleInterface`
-  tries a pre-built `.mlgi` from disk *first*; doing that here would make a
-  second `lake test` run (against a dirty `.malgo-work-lean`) load a
-  0-uniq `.mlgi` an earlier run wrote instead of re-renaming, shifting an
-  importer's uniqs. So the engine renames on a miss and treats the `.mlgi`
-  it writes as **write-only**. Cross-invocation `.mlgi` reuse is a
-  `-- TODO(M7)`. (Under the current test suite every import resolves to a
-  prebuilt Builtin/Prelude interface, so the miss path is dead code there;
-  this keeps it safe regardless.)
-- **`.sqt` linking is self-contained.** `fetchLinkedProgram` renders each
-  transitive dependency once (memoized), saving its single-module `.sqt`
-  before linking, then `linkDeps` loads those `.sqt` back and concatenates —
-  exercising the Join codec end-to-end.
-- **Inference is gated behind `useInfer`.** `fetchLinkedProgram` only calls
+- An interface miss renames in-run. A `.mlgi` written by an earlier run is
+  not loaded, because a stale 0-uniq interface would shift an importer's
+  uniqs; `.mlgi` files are write-only and cross-invocation reuse is not
+  implemented.
+- `.sqt` linking is self-contained: `fetchLinkedProgram` renders each
+  transitive dependency once (memoized), saves its single-module `.sqt`
+  before linking, then `linkDeps` loads those `.sqt` files back and
+  concatenates them, exercising the Join codec end-to-end.
+- Inference is gated behind `useInfer`: `fetchLinkedProgram` only calls
   `buildDepsEnv`/`Malgo.Infer.pass` when `(← getFlag).useInfer` is set;
   `fetchInferredModule` populates `cacheInferredModule` on that path. -/
 
@@ -51,8 +42,7 @@ instance : Inhabited (Std.TreeSet ModuleName) := ⟨{}⟩
 private def parseError (e : Parser.PError) : CompileError :=
   { passName := "Parser", message := e.render, range? := none }
 
-/-- Read source text for a module: in-memory registry first, then disk
-(behavior for `fetchSource`). -/
+/-- Read source text for a module: in-memory registry first, then disk. -/
 def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (System.FilePath × String) := do
   match (← db.sourceMap.get).get? modName with
@@ -63,10 +53,8 @@ def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     return (path, ← IO.FS.readFile path)
 
 /-- Best-effort `.mlgi` write (write-only; see the module note). Only a
-failure to resolve the module path is swallowed, matching the
-`tryGetModulePath`, which catches solely `WorkspaceError` from
-`getModulePath` and lets `save` fail loudly. A real `Resource.save` failure
-(disk full, permission error, a codec bug) must propagate, not vanish. -/
+failure to resolve the module path is swallowed; a real `Resource.save`
+failure (disk full, permission error, a codec bug) propagates. -/
 private def saveInterfaceBestEffort (ws : Workspace) (modName : ModuleName) (inf : Interface) :
     MalgoM Unit := do
   let path? ← try
@@ -77,7 +65,7 @@ private def saveInterfaceBestEffort (ws : Workspace) (modName : ModuleName) (inf
   | some path => Resource.save path ".mlgi" inf
   | none => pure ()
 
-/-- Parsed AST for a module (the `ParsedModule`). -/
+/-- Parsed AST for a module. -/
 partial def fetchParsedModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (Module .parse) := do
   match (← db.cacheParsedModule.get).get? modName with
@@ -93,8 +81,8 @@ partial def fetchParsedModule (ws : Workspace) (db : QueryDB) (modName : ModuleN
 
 mutual
 
-/-- Renamed AST + `RnState` (the `RenamedModule`). Builds and caches the
-interface, then writes it to `.mlgi` (write-only). -/
+/-- Renamed AST + `RnState`. Builds and caches the interface, then writes it
+to `.mlgi` (write-only). -/
 partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (Module .rename × RnState) := do
   match (← db.cacheRenamedModule.get).get? modName with
@@ -110,13 +98,10 @@ partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : Module
     saveInterfaceBestEffort ws modName inf
     return result
 
-/-- Interface for a module (the `ModuleInterface`). Cache hit returns
-immediately; a miss renames in-run (see the module note). The fallback (only
-reachable if `fetchRenamedModule` is ever changed to not always populate
-`cacheModuleInterface` before returning — it does today) keys the interface
-by the renamed module's own name, exactly like `fetchRenamedModule` does, so
-an alias-keyed query never produces an Interface with the wrong exported
-name. -/
+/-- Interface for a module. A cache hit returns immediately; a miss renames
+in-run (see the module note). The fallback keys the interface by the renamed
+module's own name, like `fetchRenamedModule`, so an alias-keyed query never
+produces an interface with the wrong exported name. -/
 partial def fetchInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM Interface := do
   match (← db.cacheModuleInterface.get).get? modName with
@@ -129,29 +114,13 @@ partial def fetchInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName
 
 end
 
-/-- Load dependency programs from disk and merge into a single linked program
-(behavior for `linkDeps`). Each dependency's single-module `.sqt` is loaded and
-its definitions concatenated after the module's own definitions — dependency order
-`Query/Engine`'s `linkDeps` function: `program.
-definitions <> concatMap ... deps`. (Not `TestUtils.compileTestCase`'s
-unrelated `builtin <> prelude <> program`, which links a fixed test-harness
-list, not a discovered closure — an earlier version of this comment cited
-that by mistake and had the order backwards.) `Toplevels` is a map built by
-folding `insert` over this list (`evalProgram`), so on a qualified-name
-collision the LAST occurrence wins; own-first/deps-last here means a
-dependency's definition would win such a collision, matching the
-exactly (an edge case with no legal source today, since External `Id`s are
-qualified by module — but the concatenation order must still match the
-oracle byte-for-byte in case it ever becomes observable). `dependencies` is
-transitive, so this covers the whole closure — but, like `buildDepsEnv`
-below, it can list the identical file under two different `ModuleName`
-aliases (see that function's doc comment for why), so without deduping
-first this loads and links the aliased dependency's `.sqt` twice, folding
-its whole definition list into `program.definitions` twice. That isn't
-fatal the way `buildDepsEnv`'s collision check is — nothing throws — but it
-is the same root defect, silently duplicating load/link work (and bloating
-the output) on every diamond-import edge. Resolved via the shared
-`Workspace.dedupeByArtifactPath` helper, exactly as `buildDepsEnv` does. -/
+/-- Load dependency programs from disk and merge into a single linked program.
+Each dependency's single-module `.sqt` is loaded and its definitions
+concatenated after the module's own definitions. `Toplevels` folds `insert`
+over this list, so on a qualified-name collision the last occurrence wins;
+own-first/deps-last means a dependency's definition would win. Dependencies
+are deduped by `ArtifactPath` so a file reached through two `ModuleName`
+aliases is loaded and linked once. -/
 def linkDeps (ws : Workspace) (dependencies : Std.TreeSet ModuleName)
     (program : Sequent.Core.Join.Program) : MalgoM Sequent.Core.Join.Program := do
   let dedupedDeps ← ws.dedupeByArtifactPath dependencies
@@ -164,50 +133,14 @@ def linkDeps (ws : Workspace) (dependencies : Std.TreeSet ModuleName)
 
 mutual
 
-/-- Union each dependency's uses `TyEnv` (behavior for `buildDepsEnv`). Each
-`InferredModule` result already covers signatures, foreigns, data
-constructors, and inferred bare defs.
-
-the surfaces a two-deps-export-the-same-`Id` collision loudly (plain
-`error`, via `Map.intersectionWith` on the KEYS — it does not special-case
-"same Id, same value", any repeated key is fatal), since a genuine
-cross-module `Id` clash indicates an upstream invariant violation. This is
-still reproduced exactly for a GENUINE collision — two different files that
-each export the same `Id` still throw below, unchanged.
-
-What is no longer reproduced is a *false* collision: `deps` can list the
-same underlying file under two different `ModuleName` *aliases* — e.g.
-`.moduleName "Builtin"` (a bare `import Builtin`) and the `.artifact` form a
-relative-path import resolves to — because `ModuleName`'s derived `BEq`/`Ord`
-treats different constructors as always-unequal even when they name the
-same file on disk (`ArtifactPath`'s own equality is `originPath`-only
-precisely so that traversal-route aliases of one `.artifact` collapse, per
-its doc comment, but that never bridges a `.moduleName` alias to an
-`.artifact` one).
-Since `Prelude.mlg` re-exports `Builtin.mlg` via its own bare `import
-Builtin`, any program that imports both Builtin and Prelude by two different
-route shapes (confirmed via
-`test/testcases/malgo/error/{ConstructorArity,StringPatIsNotSupported}.mlg`,
-which path-import both directly *and* inherit `.moduleName "Builtin"`
-transitively through Prelude) previously hit the collision check on every
-name Builtin exports — not because two DIFFERENT files disagreed, but
-because the identical file was folded in twice under two different keys.
-That is not the upstream aliasing defect the check above exists to catch;
-it is an artifact of keying the fold on `ModuleName` instead of the file
-identity `ModuleName` denotes. So we resolve each dependency to its
-`ArtifactPath` and dedupe on THAT before folding, via the shared
-`Workspace.dedupeByArtifactPath` helper (also used by `linkDeps` below,
-which has the identical fold-over-aliased-`ModuleName`-set shape) —
-collapsing alias-of-the-same-file entries into one, while
-two entries that resolve to two different `ArtifactPath`s still both survive
-to the real check and still throw exactly as before. See
-`test/testcases/malgo/error/README.md` for the full story, and #429 for the
-fold-order tie-break this dedup has to make (which alias survives as the
-"representative" `ModuleName` when several name one file) — it doesn't
-affect correctness (every alias of one file resolves to the identical env,
-since `fetchRenamedModule` above keys an `Interface` by the renamed
-module's own name regardless of which alias reached it) but is worth a
-reviewer's second look. -/
+/-- Union each dependency's exported `TyEnv`. Each result covers signatures,
+foreigns, data constructors, and inferred bare definitions. Two dependencies
+exporting the same `Id` throw, even if the values agree. Dependencies are
+resolved to `ArtifactPath` and deduped first, so one file reached through a
+`.moduleName` alias and an `.artifact` alias is folded once, while two
+different files exporting the same `Id` still throw. Which alias remains as
+the representative does not affect the environment, since interfaces are
+keyed by the renamed module's own name. -/
 partial def buildDepsEnv (ws : Workspace) (db : QueryDB) (deps : Std.TreeSet ModuleName) :
     MalgoM Malgo.Infer.TyEnv := do
   let dedupedDeps ← ws.dedupeByArtifactPath deps
@@ -220,9 +153,9 @@ partial def buildDepsEnv (ws : Workspace) (db : QueryDB) (deps : Std.TreeSet Mod
       throw { passName := "Query.Engine", message := msg }
     pure (depEnv.foldl (fun m k v => m.insert k v) acc)
 
-/-- Uses `TyEnv` for a module (the `InferredModule`): rename →
-buildDepsEnv → elaborate (malgo2025) → infer → export only the entries this
-module contributes (`finalEnv \ depsEnv`). -/
+/-- Inferred `TyEnv` for a module: rename → buildDepsEnv → elaborate
+(malgo2025) → infer → export only the entries this module contributes
+(`finalEnv \ depsEnv`). -/
 partial def fetchInferredModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM Malgo.Infer.TyEnv := do
   match (← db.cacheInferredModule.get).get? modName with
@@ -241,9 +174,9 @@ partial def fetchInferredModule (ws : Workspace) (db : QueryDB) (modName : Modul
 
 end
 
-/-- Linked Join program for a module (the `LinkedProgram`): rename →
-elaborate (malgo2025) → [infer if `useInfer`] → ToFun → ToCore → Flat →
-Join → save `.sqt` → link the transitive dependency closure. -/
+/-- Linked Join program for a module: rename → elaborate (malgo2025) →
+[infer if `useInfer`] → ToFun → ToCore → Flat → Join → save `.sqt` → link
+the transitive dependency closure. -/
 partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM Sequent.Core.Join.Program := do
   match (← db.cacheLinkedProgram.get).get? modName with
@@ -251,9 +184,8 @@ partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : Module
   | none =>
     let (renamed, rnState) ← fetchRenamedModule ws db modName
     let mn := renamed.moduleName
-    -- Elaborate (codata desugaring), gated on the malgo2025 feature, mirroring
-    -- the `Query/Engine`'s `LinkedProgram` handler. (inference adds the
-    -- `useInfer` branch chronologically after this, before ToFun.)
+    -- Elaborate (codata desugaring), gated on the malgo2025 feature, then
+    -- optionally infer, before lowering.
     let bindGroup ← if (← Malgo.hasFeature .malgo2025)
       then Malgo.Elaborate.pass mn renamed.moduleDefinition
       else pure renamed.moduleDefinition
@@ -276,9 +208,9 @@ partial def fetchLinkedProgram (ws : Workspace) (db : QueryDB) (modName : Module
     db.cacheLinkedProgram.modify (·.insert modName linked)
     return linked
 
-/-! ## Invalidation (LSP, M7) -/
+/-! ## Invalidation -/
 
-/-- Register an in-memory source for a module (behavior for `updateSource`). -/
+/-- Register an in-memory source for a module. -/
 def updateSource (db : QueryDB) (modName : ModuleName) (path : System.FilePath) (text : String) :
     IO Unit :=
   db.sourceMap.modify (·.insert modName (path, text))
@@ -373,8 +305,8 @@ private theorem depsUniverse_diff_acc_union_next_lt
     exact hcon.2 (Std.TreeSet.mem_union_of_right hxnext)
 
 /-- Transitive set of modules depending on `target`, from a forward dep-edge
-map `M ↦ M's deps`. Excludes `target`. Pure — unit-testable without a
-populated `QueryDB` (behavior for `reverseDepClosure`).
+map `M ↦ M's deps`. Excludes `target`. Pure and unit-testable without a
+populated `QueryDB`.
 
 Terminates because `depsUniverse depsOf \ acc` strictly shrinks whenever
 `nextOf` is nonempty (`depsUniverse_diff_acc_union_next_lt`), and
@@ -431,8 +363,8 @@ def reverseDepClosure (depsOf : Std.TreeMap ModuleName (Std.TreeSet ModuleName))
   reverseDepClosureGo depsOf target {} (({} : Std.TreeSet ModuleName).insert target)
 
 /-- Invalidate `modName` and every cached module that transitively depends on
-it (behavior for `invalidateWithRdeps`). Reverse-dep edges are reconstructed from
-`cacheRenamedModule` (each entry's `RnState.dependencies`). -/
+it. Reverse-dep edges are reconstructed from `cacheRenamedModule` (each
+entry's `RnState.dependencies`). -/
 def invalidateModule (db : QueryDB) (modName : ModuleName) : IO Unit := do
   let renamed ← db.cacheRenamedModule.get
   let depsOf : Std.TreeMap ModuleName (Std.TreeSet ModuleName) :=
@@ -449,11 +381,10 @@ def invalidateModule (db : QueryDB) (modName : ModuleName) : IO Unit := do
 
 namespace RdepGuards
 
-/-! `test/Malgo/Query/EngineSpec`. `reverseDepClosure` decides
-what the LSP invalidates when a file changes; getting it wrong means either
-stale results or invalidating the world. The cyclic case is the one this
-proof already proved termination (see `reverseDepClosureGo`'s
-`termination_by`) -- these pin that it also returns the right answer. -/
+/-! `reverseDepClosure` decides what the LSP invalidates when a file changes;
+getting it wrong means either stale results or invalidating the world. The
+cyclic case is the one `reverseDepClosureGo`'s `termination_by` already
+proves terminating; these pin that it also returns the right answer. -/
 
 private def mn (s : String) : ModuleName := .moduleName s
 private def a := mn "A"

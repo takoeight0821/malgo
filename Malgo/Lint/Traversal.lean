@@ -1,11 +1,9 @@
 import Malgo.Core.Prelude
 import Malgo.Syntax.Ast
 
-/-! Compiler behavior: a `Plated`-style traversal over the
-Malgo expression tree. This version is built on `microlens`; Lean has
-no lens library, so `plate` becomes the plain recursive function it would
-generate — `children` (extract the immediate sub-expressions) — from which
-`universe` follows. -/
+/-! A recursive traversal over the Malgo expression tree: `children`
+extracts the immediate sub-expressions and `universe` enumerates an
+expression and all of its transitive sub-expressions. -/
 
 namespace Malgo.Lint
 
@@ -17,8 +15,8 @@ private def stmtBody : Stmt p → Expr p
   | .withS _ _ e => e
   | .noBind _ e => e
 
-/-- The immediate sub-expressions of an expression — including those nested
-inside clauses, statements and records (the `toListOf plate`). -/
+/-- The immediate sub-expressions of an expression, including those nested
+inside clauses, statements and records. -/
 def children : Expr p → List (Expr p)
   | .apply _ a b => [a, b]
   | .opApp _ _ a b => [a, b]

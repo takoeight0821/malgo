@@ -16,7 +16,7 @@ inductive Phase where
   | rename
   deriving BEq, Repr
 
-/-- the `MalgoId`/`XId`: raw text before Rename, resolved `Id` after. -/
+/-- Raw text before Rename, resolved `Id` after. -/
 abbrev XId : Phase → Type
   | .parse => String
   | .rename => Id

@@ -67,15 +67,11 @@ partial def changesUponFlattening : Doc → FlattenResult
   | .column f => .flattened (.column (fun n => flatten (f n)))
   | .nesting f => .flattened (.nesting (fun n => flatten (f n)))
   | .append x y =>
-    -- the `case (changesUponFlattening x, changesUponFlattening y) of
-    -- (NeverFlat, _) -> NeverFlat; ...` is lazy: it never forces the second
-    -- Tuple component once the first is `NeverFlat`. A direct implementation via
-    -- a two-column `match` is STRICT — it always evaluates both sides —
-    -- turning what should be an early-exit into an unconditional recursion
-    -- into `y` on every `Cat`/`append` node, compounding into exponential
-    -- blowup on any deeply Cat-chained document (e.g. a function body built
-    -- from many `++`-joined statements). Nest the match on `x` first so `y`
-    -- is only ever inspected when `x` didn't already decide the answer.
+    -- Matching on `x` first makes this lazy in `y`: `y` is inspected only
+    -- when `x` did not already decide the answer. A two-column match would
+    -- evaluate both sides and turn the early exit into an unconditional
+    -- recursion into `y` on every append node, causing exponential blowup on
+    -- deeply appended documents.
     match changesUponFlattening x with
     | .neverFlat => .neverFlat
     | .flattened x' =>
@@ -108,8 +104,7 @@ def group (x : Doc) : Doc :=
     | .alreadyFlat => x
     | .neverFlat => x
 
-/-- Compiler behavior: wrap a
-newline-free string in the smallest matching `Doc` constructor. -/
+/-- Wrap a newline-free string in the smallest matching `Doc` constructor. -/
 def atom (s : String) : Doc :=
   assert! !s.contains '\n'
   match s.toList with
@@ -120,12 +115,10 @@ def atom (s : String) : Doc :=
 /-- Unconditional line break. -/
 def hardline : Doc := .rawLine
 
-/-- Compiler behavior: a line break that `group`
-prefers to flatten to a single space. -/
+/-- A line break that `group` prefers to flatten to a single space. -/
 def line : Doc := .flatAlt hardline (.char ' ')
 
-/-- Compiler behavior: like `line`, but flattens to
-nothing instead of a space. -/
+/-- Like `line`, but flattens to nothing instead of a space. -/
 def line' : Doc := .flatAlt hardline .empty
 
 /-- `softline = Union (Char ' ') Line`. -/
@@ -142,7 +135,7 @@ def concatWith (f : Doc → Doc → Doc) : List Doc → Doc
   | [x] => x
   | x :: xs => f x (concatWith f xs)
 
-/-- `(<+>) x y = x <> Char ' ' <> y`. -/
+/-- `x <> Char ' ' <> y`. -/
 def appendSpace (x y : Doc) : Doc := x ++ .char ' ' ++ y
 
 @[inherit_doc appendSpace] scoped infixr:60 " <+> " => appendSpace
@@ -158,7 +151,7 @@ def sep (xs : List Doc) : Doc := group (vsep xs)
 /-- `cat = group . vcat`. -/
 def cat (xs : List Doc) : Doc := group (vcat xs)
 
-/-- Compiler behavior: append `p` to every element but the last. -/
+/-- Append `p` to every element but the last. -/
 def punctuate (p : Doc) : List Doc → List Doc
   | [] => []
   | [d] => [d]
@@ -190,11 +183,9 @@ def dquotes (x : Doc) : Doc := .char '"' ++ x ++ .char '"'
 def squotes (x : Doc) : Doc := .char '\'' ++ x ++ .char '\''
 def parens (x : Doc) : Doc := lparen ++ x ++ rparen
 
-/-- `instance Pretty Text where pretty = vsep . map
-unsafeTextWithoutNewlines . T.splitOn "\n"` — the general "embed arbitrary
-text, including embedded newlines, as a `Doc`" primitive. Every `pretty x`
-call on a `Text`/`String`-shaped field (identifiers,
-messages, string-literal contents, module names, ...) map to this. -/
+/-- Embed arbitrary text, including embedded newlines, as a `Doc` by splitting
+on `'\n'` and joining with `vsep`. Used for identifiers, messages,
+string-literal contents, module names, and similar fields. -/
 def fromString (s : String) : Doc :=
   match s.splitOn "\n" with
   | [single] => atom single
@@ -202,26 +193,15 @@ def fromString (s : String) : Doc :=
 
 /-- A lazy stream of rendered document elements.
 
-The recursive tail of every emitting constructor is a `Thunk`, not a bare
-`SimpleDocStream`. This is load-bearing, not stylistic: the `best`
-builds a `SimpleDocStream` lazily, so `let x' = best ...; let y' = best ...`
-at a `Union` (= every `group`) only forces as much of each alternative as
-`fits`/`initialIndentation` actually inspect before picking one — the
-rejected branch's remainder is never materialized. A strict recursive tail (`rest : SimpleDocStream`) has no such cutoff:
-constructing `.char c (best ...)` requires fully evaluating the
-`best ...` argument (all of it, to the end of the document) before the
-`.char` node can exist at all, since constructor arguments are call-by-value.
-Since every `group` in a real document re-derives both alternatives this
-way, and both alternatives typically contain further nested `group`s, the
-cost compounds multiplicatively with nesting depth — genuinely exponential,
-confirmed empirically (a 162-line rendered IR that hung for minutes). Wrapping
-the `Thunk` tail restores the cutoff: `best`'s emitting cases stash
-their continuation in `Thunk.mk (fun _ => ...)` instead of calling it inline,
-so producing one node is O(depth to the next real token), not O(rest of
-document) — `fits` (which walks node-by-node until it finds `w < 0` or a
-`Line`) and `selectNicer` (which never inspects the branch it rejects beyond
-what `fits` already touched) then get the same short-circuiting behavior
-laziness gives them for free. -/
+The recursive tail of every emitting constructor is a `Thunk`. This is
+load-bearing: `best` at a `Union` (every `group`) builds both alternatives
+lazily, and `selectNicer` inspects only as much of each as `fitsSmart`
+requires before choosing. A strict tail would force the entire rest of the
+document before a node can be constructed, compounding multiplicatively with
+nested groups into exponential blowup on deeply structured documents. The
+`Thunk` keeps producing one node O(depth to the next token) rather than O(rest
+of document), preserving the short-circuiting of both `fitsSmart` and
+`selectNicer`. -/
 inductive SimpleDocStream where
   | fail
   | empty
@@ -239,9 +219,8 @@ inductive Pipeline where
 /-- Maximum line width used by the layout engine. -/
 def lineLength : Int := 80
 
-/-- `remainingWidth` with `ribbonFraction` fixed to `1.0`: the
-ribbon width is then exactly `lineLength` (`floor (80 * 1.0) = 80`,
-already within `[0, 80]`), so no `Float` arithmetic is needed. -/
+/-- Remaining width with the ribbon width fixed to `lineLength` (80), so no
+`Float` arithmetic is needed. -/
 def remainingWidth (lineIndent currentColumn : Int) : Int :=
   min (lineLength - currentColumn) (lineIndent + lineLength - currentColumn)
 

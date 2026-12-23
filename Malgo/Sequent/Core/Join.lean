@@ -7,28 +7,20 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 import Malgo.Sequent.Core.Flat
 
-/-! Compiler behavior: the Join IR (explicit join
-points; consumers become `Name`s referring to hoisted `Join` bindings)
-plus the Flat→Join hoisting pass.
+/-! The Join IR (explicit join points; consumers become `Name`s referring to
+hoisted `Join` bindings) plus the Flat→Join hoisting pass.
 
-The pass runs each statement in `Writer (Endo Statement)`: every
-`joinConsumer` that is not a bare label emits (`tell`) an `Endo` that
-prepends a `Join` binding, and `runJoin` applies the accumulated `Endo` to
-the produced statement. The monoid is `Endo`, whose `<>` is function
-composition (`f <> g = f ∘ g`), and `Writer.tell` accumulates on the
-right, so the *first* consumer processed becomes the *outermost* `Join`:
-`runJoin` yields `join₁ (join₂ (… (jointₙ result)))`.
+Each statement threads an accumulator `Statement → Statement`: every
+`joinConsumer` that is not a bare label prepends a `Join` binding via right
+composition (`acc ∘ frame`), and `runJoin` applies the final accumulator to
+the produced statement. The *first* consumer processed therefore becomes the
+*outermost* `Join`: `join₁ (join₂ (… (jointₙ result)))`. Fresh names use
+`Malgo.newTemporalId` with an explicit `ModuleName`; uniq order is
+observable, so control flow runs left-to-right and `Object` fields are
+traversed in ascending key order.
 
-Here that `Writer (Endo Statement)` is modeled as an explicit accumulator
-`Statement → Statement` threaded through `StateT`, updated by right
-composition (`acc ∘ frame`) so the order matches exactly; `runJoin` starts
-from `id` and applies the final accumulator to the result. Fresh names use
-`Malgo.newTemporalId` (the `ModuleName` is an explicit parameter); the
-uniq order is observable, so control flow is translated mechanically and
-`Object` fields are traversed in ascending key order (matching
-`Data.Map`).
-
-`Show`/`Repr`/`Binary` are skipped. -- TODO(M2): ToJson/FromJson -/
+`Show`/`Repr` are not derived; the `ToSExpr` and JSON codecs are the
+serialized surfaces. -/
 
 namespace Malgo.Sequent.Core.Join
 
@@ -160,11 +152,11 @@ instance : ToSExpr Branch := ⟨Branch.toSExpr⟩
 abbrev Definition := DefinitionOf Statement
 abbrev Program := ProgramOf Statement
 
-/-- The hoisting accumulator: the `Writer (Endo Statement)`. The
+/-- The hoisting accumulator. The
 state is the accumulated `Endo`, i.e. a `Statement → Statement`. -/
 abbrev JoinM := StateT (Statement → Statement) MalgoM
 
-/-- Compiler behavior: run a hoisting computation with an empty accumulator
+/-- Run a hoisting computation with an empty accumulator
 (`id`) and apply the collected `Join` frames to the produced statement.
 The accumulator is `frame₁ ∘ frame₂ ∘ … ∘ frameₙ`, so the first frame
 emitted (the first consumer processed) ends up the outermost `Join`. -/
@@ -172,7 +164,7 @@ def runJoin (m : JoinM Statement) : MalgoM Statement := do
   let (result, acc) ← m.run id
   pure (acc result)
 
-/-- Compiler behavior: allocate a fresh name for a hoisted continuation,
+/-- Allocate a fresh name for a hoisted continuation,
 append its `Join` frame to the accumulator (on the right, matching
 `Writer.tell`'s `acc <> Endo frame`), and return the name. -/
 def tellJoin (moduleName : ModuleName) (range : Range) (name : String) (consumer : Consumer) :
@@ -252,7 +244,7 @@ partial def joinConsumer (moduleName : ModuleName) : Flat.Consumer → JoinM Nam
     tellJoin moduleName range "select" (.select range branches)
 
 /-- The `Join`-binding position keeps a full `Consumer` rather than
-hoisting it to a name (behavior for `joinConsumer'`). -/
+hoisting it to a name. -/
 partial def joinConsumer' (moduleName : ModuleName) : Flat.Consumer → JoinM Consumer
   | .label range name => pure <| .label range name
   | .apply range producers returns => do
@@ -288,7 +280,7 @@ def joinProgram (moduleName : ModuleName) (program : Flat.Program) : MalgoM Prog
 private def r0 : Range := ⟨SourcePos.initial "", SourcePos.initial ""⟩
 private def nm (s : String) : Name := { name := s, moduleName := .moduleName "t", sort := .external }
 
--- Dump-format checks (the golden-observable surface).
+-- Dump-format checks (the golden-observed surface).
 #guard Malgo.sShow (Statement.cut (.var r0 (nm "x")) (nm "k")) == "(cut x k)"
 #guard Malgo.sShow (Statement.invoke r0 (nm "f") (nm "k")) == "(invoke f k)"
 -- Nested `Join`: the first-emitted frame (`a`) is the outermost, which is

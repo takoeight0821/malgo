@@ -56,7 +56,7 @@ def getFlag : MalgoM Flag :=
 def getWorkspace : MalgoM Workspace :=
   return (← read).workspace
 
-/-- Compiler behavior: the fresh-name supply. -/
+/-- Read and increment the fresh-name counter. -/
 def getUniq : MalgoM Nat := do
   (← read).uniqRef.modifyGet fun u => (u, u + 1)
 

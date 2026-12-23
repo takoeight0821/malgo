@@ -4,23 +4,14 @@ import Malgo.Syntax.Extension
 import Malgo.Core.Module
 import Malgo.Core.Features
 
-/-! Compiler behavior: the whole surface grammar.
+/-! The whole surface grammar.
 
-Fidelity: the same `attempt`/`choice` order, `captureRange` placement, and
-desugarings as source constructs. `makeExprParser` single levels become
-Prim combinators: `pType`'s `InfixR ->` is `chainr1`, `pOpApp`'s
-`InfixL` is `chainl1`, `pApply`'s `Postfix manyUnaryOp` is a
-`many` of postfix operators folded left.
-
-Two deviations from CStyle, both forced by the pure-parser design:
-- The `Features` effect constraint threaded through every the
-  production is dropped. The grammar never branches on a feature flag
-  (`hasFeature`/`isMalgo2025Enabled` live only in `Query/Engine`), so
-  there is nothing to thread; pragma flags are still extracted in
-  `Malgo.Parser.pass`.
-- Path imports and the module's own name are emitted as
-  `ModuleName.rawPath`; `Malgo.Parser.pass` resolves them to `.artifact`
-  afterwards (the resolves them mid-parse via IO). -/
+The grammar is pure. `pType`'s right-associative `->` uses `chainr1`,
+`pOpApp`'s left-associative operators use `chainl1`, and `pApply`'s
+postfix operators are folded left. The grammar never branches on a feature
+flag; pragma flags are extracted in `Malgo.Parser.pass`. Path imports and
+the module's own name are emitted as `ModuleName.rawPath`;
+`Malgo.Parser.pass` resolves them to `.artifact` afterwards. -/
 
 namespace Malgo.Parser
 
@@ -185,8 +176,7 @@ end
 
 /-! ## Expression, statement, pattern, clause, and copattern parsers -/
 
-/-- Apply the C-style copattern arguments, innermost first (behavior for the
-the `applyPats` local). -/
+/-- Apply the C-style copattern arguments, innermost first. -/
 def applyPats : List (Pat .parse) → (Range → CoPat .parse) → (Range → CoPat .parse)
   | [], copat => copat
   | p :: ps, copat => applyPats ps (fun range => CoPat.apply range (copat range) p)
@@ -299,7 +289,7 @@ partial def pTightPostfix
 
 /-- `pVariable`: a bare identifier. Any immediately-adjacent (no
 whitespace) `.field`/`(args)` chain is folded on by `pAtom`, uniformly for
-every atom kind — not special-cased here (#424's follow-up). -/
+every atom kind. -/
 partial def pVariable : P (Expr .parse) := P.captureRange do
   let name ← P.ident
   pure fun range => Expr.var range name

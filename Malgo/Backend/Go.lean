@@ -375,8 +375,7 @@ private def goPrelude : String :=
    \t\"strconv\"\n\t\"strings\"\n\t\"unicode/utf8\"\n)\n"
 
 /-- Entry point, if the module defines one. A module without `main` compiles
-to a program that does nothing, rather than to a link error — the reason the
-golden sweep needs no skip list for library-only testcases. -/
+to a program that does nothing rather than to a link error. -/
 private def entryCall (moduleName : ModuleName) (program : Program) : String :=
   let mainId : Malgo.Id := { name := "main", moduleName, sort := .external }
   if program.definitions.any (fun d => d.name == mainId) then

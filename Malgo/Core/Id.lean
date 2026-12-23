@@ -3,7 +3,7 @@ import Malgo.Core.Module
 import Malgo.Core.SExpr
 import Malgo.Core.Monad
 
-/-! Compiler behavior: resolved identifiers. -/
+/-! Resolved identifiers. -/
 
 namespace Malgo
 

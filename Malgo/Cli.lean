@@ -96,8 +96,7 @@ def usage : String :=
   "  debug-trace SOURCE [-o|--output trace.html] [--infer] [--malgo2025]"
 
 /-- Split `--name=value` into `(--name, some value)`; a plain token is
-`(token, none)`. Mirrors optparse accepting both `--name value` and
-`--name=value`. -/
+`(token, none)`. Accepts both `--name value` and `--name=value`. -/
 def splitInline (a : String) : String × Option String :=
   match a.splitOn "=" with
   | k :: v :: vs => (k, some ("=".intercalate (v :: vs)))
@@ -226,7 +225,7 @@ private partial def parseDebugTrace (args : List String) (acc : DebugTraceAcc) :
       | none => parseDebugTrace rest { acc with source := some (System.FilePath.mk a) }
       | some _ => .error s!"unexpected extra argument: {a}"
 
-/-! ## `dump` (hidden: cross-implementation IR-fingerprint parity tool) -/
+/-! ## `dump` (hidden: IR-fingerprint debugging tool) -/
 
 inductive DumpStage where
   | flatFingerprint
@@ -256,9 +255,9 @@ private partial def parseDump (args : List String) (acc : DumpAcc) : Except Stri
 
 /-! ## Path resolution and dispatch -/
 
-/-- `makeAbsolute`: resolve to an absolute, normalized path.
-`realPath` covers the common case (the source exists); the fallback keeps a
-nonexistent path absolute against the cwd. -/
+/-- Resolve to an absolute, normalized path. `realPath` is used when the
+source exists; the fallback keeps a nonexistent path absolute against the
+cwd. -/
 def makeAbsolute (p : System.FilePath) : IO System.FilePath := do
   try
     IO.FS.realPath p
@@ -299,12 +298,10 @@ def runCompile (source : System.FilePath) (outPath : Option System.FilePath)
     IO.eprintln (toString e)
     return 1
 
-/-- the CLI's `Lint` arm: print every diagnostic to stderr,
-one per line (`hPutDoc` + a line-terminating `hPutStrLn ""` — NOT a blank
-separator line, just `prettyDiagnostic`'s own newline-free rendering
-followed by a single newline), then exit 1 if any diagnostic is
-`.error`-severity, or if `--deny-warnings` was passed and the diagnostic
-list is non-empty. -/
+/-- Print every diagnostic to stderr, one per line (just
+`prettyDiagnostic`'s own newline-free rendering followed by a single
+newline), then exit 1 if any diagnostic is `.error`-severity, or if
+`--deny-warnings` was passed and the diagnostic list is non-empty. -/
 def runLint (source : System.FilePath) (denyWarnings : Bool) : IO UInt32 := do
   let lintFlag : Flag :=
     { target := .eval, evalMode := .smallStep, useInfer := false, programArgs := [] }
@@ -334,10 +331,7 @@ def runDebugTrace (source outPath : System.FilePath) (useInfer malgo2025 : Bool)
 
 /-- Hidden developer subcommand: lower a single module (unlinked) through
 Parse → Rename → ToFun → ToCore → Flat → Join and print its canonical,
-format-immune IR fingerprint. It exists because `scripts/lean-parity.sh`
-diffed this against `dumpFingerprint`,
-without depending on uniq-numbering or formatting parity; with that
-older implementation removed it survives as a debugging aid. -/
+format-immune IR fingerprint, skipping uniq-numbering and formatting. -/
 def runDump (source : System.FilePath) (stage : DumpStage) : IO UInt32 := do
   try
     let ws ← Malgo.Workspace.setup

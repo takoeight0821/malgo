@@ -7,20 +7,18 @@ import Malgo.Syntax.Ast
 import Malgo.Syntax.Extension
 import Malgo.Sequent.Fun
 
-/-! Compiler behavior: lowers a renamed `BindGroup` into
-the Fun IR (`Program`). Clause/copattern desugaring goes through
-`build`/`classify`; data constructors compile to curried lambdas ending in a
-`Construct`; foreigns become curried `Primitive`s; `Label`/`Goto` become
-`Fix`/`Apply`.
+/-! Lowers a renamed `BindGroup` into the Fun IR (`Program`). Clause and
+copattern desugaring goes through `build`/`classify`; data constructors
+compile to curried lambdas ending in a `Construct`; foreigns become curried
+`Primitive`s; `Label`/`Goto` become `Fix`/`Apply`.
 
-Effect mapping: the `State Uniq` + `Reader ModuleName` + `Error
-ToFunError` becomes `ExceptT ToFunError MalgoM`, with the current
-`ModuleName` threaded explicitly (`newTemporalId`/`newInternalId` take it as
-a parameter). The entry `ToFun.pass` wraps the error into `CompileError` via
+The monad is `ExceptT ToFunError MalgoM`, with the current `ModuleName`
+threaded explicitly (`newTemporalId`/`newInternalId` take it as a
+parameter). `ToFun.pass` wraps errors into `CompileError` via
 `Malgo.wrapError`.
 
-Parity: uniq assignment order is golden-observable, so every traversal is
-mechanically left-to-right, matching the `traverse`/`replicateM`. -/
+Uniq assignment order is golden-observable, so every traversal is
+left-to-right. -/
 
 namespace Malgo.Sequent.ToFun
 
@@ -55,15 +53,14 @@ def ToFunError.rangeOf : ToFunError → Option Range
 
 abbrev ToFunM := ExceptT ToFunError MalgoM
 
-/-- Split a copattern into its constituent parts, mirroring the
-`CoPat'`. -/
+/-- Split a copattern into its constituent parts. -/
 inductive CoPat' where
   | applyP (range : Range) (pat : Pat .rename)
   | projectP (range : Range) (field : String)
 
-/-- the `CoClause' es`: a partially-desugared coclause. `body` is a
-deferred `ToFunM` action (a `fromExpr` thunk); constructing it mints no
-uniqs — the effects run only when `build`/`buildCase` executes it. -/
+/-- A partially-desugared coclause. `body` is a deferred `ToFunM` action;
+constructing it mints no uniqs, which run only when `build`/`buildCase`
+executes it. -/
 structure CoClause' where
   copats : List CoPat'
   pats : List Fun.Pattern
@@ -104,7 +101,7 @@ def classify (clauses : List CoClause') : CoClauseKind :=
   else .mismatch
 
 /-- Group object clauses by projected field, appending within a group and
-keeping keys ascending — reproduces the `Map.unionsWith (<>)`. -/
+keeping keys ascending. -/
 def insertGrouped (field : String) (c : CoClause') :
     List (String × List CoClause') → List (String × List CoClause')
   | [] => [(field, [c])]

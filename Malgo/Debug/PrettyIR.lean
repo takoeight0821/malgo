@@ -22,10 +22,9 @@ than raw braces/parens, so long definitions wrap onto indented lines
 instead of rendering as one huge line — which also keeps line-based
 diffing meaningful.
 
-Layout uses `Malgo.Doc` and the project pretty-printing utilities; string literals
-that are known newline-free become `atom`, dynamic `Text`/`String`/`Id`-name
-values go through `fromString`/`renderName`/`renderId` (matching every
-the project's `pretty` call). -/
+Layout uses `Malgo.Doc`; newline-free string literals become `atom`, while
+dynamic strings and `Id` names go through `fromString`/`renderName`/
+`renderId`. -/
 
 namespace Malgo.Debug.PrettyIR
 

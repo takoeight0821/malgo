@@ -3,27 +3,21 @@ import Malgo.Core.Id
 import Malgo.Core.Module
 import Malgo.Core.SExpr
 
-/-! Compiler behavior: the Fun IR — a functional IR close
-to the AST (`Program`/`Expr`/`Branch`/`Pattern` plus `Tag`/`Literal`).
+/-! The Fun IR: a functional IR close to the AST (`Program`/`Expr`/`Branch`/
+`Pattern` plus `Tag`/`Literal`).
 
-Naming deviations forced by Lean keywords: the `Expr.Let` constructor is
-`«let»`. Constructor names are otherwise the names in lowerCamel
-(`Tag.Tuple`/`Tag.Tag` → `tuple`/`tag`, `Literal.String` → `string`).
+Keyword-forced renames: `Expr.Let` is `«let»`, and `Tag.Tag` is `tag`.
 
-The `Object`/`Expand` fields are `Map Text _`; a `Std.TreeMap`
-cannot nest inside a recursive inductive, so they become
-`List (String × _)` maintained in ascending key order. Dumps sort with
-`sortAssocAscending` to reproduce `Data.Map`'s ascending `toList` exactly
-(golden files compare these byte-for-byte).
-
-`Binary` is skipped for now. -- TODO(M2): ToJson/FromJson -/
+`Object`/`Expand` fields are `List (String × _)` maintained in ascending key
+order (`Std.TreeMap` cannot nest inside a recursive inductive). Dumps sort
+with `sortAssocAscending` so the golden files compare byte-for-byte. -/
 
 namespace Malgo.Sequent.Fun
 
 abbrev Name := Malgo.Id
 
-/-- Tag distinguishes different structures. the `Tag` type has a
-constructor also named `Tag`; renamed to `tag` here. -/
+/-- Tag distinguishes different structures. The `tag` constructor would
+otherwise clash with the `Tag` type name. -/
 inductive Tag where
   | tuple
   | tag (name : String)
@@ -190,7 +184,7 @@ private def idInt32 : Name := { name := "Int32#", moduleName := .moduleName "t",
 #guard Malgo.sShow (Tag.tag "Cons") == "Cons"
 #guard Malgo.sShow (Literal.int32 1) == "1_i32"
 #guard Malgo.sShow (Literal.int64 (-5)) == "-5_i64"
--- Fragment lifted from .golden/Malgo.Sequent.ToFun/ZeroArgs.
+-- Zero-argument case from the ToFun goldens.
 #guard Malgo.sShow (Expr.apply r0 (Expr.invoke r0 idInt32) [Expr.literal r0 (.int32 1)])
   == "(apply (invoke Int32#) (1_i32))"
 -- Ascending-key ordering of object fields (b before r).

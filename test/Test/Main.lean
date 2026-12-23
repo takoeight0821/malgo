@@ -81,10 +81,7 @@ private def parserCaseAt (name : String) (path : System.FilePath) : GoldenCase :
 
 /-! ### Parser error cases (`test/fixtures/malgo/parser-errors/*.mlg`)
 
-The goldens here are `PError.render`'s single line. the
-`driveErrorParse` dumped megaparsec's `errorBundlePretty` — the offending
-source line with a caret under the column — so these were the last cases to
-transfer when that older implementation removed. -/
+The goldens here are `PError.render`'s single line. -/
 
 private def parserErrorCaseDir : System.FilePath :=
   System.FilePath.mk "test/fixtures/malgo/parser-errors"
@@ -101,13 +98,11 @@ private def parserErrorCase (name : String) : GoldenCase :=
   { group := "Malgo.Parser", name := s!"error/{name}",
     run := parseErrorGolden (parserErrorCaseDir / s!"{name}.mlg") }
 
-/-! ## Rename golden cases (the first real uniq-order-parity gate)
+/-! ## Rename golden cases
 
-Each case runs the M1 mini-driver (`Malgo.Driver.compileToRenamed`) and
-dumps `sShow` of the renamed module — exactly what the
-`RenameSpec`'s `driveRename` dumps. Builtin/Prelude interfaces are
-pre-built once in uniq-isolated runs (mirroring `setupBuiltin`/
-`setupPrelude`) so a testcase's own `Id`s start at uniq 0. -/
+Each case runs `Malgo.Driver.compileToRenamed` and dumps `sShow` of the
+renamed module. Builtin/Prelude interfaces are pre-built once in
+uniq-isolated runs so a testcase's own `Id`s start at uniq 0. -/
 
 /-- Test flag, matching the `TestUtils.flag`. -/
 def flag : Flag :=
@@ -179,9 +174,8 @@ def renameErrorCases (names : List String) : List GoldenCase := names.map rename
 private def testcasePath (name : String) : System.FilePath :=
   System.FilePath.mk s!"test/testcases/malgo/{name}.mlg"
 
-/-- The full-golden representatives (the `TestUtils.representatives`);
-the Rename and ToFun specs cut full goldens only for these (plus Builtin/
-Prelude). -/
+/-- The full-golden representatives: Rename and ToFun cut full goldens only
+for these (plus Builtin/Prelude). -/
 def representatives : List String :=
   [ "Primitive", "ListOps", "HelloImport", "RecordTest", "RowPoly", "CodataE2E",
     "FibCopattern", "LabelGoto", "NestedMatch", "CStyleApply", "ZeroArgs", "Eventually",
@@ -195,12 +189,11 @@ def renameCases : List GoldenCase :=
     renameCase "Prelude" "runtime/malgo/Prelude.mlg" ] ++
   representatives.map (fun n => renameCase n (testcasePath n))
 
-/-! ## Elaborate gate (`sShow` of the elaborated BindGroup, per `ElaborateSpec`)
+/-! ## Elaborate gate (`sShow` of the elaborated BindGroup)
 
 Each case runs `compileToRenamed` then `Elaborate.pass` and dumps `sShow` of
-the resulting `BindGroup .rename` — exactly what the `ElaborateSpec`'s
-`driveElaborate` dumps. Only the 17 representatives get full goldens (no
-Builtin/Prelude here). -/
+the resulting `BindGroup .rename`. Only the 17 representatives get full
+goldens (no Builtin/Prelude here). -/
 
 private def elaborateGolden (path : System.FilePath) : IO String := do
   try
@@ -218,7 +211,7 @@ private def elaborateCase (name : String) (path : System.FilePath) : GoldenCase 
 def elaborateCases : List GoldenCase :=
   representatives.map (fun n => elaborateCase n (testcasePath n))
 
-/-! ## ToFun gate (`sShow` of the Fun.Program, per `ToFunSpec`) -/
+/-! ## ToFun gate (`sShow` of the Fun.Program) -/
 
 private def toFunGolden (path : System.FilePath) : IO String := do
   try
@@ -236,7 +229,7 @@ def toFunCases : List GoldenCase :=
     toFunCase "Prelude" "runtime/malgo/Prelude.mlg" ] ++
   representatives.map (fun n => toFunCase n (testcasePath n))
 
-/-! ## ToCore gate (Core/Flat/Join, per `ToCoreSpec`)
+/-! ## ToCore gate (Core/Flat/Join)
 
 Layout (subpath carried in the `name` field):
 - `golden/<M>[/flat|/join]` — Builtin/Prelude dump core, flat, join (`sShow`).
@@ -245,7 +238,7 @@ Layout (subpath carried in the `name` field):
   constructor counts for every testcase.
 
 `AllIR` per source path is memoized so the three per-testcase gates share
-one lowering (mirrors `ToCoreSpec`'s per-testcase `IORef` cache). -/
+one lowering. -/
 
 def getAllIR (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
     (path : System.FilePath) : IO Malgo.Driver.AllIR := do
@@ -282,9 +275,9 @@ def toCoreCases (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
       coreCase memo s!"flat-fingerprint/{n}" p (fun ir => Malgo.Debug.Fingerprint.fingerprintFlat ir.flat),
       coreCase memo s!"join-fingerprint/{n}" p (fun ir => Malgo.Debug.Fingerprint.fingerprintJoin ir.join) ]
 
-/-! ## Eval gate (captured stdout, per `EvalSpec`)
+/-! ## Eval gate (captured stdout)
 
-Linking mirrors the `compileTestCase`: `builtin <> prelude <> program`
+Linking is `builtin <> prelude <> program`
 (Builtin/Prelude Join programs come from the same uniq-isolated lowerings
 the ToCore gate validated), stdin is the fixed `"Hello\n"` of
 `setupTestStdin`, and the golden is the captured stdout. -/
@@ -351,15 +344,12 @@ def evalCases (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
     (names : List String) : List GoldenCase :=
   names.map fun n => { group := "Malgo.Sequent.Eval", name := n, run := evalGolden memo n }
 
-/-! ## BigStepEval gate (captured stdout, per `BigStepEvalSpec`)
+/-! ## BigStepEval gate (captured stdout)
 
 Identical linking/stdin to `evalGolden`, but drives the program through the
-big-step evaluator. The `BigStepEvalSpec` nests these under
-`describe "golden"`, so the golden path is
-`.golden/Malgo.Sequent.BigStepEval/golden/<Case>/golden` — hence the
-`golden/` prefix in `name`. The goldens are byte-identical to small-step's;
-the consistency/with-elaborate `describe` blocks are not included (they assert
-evaluator agreement, not stdout). -/
+big-step evaluator. The golden path is
+`.golden/Malgo.Sequent.BigStepEval/golden/<Case>/golden`, hence the `golden/`
+prefix in `name`. The goldens are byte-identical to small-step's. -/
 
 private def bigStepEvalGolden (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
     (name : String) : IO String := do
@@ -528,8 +518,8 @@ private def lintGolden (name : String) : IO String := do
 private def lintCase (name : String) : GoldenCase :=
   { group := "Malgo.Lint", name, run := lintGolden name }
 
-/-- Base names of `test/fixtures/malgo/lint/*.mlg` (the `listDirectory
-caseDir`), sorted for stable output. -/
+/-- Base names of `test/fixtures/malgo/lint/*.mlg`, sorted for stable
+output. -/
 def enumerateLintCases : IO (List String) := do
   let entries ← lintCaseDir.readDir
   let names := entries.toList.filterMap fun e =>
@@ -538,13 +528,12 @@ def enumerateLintCases : IO (List String) := do
 
 def lintCases (names : List String) : List GoldenCase := names.map lintCase
 
-/-! ## PrettyIR trace gate (behavior for `Malgo.Debug.PrettyIRSpec`)
+/-! ## PrettyIR trace gate
 
 Every `.mlg` file under `test/testcases/malgo/` and `examples/malgo/` gets one
 golden covering the whole trace: every pipeline stage's rendered text, plus
 the unified diff between each adjacent pair. One golden per source file (not
-per file-per-stage) keeps the corpus-wide sweep from repeating the
-golden-output blowup already fixed once for the per-pass Spec suites. -/
+per file-per-stage) keeps the corpus-wide sweep bounded. -/
 
 private def examplesDir : System.FilePath := System.FilePath.mk "examples/malgo"
 
@@ -562,17 +551,12 @@ private def prettyIRGolden (srcPath : System.FilePath) : IO String := do
   try traceReport srcPath
   catch e => return s!"ERROR: {toString e}"
 
-/-- the `golden` helper splits its description string on whitespace
-into separate path components (`words description`) before joining with the
-enclosing spec path — so `golden ("testcases " <> name) ...` lands at
-`.golden/Malgo.Debug.PrettyIR/testcases/<name>/golden`, a nested directory,
-not a literal space in one component. Mirror that with an explicit `/`
-(the same convention `bigStepEvalCases` already uses via `s!"golden/{n}"`). -/
+/-- Place the golden under `testcases/<name>` or `examples/<name>` via an
+explicit `/` in the name. -/
 private def prettyIRCase (subdir name : String) (srcPath : System.FilePath) : GoldenCase :=
   { group := "Malgo.Debug.PrettyIR", name := s!"{subdir}/{name}", run := prettyIRGolden srcPath }
 
-/-- Base names of `examples/malgo/*.mlg` (the `listDirectory examplesDir`),
-sorted for stable output. -/
+/-- Base names of `examples/malgo/*.mlg`, sorted for stable output. -/
 def enumerateExamples : IO (List String) := do
   let entries ← examplesDir.readDir
   let names := entries.toList.filterMap fun e =>
@@ -585,11 +569,11 @@ def prettyIRCases (testcaseNames exampleNames : List String) : List GoldenCase :
 
 /-! ## Debug-trace page gate -/
 
-/-! ## Flat/Join structural invariants (behavior for `FlatCheck`/`JoinCheck`)
+/-! ## Flat/Join structural invariants
 
-`ToCoreSpec` drives these over every testcase alongside its goldens. The
-goldens pin *what* the IR looks like; these pin a property that must hold
-whatever it looks like.
+These run over every testcase alongside the ToCore goldens. The goldens pin
+*what* the IR looks like; these pin a property that must hold whatever it
+looks like.
 
 **Flat**: every producer in an argument position (`primitive`,
 `externalCall`, `binOp`, `construct`) must be a *value* -- a var, a literal,
@@ -675,16 +659,16 @@ def run (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR)) (names : List St
 
 end IrInvariants
 
-/-! ## Parser surface behaviour (selected from `test/Malgo/ParserSpec`)
+/-! ## Parser surface behaviour
 
-That spec has 19 unit cases; most are "this string parses" smoke checks for
-syntax the golden corpus already exercises end to end -- C-style calls
-(`CStyleApply`), tuples and clauses, data/type defs (`CStyleDataDef`,
-`CStyleTypeSynonym`), the Malgo 2025 bundle (`Bottom`, `RowPoly`,
-`LabelGoto`), and pragmas (8 corpus files open with `#c-style-apply` or
-`#malgo-2025`). Re-asserting those here would add coverage of nothing.
+Most parser cases are "this string parses" smoke checks for syntax the golden
+corpus already exercises end to end: C-style calls (`CStyleApply`), tuples
+and clauses, data/type defs (`CStyleDataDef`, `CStyleTypeSynonym`), the
+Malgo 2025 bundle (`Bottom`, `RowPoly`, `LabelGoto`), and pragmas (8 corpus
+files open with `#c-style-apply` or `#malgo-2025`). Re-asserting those here
+would add no coverage.
 
-Four carry weight and are included:
+Four cases carry weight and are included:
 
   * The three `#345` field-access precedence cases. `.field` binds to the
     adjacent atom only when no whitespace precedes the dot. The corpus has
@@ -1010,13 +994,12 @@ def runMetPageGate : IO Nat := do
   | .ok () => IO.println "ok Malgo.Debug.MetPage/index"; return 0
   | .error msg => IO.println s!"FAIL Malgo.Debug.MetPage/index: {msg}"; return 1
 
-/-! ## Infer full-program gate (behavior for `Malgo.InferSpec`)
+/-! ## Infer full-program gate
 
 Each testcase is driven Parse → Rename → Elaborate → Infer (via the engine's
-`fetchInferredModule`, mirroring the `InferredModule` handler) with
-`useInfer := true` and `malgo2025` enabled. Success = inference completes
-without throwing; there is no golden (the `knownBadInfer` is empty, so
-every testcase must succeed). -/
+`fetchInferredModule`) with `useInfer := true` and `malgo2025` enabled.
+Success = inference completes without throwing; there is no golden (the
+`knownBadInfer` is empty, so every testcase must succeed). -/
 
 def inferFlag : Flag := { flag with useInfer := true }
 def malgo2025 : FeatureFlags := FeatureFlags.ofList [.malgo2025]
@@ -1103,8 +1086,8 @@ def driveInferWithFeatures (features : FeatureFlags) (name : String) :
 CLI-default (`malgo2025`-off) counterpart. -/
 def driveInfer (name : String) : IO (Except String Unit) := driveInferWithFeatures malgo2025 name
 
-/-- Capture the module name, dependency env, and exported env from inference
-(behavior for `runInferCapturing`), for the export-boundary tests. -/
+/-- Capture the module name, dependency env, and exported env from inference,
+for the export-boundary tests. -/
 def runInferCapturing (name : String) :
     IO (ModuleName × Malgo.Infer.TyEnv × Malgo.Infer.TyEnv) := do
   let ws ← Workspace.setup
@@ -1168,7 +1151,7 @@ def enumerateInferErrorCases : IO (List String) := enumerateErrorCases inferErro
 
 def inferErrorCases (names : List String) : List GoldenCase := names.map inferErrorCase
 
-/-! ## Constraint/Unify unit tests (behavior for `Malgo.InferSpec` unit cases)
+/-! ## Constraint/Unify unit tests
 
 `applySubst`/`composeSubst`/`unify` are `partial` (equi-recursive), so these
 run as runtime assertions rather than `#guard`. -/

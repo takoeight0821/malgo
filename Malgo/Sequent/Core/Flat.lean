@@ -7,30 +7,26 @@ import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 import Malgo.Sequent.Core.Full
 
-/-! Compiler behavior: the Flat IR (no nested `Do`
-producers) plus the Full→Flat flattening pass.
+/-! The Flat IR (no nested `Do` producers) plus the Full→Flat flattening
+pass.
 
-Constructor renames follow Full.lean: `Consumer.Then` → `«then»`. The Flat
-IR drops Full's `Do` producer (it becomes `Statement.Join`) and adds
-`Statement.Join`.
+Constructor renames follow `Full`: `Consumer.Then` is `«then»`. Flat drops
+Full's `Do` producer and adds `Statement.Join`.
 
-Fresh names: the `newTemporalId` runs under `Reader ModuleName +
-State Uniq`; here the `ModuleName` is an explicit parameter and the uniq
-supply is `Malgo.getUniq` inside `MalgoM`. The uniq order is observable
-(it appears in dumps), so the control flow is translated mechanically:
-every `traverse`/`for`/`<-` sequences left-to-right exactly as the
-the does, and `Object` fields are traversed in ascending key order to
-match `Data.Map`'s `traverse`.
+`ModuleName` is an explicit parameter and the uniq supply is
+`Malgo.getUniq` inside `MalgoM`. Uniq order is observable in dumps, so
+control flow runs left-to-right and `Object` fields are traversed in
+ascending key order.
 
-`Show`/`Repr` is not derived (only the golden-checked `ToSExpr` dumps are
-observable). `Binary` is skipped. -- TODO(M2): ToJson/FromJson -/
+`Show`/`Repr` is not derived; the `ToSExpr` dumps are the golden-checked
+surface. -/
 
 namespace Malgo.Sequent.Core.Flat
 
 open Malgo.Sequent.Fun (Name Literal Tag Pattern)
 
-/-- Orphan `Inhabited` so the `partial def` flattening functions (which
-return `MalgoM _`) type-check; the value is never observed. -/
+/-- `Inhabited` for the `partial def` flattening functions that return
+`MalgoM _`; the value is never observed. -/
 instance : Inhabited CompileError := ⟨{ passName := "", message := "" }⟩
 
 mutual
@@ -161,7 +157,7 @@ abbrev Program := ProgramOf Statement
 
 /-- Temporary state of the flattening process: `do'` marks a producer that
 must become a `Join` (a bound continuation); `zero` is a rank-zero
-producer that can appear directly. the `Wip`. -/
+producer that can appear directly. -/
 inductive Wip where
   | do' (range : Range) (name : Name) (statement : Statement)
   | zero (producer : Producer)
@@ -325,7 +321,7 @@ partial def flatBranch (moduleName : ModuleName) : Full.Branch → MalgoM Branch
 
 /-- Flatten a list of value (rank-zero) producers, left-to-right. `split`
 guarantees each is a value, so `flatProducer` returns `Wip.zero`; the
-`do'` case is unreachable (mirrors the `error "impossible"`). -/
+`do'` case is unreachable. -/
 partial def flatZeros (moduleName : ModuleName) (zeros : List Full.Producer) :
     MalgoM (List Producer) :=
   zeros.mapM fun zero => do
@@ -347,7 +343,7 @@ def flatProgram (moduleName : ModuleName) (program : Full.Program) : MalgoM Prog
 private def r0 : Range := ⟨SourcePos.initial "", SourcePos.initial ""⟩
 private def nm (s : String) : Name := { name := s, moduleName := .moduleName "t", sort := .external }
 
--- Dump-format checks (the golden-observable surface).
+-- Dump-format checks (the golden-observed surface).
 #guard Malgo.sShow (Statement.cut (.var r0 (nm "x")) (.finish r0)) == "(cut x finish)"
 #guard Malgo.sShow (Statement.invoke r0 (nm "f") (.finish r0)) == "(invoke f finish)"
 -- A `Join` nesting: the outer binding (`a`) wraps the inner (`b`); this is

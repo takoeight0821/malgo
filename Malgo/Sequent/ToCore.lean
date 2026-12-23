@@ -115,7 +115,7 @@ end
 
 def convertDefinition (mn : ModuleName) :
     Range × Name × F.Expr → MalgoM C.Definition
-  | (range, name, body) => do
+  | (range, name, body) => withUniqScope s!"ToCore/{mn.digest}/{name.name}" do
     let ret ← newTemporalId mn "return"
     let body' ← toStatement mn body (.label range ret)
     pure { range, name, ret, body := body' }

@@ -19,10 +19,11 @@ import Malgo.Infer.Pass
 /-! The memoized query handlers over a `QueryDB`, plus reverse-dependency
 invalidation (`reverseDepClosure`, `invalidateModule`, `updateSource`).
 
-- An interface miss renames in-run. A `.mlgi` written by an earlier run is
-  not loaded, because a stale 0-uniq interface would shift an importer's
-  uniqs; `.mlgi` files are write-only and cross-invocation reuse is not
-  implemented.
+- An interface miss first checks the on-disk `.mlgi`: it is reused when its
+  `sourceDigest` matches the current source, and otherwise the module is
+  renamed in-run and a fresh `.mlgi` is written. Because `Uniq` values are
+  scoped deterministically, a reused interface cannot shift an importer's
+  names across invocations.
 - `.sqt` linking is self-contained: `fetchLinkedProgram` renders each
   transitive dependency once (memoized), saves its single-module `.sqt`
   before linking, then `linkDeps` loads those `.sqt` files back and
@@ -52,7 +53,38 @@ def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     let path := modPath.originPath.toFilePath
     return (path, ← IO.FS.readFile path)
 
-/-- Best-effort `.mlgi` write (write-only; see the module note). Only a
+/-- Digest of the current source text used to validate `.mlgi` freshness. -/
+private def fetchSourceDigest (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
+    MalgoM String := do
+  let (_, text) ← fetchSource ws db modName
+  pure (sourceDigest text)
+
+/-- Load a module's `.mlgi` only when it exists and matches the current
+source text. Corrupt or outdated artifacts are ignored (and overwritten on
+the next successful rename). -/
+private def loadFreshInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
+    MalgoM (Option Interface) := do
+  let path? ← try
+    pure (some (← ws.getModulePath modName))
+  catch _ =>
+    pure none
+  match path? with
+  | none => pure none
+  | some path =>
+    let target := (path.targetPath.replaceExtension ".mlgi").toFilePath
+    if !(← target.pathExists) then return none
+    let loaded? ← try
+      let inf : Interface ← Resource.load path ".mlgi"
+      pure (some inf)
+    catch _ =>
+      pure none
+    match loaded? with
+    | none => pure none
+    | some inf =>
+      let digest ← fetchSourceDigest ws db modName
+      pure (if inf.sourceDigest == digest then some inf else none)
+
+/-- Best-effort `.mlgi` write (see the module note). Only a
 failure to resolve the module path is swallowed; a real `Resource.save`
 failure (disk full, permission error, a codec bug) propagates. -/
 private def saveInterfaceBestEffort (ws : Workspace) (modName : ModuleName) (inf : Interface) :
@@ -82,18 +114,19 @@ partial def fetchParsedModule (ws : Workspace) (db : QueryDB) (modName : ModuleN
 mutual
 
 /-- Renamed AST + `RnState`. Builds and caches the interface, then writes it
-to `.mlgi` (write-only). -/
+to `.mlgi` for future invocations (validated by `sourceDigest` on read). -/
 partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     MalgoM (Module .rename × RnState) := do
   match (← db.cacheRenamedModule.get).get? modName with
   | some result => return result
   | none =>
     let parsed ← fetchParsedModule ws db modName
+    let digest ← fetchSourceDigest ws db modName
     let result ← Malgo.Rename.pass (fetchInterface ws db) (parsed, genBuiltinRnEnv)
     db.cacheRenamedModule.modify (·.insert modName result)
     -- Use the parsed module's own name so External Ids match a direct
     -- compile regardless of the alias the query key used.
-    let inf := buildInterface parsed.moduleName result.2
+    let inf := buildInterface parsed.moduleName result.2 digest
     db.cacheModuleInterface.modify (·.insert modName inf)
     saveInterfaceBestEffort ws modName inf
     return result
@@ -107,10 +140,17 @@ partial def fetchInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName
   match (← db.cacheModuleInterface.get).get? modName with
   | some inf => return inf
   | none =>
-    let (renamed, rnState) ← fetchRenamedModule ws db modName
-    match (← db.cacheModuleInterface.get).get? modName with
-    | some inf => return inf
-    | none => return buildInterface renamed.moduleName rnState
+    match ← loadFreshInterface ws db modName with
+    | some inf =>
+      db.cacheModuleInterface.modify (·.insert modName inf)
+      return inf
+    | none =>
+      let (renamed, rnState) ← fetchRenamedModule ws db modName
+      match (← db.cacheModuleInterface.get).get? modName with
+      | some inf => return inf
+      | none =>
+        let digest ← fetchSourceDigest ws db modName
+        return buildInterface renamed.moduleName rnState digest
 
 end
 

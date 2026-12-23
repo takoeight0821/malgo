@@ -1,5 +1,6 @@
 import Malgo.Core.Prelude
 import Malgo.Core.Module
+import Malgo.Core.Uniq
 import Malgo.Core.Features
 
 /-! `Monad` and its effect stack
@@ -25,6 +26,7 @@ structure Ctx where
   flag : Flag
   workspace : Workspace
   uniqRef : IO.Ref Nat
+  uniqScopeRef : IO.Ref String
   featuresRef : IO.Ref FeatureFlags
   pragmaRef : IO.Ref Pragma
 
@@ -43,6 +45,7 @@ def run (flag : Flag) (features : FeatureFlags) (act : MalgoM α) : IO α := do
     flag
     workspace := ← Workspace.setup
     uniqRef := ← IO.mkRef 0
+    uniqScopeRef := ← IO.mkRef ""
     featuresRef := ← IO.mkRef features
     pragmaRef := ← IO.mkRef {}
   }
@@ -56,9 +59,45 @@ def getFlag : MalgoM Flag :=
 def getWorkspace : MalgoM Workspace :=
   return (← read).workspace
 
-/-- Read and increment the fresh-name counter. -/
-def getUniq : MalgoM Nat := do
-  (← read).uniqRef.modifyGet fun u => (u, u + 1)
+private def saveUniqState : MalgoM (String × Nat) := do
+  let ctx ← read
+  pure (← ctx.uniqScopeRef.get, ← ctx.uniqRef.get)
+
+private def setUniqScopeAndReset (scope : String) : MalgoM Unit := do
+  let ctx ← read
+  ctx.uniqScopeRef.set scope
+  ctx.uniqRef.set 0
+
+private def restoreUniqState (saved : String × Nat) : MalgoM Unit := do
+  let ctx ← read
+  ctx.uniqScopeRef.set saved.1
+  ctx.uniqRef.set saved.2
+
+/-- Run `act` with a fresh deterministic uniq scope. The counter starts at 0
+and the previous scope/counter are restored afterwards, so nested work
+(loading a dependency interface during Rename, for instance) cannot shift
+the enclosing definition's names. Works in any monad liftable from
+`MalgoM` with its own error layer (`ExceptT` passes included). -/
+def withUniqScope {m : Type → Type} {ε : Type} [Monad m] [MonadLiftT MalgoM m]
+    [MonadExcept ε m] {α : Type} (scope : String) (act : m α) : m α := do
+  let old ← liftM (saveUniqState : MalgoM (String × Nat))
+  liftM (setUniqScopeAndReset scope : MalgoM Unit)
+  let res ← try
+      let r ← act
+      pure (Except.ok r : Except ε α)
+    catch e =>
+      pure (Except.error e : Except ε α)
+  liftM (restoreUniqState old : MalgoM Unit)
+  match res with
+  | .ok r => pure r
+  | .error e => throw e
+
+/-- Mint a scoped uniq from its origin name and the intra-definition counter. -/
+def freshUniq (name : String) : MalgoM Uniq := do
+  let ctx ← read
+  let scope ← ctx.uniqScopeRef.get
+  let n ← ctx.uniqRef.modifyGet fun u => (u, u + 1)
+  pure { defn := scope, origin := s!"{name}_{n}" }
 
 def getFeatureFlags : MalgoM FeatureFlags := do
   (← read).featuresRef.get

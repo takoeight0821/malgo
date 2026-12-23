@@ -22,10 +22,10 @@ It implements the two queries the renamer needs — `RenamedModule` and
 `ModuleInterface` — as a memoized recursive `loadInterface` callback, plus a
 `buildInterface`.
 
-Uniq isolation: pre-built `Builtin`/`Prelude` interfaces are built in
-separate `MalgoM` runs and shared through the interface cache, so a
-testcase's own `Id`s start at uniq 0; `loadInterface` returns a cached
-interface without re-renaming. -/
+Imported interfaces are memoized in an `InterfaceCache`. Pre-built
+`Builtin`/`Prelude` interfaces are shared through that cache; with
+per-definition uniq scopes, a cached interface and a freshly renamed one
+produce the same names. -/
 
 namespace Malgo.Driver
 
@@ -45,12 +45,14 @@ instance {α} : Inhabited (MalgoM α) := ⟨throw default⟩
 /-- Project the renamer's final `RnState` into the `Interface` the renamer
 consumes for imports. `infixInfo` is re-keyed from resolved `Id` to raw
 name. -/
-def buildInterface (moduleName : ModuleName) (rnState : RnState) : Interface :=
+def buildInterface (moduleName : ModuleName) (rnState : RnState)
+    (sourceDigest : String := "") : Interface :=
   { moduleName,
     infixInfo := rnState.infixInfo.foldl (fun acc id v => acc.insert id.name v) {},
     dependencies := rnState.dependencies,
     exportedIdentList := rnState.exportedIdentifiers,
-    exportedTypeIdentList := rnState.exportedTypeIdentifiers }
+    exportedTypeIdentList := rnState.exportedTypeIdentifiers,
+    sourceDigest }
 
 private def parseError (e : PError) : CompileError :=
   { passName := "Parser", message := e.render, range? := none }
@@ -58,11 +60,7 @@ private def parseError (e : PError) : CompileError :=
 /-- Memoized `loadInterface` callback. On a cache miss it resolves the module
 path, parses, recursively renames (which itself may call `loadInterface` for
 nested imports), builds the interface, and caches it under the queried
-name.
-
-The recursive rename consumes uniqs from the current `MalgoM` run, matching
-the on-demand `RenamedModule` path (used only when no pre-built
-interface is cached). -/
+name. -/
 partial def loadInterface (ws : Workspace) (cache : InterfaceCache) (modName : ModuleName) :
     MalgoM Interface := do
   match (← cache.get).get? modName with
@@ -90,9 +88,7 @@ def compileToRenamed (ws : Workspace) (cache : InterfaceCache) (path : System.Fi
 
 /-- Pre-build a module's interface and store it in the cache under both its
 `.artifact` module name and its bare `.moduleName <digest>` alias, so later
-`loadInterface` lookups hit regardless of how the importer names it. Run in
-a uniq-isolated `MalgoM.run` so the pre-built module contributes no uniqs to
-importers. -/
+`loadInterface` lookups hit regardless of how the importer names it. -/
 def prebuildInterface (ws : Workspace) (cache : InterfaceCache) (path : System.FilePath) :
     MalgoM Unit := do
   let text ← IO.FS.readFile path
@@ -138,9 +134,9 @@ def compileToJoin (ws : Workspace) (cache : InterfaceCache) (path : System.FileP
 /-! ## Linking (direct in-memory linking, no artifacts)
 
 `linkPrograms` links a fixed `[builtin, prelude, program]` list for the
-golden gates, with each precompiled once in a uniq-isolated run. The CLI's
-`compileAndEval` instead resolves and links an arbitrary dependency closure
-through `Malgo.Query.Engine.fetchLinkedProgram`. -/
+golden gates, with each precompiled once. The CLI's `compileAndEval` instead
+resolves and links an arbitrary dependency closure through
+`Malgo.Query.Engine.fetchLinkedProgram`. -/
 
 /-- Concatenate Join programs, dependencies first. -/
 def linkPrograms (progs : List Malgo.Sequent.Core.Join.Program) :

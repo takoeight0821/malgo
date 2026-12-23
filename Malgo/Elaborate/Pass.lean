@@ -218,7 +218,7 @@ partial def buildObject (mn : ModuleName) (scrutinees : Scrutinees) (pos : Range
 end
 
 def elabScDef (mn : ModuleName) : ScDef .rename → ElaborateM (ScDef .rename)
-  | (pos, name, expr) => do
+  | (pos, name, expr) => withUniqScope s!"Elaborate/{mn.digest}/{name.name}" do
     let expr' ← elabExpr mn expr
     pure (pos, name, expr')
 

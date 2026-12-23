@@ -19,11 +19,9 @@ structure Stage where
   name : String
   rendered : String
 
-/-- Prebuilt interfaces for the trace tool, memoized process-wide. `runTrace`
-needs the traced module's unique identifiers to start at 0, so Builtin and
-Prelude interfaces are pre-built once, each in its own `MalgoM.run` (so their
-internal uniqs never touch the traced module's counter) and shared via the
-interface cache. -/
+/-- Prebuilt interfaces for the trace tool, memoized process-wide. Builtin
+and Prelude interfaces are built once and shared via the interface cache so
+traces do not re-rename dependencies on every run. -/
 initialize prebuiltRef : IO.Ref (Option (Std.TreeMap ModuleName Malgo.Rename.Interface)) ←
   IO.mkRef none
 

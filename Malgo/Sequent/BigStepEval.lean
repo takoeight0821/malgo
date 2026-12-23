@@ -173,7 +173,8 @@ def bigStepEvalProgram (moduleName : ModuleName) (handlers : Handlers)
   match toplevels.toList.find? (fun (k, _) => k.name == "main") with
   | none => pure 0
   | some (_, (ret, statement)) => do
-    let finish ← newTemporalId moduleName "finish"
+    let finish ← withUniqScope s!"BigStepEval/{moduleName.digest}" do
+      newTemporalId moduleName "finish"
     let slots ← IO.mkRef (∅ : Std.HashMap Nat Value)
     let nextSlot ← IO.mkRef 0
     let ctx : EvalCtx := { slots, nextSlot, handlers, toplevels }
@@ -184,7 +185,8 @@ def bigStepEvalProgram (moduleName : ModuleName) (handlers : Handlers)
     let run : EvalM Value := do
       let slot0 ← freshSlot
       storeSet slot0 (.struct .tuple [])
-      evalStatement slot0 emptyEnv entry
+      let keys := buildEnvKeys program finish
+      evalStatement slot0 (emptyEnv keys) entry
     let result ← MalgoM.io ((run.run ctx).run)
     match result with
     | .ok _ => pure 0

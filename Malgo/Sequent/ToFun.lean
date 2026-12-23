@@ -120,7 +120,7 @@ def countArrows : Ty .rename → Nat
 
 def fromConstructor (mn : ModuleName) :
     Range × Name × List (Ty .rename) → ToFunM (Range × Name × Fun.Expr)
-  | (range, name, parameters) => do
+  | (range, name, parameters) => withUniqScope s!"ToFun/{mn.digest}/{name.name}" do
     let arity := parameters.length
     let params ← (List.range arity).mapM (fun _ => newTemporalId mn "constructor")
     let body := Fun.Expr.construct range (.tag name.name) (params.map (Fun.Expr.var range))
@@ -133,7 +133,7 @@ def fromDataDef (mn : ModuleName) :
 
 def fromForeign (mn : ModuleName) :
     Foreign .rename → ToFunM (Range × Name × Fun.Expr)
-  | ((range, _), name, typ) =>
+  | ((range, _), name, typ) => withUniqScope s!"ToFun/{mn.digest}/{name.name}" do
     match typ with
     | .arr _ _ _ => do
       let arity := countArrows typ
@@ -281,7 +281,7 @@ end
 
 def fromScDef (mn : ModuleName) :
     ScDef .rename → ToFunM (Range × Name × Fun.Expr)
-  | (range, name, expr) => do
+  | (range, name, expr) => withUniqScope s!"ToFun/{mn.digest}/{name.name}" do
     let e ← fromExpr mn expr
     pure (range, name, e)
 

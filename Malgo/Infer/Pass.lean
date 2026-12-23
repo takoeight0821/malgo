@@ -283,8 +283,13 @@ partial def inferStmts (env : TyEnv) : List (Stmt .rename) → InferM Ty
 
 end
 
-/-- Infer a mutually recursive group of definitions. -/
+/-- Infer a mutually recursive group of definitions. Uniqs minted while
+inferring or solving this group are scoped to the group's definition names,
+so an unrelated definition elsewhere in the module cannot shift them. -/
 def inferScGroup (env : TyEnv) (defs : List (ScDef .rename)) : InferM TyEnv := do
+  let scope := s!"Infer/{(← read).moduleName.digest}/" ++
+    String.intercalate "," (defs.map fun (_, name, _) => name.name)
+  withUniqScope scope do
   enterLevel
   let freshVars ← defs.mapM fun (_, name, _) => do pure (name, ← freshTyVar)
   -- `env` is left-biased, so its entries win on a key collision. Insert a

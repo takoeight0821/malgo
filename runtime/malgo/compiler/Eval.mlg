@@ -401,6 +401,17 @@ def eval = {
     if (eqString name "_")
       { bindRight (eval gEnv lEnv valE) { _ -> eval gEnv lEnv body } }
       { eval gEnv (envExtend name (VThunk(lEnv, valE)) lEnv) body },
+  -- label/goto (#507): the object continuation of the label expression
+  -- is exactly the host continuation of this eval call (every evaluator
+  -- frame between here and the top corresponds to an object-level
+  -- evaluation context), so capture it with the host label. Applying
+  -- the resulting VCont jumps back to this point with Right v as the
+  -- label expression's result, discarding the current continuation.
+  -- Escape and multi-shot fall out of the host continuation being a
+  -- first-class, re-enterable value; this composes under self-hosting
+  -- because each level wraps the result in one more Right.
+  gEnv lEnv (ExLabel name body) ->
+    label hk (eval gEnv (envExtend name (VCont({ v -> goto(Right v, hk) })) lEnv) body),
   gEnv lEnv (ExTuple es) ->
     bindRight (evalList gEnv lEnv es) { vs -> Right (VTuple vs) },
   gEnv lEnv ExUnit -> Right VUnit
@@ -460,6 +471,7 @@ def apply = { gEnv fn arg ->
           }
         }
         { Right (VBuiltin(name, arity, newAcc)) },
+    (VCont f) -> f arg,
     _ -> Left (appendString "cannot apply: " (showValue fn))
   }
 }

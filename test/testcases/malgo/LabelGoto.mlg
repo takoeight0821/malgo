@@ -5,30 +5,46 @@ def printI64 = { x ->
   printString# (toStringInt64# x)
 }
 
--- Continuation-capture shape (covered by parser/IR-stage goldens).
-def captureContinuationShape = { x -> label k goto(x, k) }
+-- `label k e` captures the continuation of the label expression as an
+-- abortive continuation `k : a -> _|_`; `goto(v, k)` discards the current
+-- continuation and jumps to `k` with `v`. Multi-shot and escape are
+-- allowed. `goto` to a function value is ordinary application.
 
--- Nested non-local control shape across labels.
-def nestedNonLocalShape = { x ->
-  label exit (
-    label inner (
-      goto(x, exit)
-    )
-  )
+-- Early exit: the `2` after the goto never runs.
+def earlyExit = { _ ->
+  label k (let _ = goto(1i64#, k); 2i64#)
 }
 
--- Evaluated goto path in current runtime semantics (target is a function value).
+-- Nested labels: goto the outer label from inside the inner one.
+def nestedExit = { _ ->
+  label outer (label inner goto(3i64#, outer))
+}
+
+-- Evaluated goto path whose target is a function value.
 def viaFunctionGoto = { x ->
   goto(x, { y -> y })
 }
 
--- Evaluated label path.
+-- Evaluated label path (no goto).
 def passThroughLabel = { x ->
   label k x
 }
 
+-- Producer-position label (argument position).
+def producerLabel = { _ ->
+  printI64 (label k goto(8i64#, k))
+}
+
 def main = {
-  printI64 (passThroughLabel 6i64#);
+  printI64 (earlyExit 0i64#);
+  printI64 (nestedExit 0i64#);
   printI64 (viaFunctionGoto 7i64#);
-  printI64 (label k 8i64#)
+  printI64 (passThroughLabel 6i64#);
+  producerLabel 0i64#;
+  -- Escape + multi-shot: `k` escapes as part of the label result, then
+  -- is invoked again from outside the label, resuming the continuation
+  -- after the label a second time with a different value.
+  let (k, n) = label k goto((k, 0i64#), k);
+  { 0i64# -> (printI64 10i64#; goto((k, 1i64#), k)),
+    _ -> printI64 11i64# } n
 }

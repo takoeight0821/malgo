@@ -191,13 +191,16 @@ partial def inferExpr (env : TyEnv) : Expr .rename → InferM Ty
     pure resultTy
   | .label pos name body => do
     let resultTy ← freshTyVar
-    let labelEnv := env.insert name { vars := [], ty := resultTy }
+    -- `k` is an abortive continuation: `k : a -> _|_`, where `a` is the
+    -- label expression's result type.
+    let labelEnv := env.insert name { vars := [], ty := .tArr resultTy .tBottom }
     let bodyTy ← inferExpr labelEnv body
     addConstraint (.cUnify pos resultTy bodyTy)
     pure resultTy
-  | .goto _ value label => do
-    let _ ← inferExpr env value
-    let _ ← inferExpr env label
+  | .goto pos value label => do
+    let valueTy ← inferExpr env value
+    let labelTy ← inferExpr env label
+    addConstraint (.cUnify pos labelTy (.tArr valueTy .tBottom))
     pure .tBottom
 
 /-- Infer the type of a clause (pattern-matching branch). -/

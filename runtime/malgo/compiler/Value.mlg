@@ -32,6 +32,11 @@ data Value
   | VClosure(Env, List Value, List Expr)
   -- Built-in function: name, total arity, args collected so far
   | VBuiltin(String, Int32, List Value)
+  -- Captured abortive continuation (label/goto, #507): applying it never
+  -- returns; it resumes the captured continuation with the argument.
+  -- The stored function is a host closure over the host continuation
+  -- captured by Eval's ExLabel case.
+  | VCont(Value -> _|_)
 
 data ValueField = ValueField(String, Value)
 
@@ -98,7 +103,8 @@ def showValue = {
       (appendString "+" (appendString (toStringInt32 (length acc)) ">"))),
   (VBuiltin name _ acc)  ->
     appendString "<builtin:" (appendString name
-      (appendString "+" (appendString (toStringInt32 (length acc)) ">")))
+      (appendString "+" (appendString (toStringInt32 (length acc)) ">"))),
+  (VCont _) -> "<continuation>"
 }
 
 -- Helper to intercalate show-Value strings

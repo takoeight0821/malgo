@@ -128,6 +128,13 @@ partial def applyConsumerDirect (slot : Nat) (env : Env) : JConsumer → Value �
     match given with
     | .function fenv parameters statement =>
       evalStatement slot (extendEnv' (parameters.zip (values ++ covalues)) fenv) statement
+    | .consumer k =>
+      -- Applying a captured continuation (`goto(v, k)`): abortive jump.
+      -- The return consumer is discarded; the result is read back from
+      -- the current slot, which the jump's own consumer writes.
+      match values with
+      | [value] => do applyConsumerRepr k value; readSlot slot
+      | _ => throw (.expectFunction range given)
     | _ => throw (.expectFunction range given)
   | .project range field consumer, given => do
     let covalue ← lookupEnv env range consumer

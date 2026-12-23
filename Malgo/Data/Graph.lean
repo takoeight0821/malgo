@@ -1,19 +1,19 @@
 import Std.Data.TreeMap
 
-/-! Order-faithful behavior for containers' `Data.Graph.stronglyConnComp`
-(Kosaraju: DFS on the transposed graph, reverse postorder, DFS again),
-specialized to what `makeBindGroup` needs. The resulting group order
-(reverse topological — dependencies first) and the order inside each
-cyclic group feed uniq assignment downstream, so every detail mirrors
-containers: nodes sorted by key, unknown keys dropped, transposed
-adjacency built by prepending (reversed), preorder flattening. -/
+/-! Strongly connected components in the order `makeBindGroup` needs
+(Kosaraju: DFS on the transposed graph, reverse postorder, DFS again).
+
+The resulting group order (reverse topological, dependencies first) and the
+order inside each cyclic group feed uniq assignment downstream: nodes are
+sorted by key, unknown keys are dropped, transposed adjacency is built by
+prepending (reversed), and components are flattened in preorder. -/
 
 namespace Malgo.Data
 
 private inductive Tree where
   | node (v : Nat) (children : List Tree)
 
-/-- containers' `chop`: DFS over roots, skipping visited vertices. -/
+/-- DFS over roots, skipping visited vertices. -/
 private partial def chop (adj : Array (Array Nat)) :
     List Nat → Array Bool → (List Tree × Array Bool)
   | [], visited => ([], visited)
@@ -29,8 +29,8 @@ private partial def chop (adj : Array (Array Nat)) :
 private def dfs (adj : Array (Array Nat)) (roots : List Nat) : List Tree :=
   (chop adj roots (Array.replicate adj.size false)).1
 
-/-- containers' `transposeG` via `buildG`: edges enumerated in vertex
-order, each prepended — adjacency lists come out reversed. -/
+/-- Transpose the graph: edges enumerated in vertex order, each prepended,
+so adjacency lists come out reversed. -/
 private def transpose (adj : Array (Array Nat)) : Array (Array Nat) := Id.run do
   let mut t : Array (Array Nat) := Array.replicate adj.size #[]
   for v in [0:adj.size] do
@@ -38,12 +38,12 @@ private def transpose (adj : Array (Array Nat)) : Array (Array Nat) := Id.run do
       t := t.set! w (#[v] ++ t[w]!)
   return t
 
-/-- containers' `postorder`: children first, then the node. -/
+/-- Postorder: children first, then the node. -/
 private partial def postorderTree (t : Tree) (acc : List Nat) : List Nat :=
   match t with
   | .node v ts => ts.foldr postorderTree (v :: acc)
 
-/-- containers' `flattenSCC` shape (`dec`): preorder. -/
+/-- Preorder flattening. -/
 private partial def flattenTree (t : Tree) (acc : List Nat) : List Nat :=
   match t with
   | .node v ts => v :: ts.foldr flattenTree acc

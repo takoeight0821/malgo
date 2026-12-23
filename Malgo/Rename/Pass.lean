@@ -9,23 +9,15 @@ import Malgo.Syntax.Extension
 import Malgo.Rename.RnEnv
 import Malgo.Rename.RnState
 
-/-! Compiler behavior: name resolution plus the small
-desugarings (list literals, boxed literals, `let`/`with` in sequences,
-`OpApp` fixity resolution).
+/-! Name resolution plus the small desugarings (list literals, boxed
+literals, `let`/`with` in sequences, `OpApp` fixity resolution).
 
-Monad-stack mapping:
-- `Reader ModuleName`, `Reader RnEnv` → bundled into `RnCtx` under a single
-  `ReaderT`; `local` only ever rewrites the `env` field.
-- `State RnState` → `StateT RnState`.
-- `Error RenameError` → `ExceptT RenameError`, wrapped into `CompileError`
-  by `Malgo.wrapError` at the entry point.
-- `State Uniq`, `IOE`, `Reader Flag`, `Workspace` → the underlying `MalgoM`.
-- `QueryDB`/`loadInterface` → a `loadInterface` callback in `RnCtx`, since
-  `Malgo.Interface`/`QueryDB` do not exist in Lean yet; the driver wires it.
-
-This pass cannot be golden-tested yet because the Lean parser is a stub.
-Uniq-order-critical sites carry a comment. Malgo identifiers are ASCII, so
-the ASCII-only uppercase check is sufficient here. -/
+The monad stack is `ReaderT RnCtx (StateT RnState (ExceptT RenameError
+MalgoM))`. `RnCtx` bundles the current module name, the resolution
+environment, and the import-loading callback; `localEnv` rewrites only the
+environment. Errors are wrapped into `CompileError` at the entry point via
+`Malgo.wrapError`. Uniq-order-critical sites carry a comment. Malgo
+identifiers are ASCII, so the uppercase check is ASCII-only. -/
 
 namespace Malgo.Rename
 
@@ -46,12 +38,11 @@ abbrev RnM := ReaderT RnCtx (StateT RnState (ExceptT RenameError MalgoM))
 instance {α} : Inhabited (ExceptT RenameError MalgoM α) := ⟨throw (default : RenameError)⟩
 instance {α} : Inhabited (RnM α) := ⟨throw (default : RenameError)⟩
 
-/-- `local (f)` from the `Reader RnEnv`. -/
+/-- Run `x` with the environment rewritten by `f`. -/
 def localEnv (f : RnEnv → RnEnv) (x : RnM α) : RnM α :=
   withReader (fun c => { c with env := f c.env }) x
 
-/-- `throwError`-style abort mirroring the `errorOn`
-(see the `RenameError.other` note in `RnEnv.lean`). -/
+/-- Abort with `RenameError.other`. -/
 def errorOn (pos : Range) (msg : String) : RnM α :=
   throw (.other pos msg)
 
@@ -61,11 +52,11 @@ def liftE (e : Except RenameError α) : RnM α :=
   | .ok a => pure a
   | .error err => throw err
 
-/-- Compiler behavior: a fresh internal (local) name. Consumes a uniq. -/
+/-- A fresh internal (local) name. Consumes a uniq. -/
 def resolveName (name : String) : RnM Id := do
   newInternalId (← read).moduleName name
 
-/-- Compiler behavior: an external (top-level) name (no uniq). -/
+/-- An external (top-level) name (no uniq). -/
 def resolveGlobalName (name : String) : RnM Id := do
   return newExternalId (← read).moduleName name
 
@@ -150,7 +141,7 @@ decreasing_by
          (Nat.lt_trans (List.sizeOf_lt_of_mem h1) (sizeOf_snd_lt_of_mem h2)) (by omega))
 
 /-- Rewrite uppercase-initial `VarP` to nullary `ConP` (the parser cannot
-tell them apart). Pure; mirrors the `resolveConP`. -/
+tell them apart). -/
 def resolveConP : Pat .parse → Pat .parse
   | .var pos name => if startsUpper name then .con pos name [] else .var pos name
   | .con pos name params => .con pos name (params.map resolveConP)
@@ -213,7 +204,7 @@ inductive FixityDecision where
   | associateLeft
   | associateRight
 
-/-- the `compareFixity`. -/
+/-- Compare two operator fixities and decide which side associates. -/
 def compareFixity (f1 f2 : Assoc × Int) : FixityDecision :=
   let (assoc1, prec1) := f1
   let (assoc2, prec2) := f2
@@ -288,7 +279,7 @@ def registerExportedTypeIdent (ident : Id) : RnM Unit := do
 
 /-- Visibility of an import binding: `Selected` names present in the import
 list are implicit, others are module-qualified; `As` forces qualified;
-`All` is implicit. the `resolveImport`. -/
+`All` is implicit. -/
 def resolveImport (modName : ModuleName) (importList : ImportList) :
     String × Id → String × Resolved
   | (psId, rnId) =>
@@ -304,9 +295,8 @@ duplicate; `Explicit` imports must not block a same-named local definition. -/
 private def hasImplicitBinding (name : String) (m : Std.TreeMap String (List Resolved)) : Bool :=
   (m.get? name |>.getD []).any (fun q => q.visibility == .implicit)
 
-/-- Build the top-level `RnEnv` extending `env0`. Mirrors the
-`genToplevelEnv` (`execState env (traverse aux ds)`): pure external names
-(no uniqs), duplicate detection, and import wiring via `loadInterface`. -/
+/-- Build the top-level `RnEnv` extending `env0`: pure external names (no
+uniqs), duplicate detection, and import wiring via `loadInterface`. -/
 partial def genToplevelEnv (loadInterface : ModuleName → MalgoM Interface) (modName : ModuleName)
     (ds : List (Decl .parse)) (env0 : RnEnv) : ExceptT RenameError MalgoM RnEnv := do
   let aux (env : RnEnv) : Decl .parse → ExceptT RenameError MalgoM RnEnv := fun d => do
@@ -344,8 +334,7 @@ partial def genToplevelEnv (loadInterface : ModuleName → MalgoM Interface) (mo
   ds.foldlM aux env0
 
 /-- Convert `infix` declarations to a `Map`. Runs under the top-level env
-(so `lookupVarName` resolves the operators); left-biased on conflicts,
-matching the `foldMapM` + `Map.singleton`. -/
+(so `lookupVarName` resolves the operators); left-biased on conflicts. -/
 def infixDecls (ds : List (Decl .parse)) : RnM (Std.TreeMap Id (Assoc × Int)) :=
   ds.foldlM (init := {}) fun acc d =>
     match d with
@@ -563,9 +552,8 @@ partial def rnDecls (ds : List (Decl .parse)) : RnM (List (Decl .rename)) := do
     set ({ infixInfo := inf : RnState })
     ds.mapM rnDecl
 
-/-- Entry point mirroring the `RenamePass`'s `runPassImpl`. `loadInterface`
-is a callback because `Malgo.Interface`/`QueryDB` are not available yet; the
-driver supplies it. Errors are wrapped into `CompileError`. -/
+/-- Entry point. `loadInterface` supplies import interfaces; errors are
+wrapped into `CompileError`. -/
 def pass (loadInterface : ModuleName → MalgoM Interface)
     (input : Module .parse × RnEnv) : MalgoM (Module .rename × RnState) := do
   let (m, builtinEnv) := input

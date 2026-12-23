@@ -56,8 +56,7 @@ private def sing (x : Name) : Std.TreeSet Name := Std.TreeSet.ofList [x]
 def nameSetUnions (xs : List (Std.TreeSet Name)) : Std.TreeSet Name :=
   xs.foldl (fun acc s => acc.union s) emptySet
 
-/-- Left-biased `Map.union` (the `<>` on `Map`): keeps `a`'s value on
-a shared key. -/
+/-- Left-biased union: keeps `a`'s value on a shared key. -/
 private def mapUnion (a b : OwnershipMap) : OwnershipMap :=
   b.foldl (fun acc k v => acc.insertIfNew k v) a
 private def mapUnions (xs : List OwnershipMap) : OwnershipMap :=

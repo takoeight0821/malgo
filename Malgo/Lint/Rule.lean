@@ -2,8 +2,7 @@ import Malgo.Lint.Diagnostic
 import Malgo.Lint.Traversal
 import Malgo.Syntax.Ast
 
-/-! Compiler behavior: a lint rule is a named check over a
-module's declarations. -/
+/-! A lint rule is a named check over a module's declarations. -/
 
 namespace Malgo.Lint
 

@@ -10,10 +10,8 @@ that holds a list of them plus module dependencies. Full/Flat/Join stay
 three separate `mutual inductive` families for `Producer`/`Consumer`/
 `Statement`/`Branch` -- they really do differ structurally (Flat adds
 `join`; Join replaces `Consumer`-typed return slots with a plain `Name`)
--- but the `Definition`/`Program` wrapper around them, and the `sym`
-s-expression-tag helper their dumps use, were previously duplicated
-byte-for-byte across all three files, differing only in which stage's
-`Statement` each closed over. -/
+-- but the `Definition`/`Program` wrapper and the `sym` s-expression-tag
+-- helper are shared rather than duplicated per stage. -/
 
 namespace Malgo.Sequent.Core
 

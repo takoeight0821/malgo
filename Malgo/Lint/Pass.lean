@@ -5,8 +5,8 @@ import Malgo.Lint.Diagnostic
 import Malgo.Lint.Rule
 import Malgo.Lint.Rules
 
-/-! Compiler behavior: the Malgo linter parses a source file and
-reports stylistic diagnostics. Advisory only — it never rewrites code. -/
+/-! The Malgo linter parses a source file and reports stylistic
+diagnostics. Advisory only: it never rewrites code. -/
 
 namespace Malgo.Lint
 
@@ -17,10 +17,9 @@ def lintParsed (rules : List (Rule .parse)) (m : Module .parse) : List Diagnosti
   let decls := m.moduleDefinition.decls
   (rules.flatMap fun r => r.run decls).mergeSort fun a b => compare a.range b.range != .gt
 
-/-- Read, parse, and lint a source file with the default rule set. Mirrors the
-parse stage of `Malgo.Driver.compile` and stops there. Files that fail to parse
-are skipped (with a note on stderr): parseability is enforced by the build/eval
-jobs, not the linter. -/
+/-- Read, parse, and lint a source file with the default rule set, stopping
+after parsing. Files that fail to parse are skipped with a note on stderr:
+parseability is enforced by the build/eval jobs, not the linter. -/
 def lintFile (srcPath : System.FilePath) : MalgoM (List Diagnostic) := do
   let ws ← getWorkspace
   let srcModulePath ← ws.parseArtifactPathFromPwd srcPath

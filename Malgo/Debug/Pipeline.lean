@@ -5,11 +5,10 @@ import Malgo.Debug.PrettyIR
 through Join IR, capturing each stage's rendered text
 (`Malgo.Debug.PrettyIR`). Used by the debug trace tool and its golden tests.
 
-Mirrors the pass sequence `Malgo.Query.Engine`'s `LinkedProgram` handler
-runs in production, just without discarding the intermediate values. Only the
-target module's own definitions are traced (no Builtin/Prelude linking):
-linking in every dependency's definitions would bury the interesting diff in
-Prelude noise, and each pass rewrites definitions independently anyway. -/
+The pass sequence matches the production query engine without discarding
+intermediate values. Only the target module's own definitions are traced (no
+Builtin/Prelude linking), since dependencies would bury the interesting diff
+in Prelude noise. -/
 
 namespace Malgo.Debug.Pipeline
 
@@ -20,22 +19,11 @@ structure Stage where
   name : String
   rendered : String
 
-/-- the `Pipeline` builds a fresh `Query.Database` per `runTrace`
-call too, but its `Query.Engine` first checks an ON-DISK `.mlgi` cache
-(`tryLoadInterfaceFromDisk`) before ever re-renaming a dependency — since
-`test/Spec`'s fixtures already persisted Builtin/Prelude's `.mlgi` before
-any golden test runs, `runTrace` never actually renames them, so the traced
-module's unique identifiers start at 0. The query engine does not cover
-on-disk `.mlgi` reuse, so seeding a brand-new, empty `InterfaceCache` here
-(as an earlier version of this file did) makes `loadInterface` genuinely
-re-rename Builtin+Prelude from scratch on every call, burning ~800+ uniqs
-from the SAME run's counter before the traced module's own definitions are
-renamed — confirmed empirically: a golden mismatch where every uniq was
-offset by a constant, structure otherwise identical. Mirror `test/Test/Main.lean`'s
-`getPrebuilt` instead: pre-build Builtin/Prelude's interfaces once, each in
-its OWN throwaway `MalgoM.run` (so their internal uniqs never touch this
-module's shared counter), memoized process-wide since `runTrace` is called
-once per golden case (89 times in the full corpus). -/
+/-- Prebuilt interfaces for the trace tool, memoized process-wide. `runTrace`
+needs the traced module's unique identifiers to start at 0, so Builtin and
+Prelude interfaces are pre-built once, each in its own `MalgoM.run` (so their
+internal uniqs never touch the traced module's counter) and shared via the
+interface cache. -/
 initialize prebuiltRef : IO.Ref (Option (Std.TreeMap ModuleName Malgo.Rename.Interface)) ←
   IO.mkRef none
 
@@ -55,11 +43,9 @@ private def getPrebuiltInterfaces : IO (Std.TreeMap ModuleName Malgo.Rename.Inte
     return c
 
 /-- Run `srcPath` through the pipeline, rendering every stage. `useInfer`/
-`malgo2025` mirror the `malgo eval` flags — like the
-`runTrace`, these are plain parameters that drive the branch decisions
-directly (not re-derived from the ambient `FeatureFlags` via `hasFeature`),
-though the ambient `FeatureFlags` is still set to match, for any pass that
-does consult it. -/
+`malgo2025` mirror the `malgo eval` flags and drive the branch decisions
+directly; the ambient `FeatureFlags` is set to match for any pass that
+consults it. -/
 def runTrace (srcPath : System.FilePath) (useInfer : Bool) (malgo2025 : Bool) :
     IO (List Stage) := do
   let ws ← Workspace.setup

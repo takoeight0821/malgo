@@ -2,7 +2,7 @@ import Malgo.Sequent.Core.Flat
 import Malgo.Sequent.Core.Join
 
 /-! Counts constructors in Flat and Join IR programs and renders a stable,
-order-insensitive summary for debugging and parity tests. -/
+order-insensitive summary for debugging. -/
 
 namespace Malgo.Debug.Fingerprint
 
@@ -45,8 +45,8 @@ end
 /-! ## Join IR statistics
 
 Join consumers on `Cut`/`Primitive`/`Invoke`/`ExternalCall`/`BinOp`/
-`Apply`/`Project`/`Destructor` are hoisted to `Name`s, so — like the
-the — they are counted only by their owning node and not recursed. -/
+`Apply`/`Project`/`Destructor` are hoisted to `Name`s, so they are counted
+only by their owning node and not recursed. -/
 
 mutual
 

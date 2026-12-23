@@ -88,10 +88,8 @@ private def sectionsHtml (stages : List Stage) : String :=
     | some before, some after => some (stageSectionHtml i before after)
     | _, _ => none
 
-/-- (group name, [(keyword/symbol, meaning)]) — the notation
-`Malgo.Debug.PrettyIR` invents for each stage family isn't real Malgo
-syntax, so this is the legend explaining what each token means. Verbatim
-behavior for `helpSections`. -/
+/-- (group name, [(keyword/symbol, meaning)]): a legend explaining the
+notation `Malgo.Debug.PrettyIR` uses for each stage family. -/
 private def helpSections : List (String × List (String × String)) :=
   [ ("Surface syntax (Parse / Rename)",
       [ ("def f = e", "value/function definition"),

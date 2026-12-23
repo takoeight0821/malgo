@@ -4,17 +4,10 @@ import Malgo.Core.Prelude
 import Malgo.Core.Path
 import Malgo.Core.SExpr
 
-/-! Compiler behavior: module names, the workspace mirror, and
-the `Resource` artifact-serialization class.
+/-! Module names, the workspace mirror, and the `Resource`
+artifact-serialization class.
 
-Differences from the (both per plan):
-- the workspace directory honors `MALGO_WORK_DIR`;
-- `Resource` artifacts are not wire-compatible with the `binary`,
-  which is why the default used to be `.malgo-work-lean` — a separate mirror
-  so the two implementations could share one checkout without corrupting
-  each other's artifacts. With one implementation left it is `.malgo-work`
-  again.
--/
+The workspace directory honors `MALGO_WORK_DIR` (default `.malgo-work`). -/
 
 namespace Malgo
 
@@ -27,31 +20,21 @@ structure ArtifactPath where
 
 namespace ArtifactPath
 
-/-- Equality/ordering on `originPath` (the realPath-canonicalized file
-identity -- see `parseArtifactPathFromPwd`/`parseArtifactPath`), so paths
-reached via different traversal routes still compare equal (mirrors the
-the instances' intent), but two artifacts that merely share a
-`relPath` string no longer collide. `relPath` alone used to be the key,
-which is injective only as long as every resolved path stays inside the
-project directory; #454 flagged that #440's external search roots would
-break that assumption. Switching to `originPath` is a semantic no-op
-today (`relPath` is already a deterministic function of `originPath` for
-every in-project file), and becomes load-bearing once #440 lands. -/
+/-- Equality and ordering use `originPath` (the realPath-canonicalized
+file identity, see `parseArtifactPathFromPwd`/`parseArtifactPath`), so paths
+reached through different traversal routes compare equal while two artifacts
+that merely share a `relPath` do not collide. `relPath` alone is not an
+injective identity once paths can come from outside the project. -/
 instance : BEq ArtifactPath := ⟨fun a b => a.originPath == b.originPath⟩
 
 instance : Ord ArtifactPath := ⟨fun a b => compare a.originPath b.originPath⟩
 
-/-- Same "compare via a projection" trick as `Path`'s `Std.TransOrd`
-instance: `ArtifactPath`'s `Ord` is exactly `compareOn originPath`. -/
+/-- `ArtifactPath`'s `Ord` is `compareOn originPath`. -/
 instance : Std.TransOrd ArtifactPath :=
   inferInstanceAs (Std.TransCmp (compareOn ArtifactPath.originPath))
 
--- Regression for #454: two artifacts that happen to share an in-project
--- `relPath` but resolve to different `originPath`s (as could arise once an
--- external search root exists, see #440) must never compare equal --
--- `relPath` alone is not an injective identity once paths can come from
--- outside the project. Before this fix, `BEq`/`Ord` keyed on `relPath` alone
--- made these two distinct files indistinguishable.
+-- Two artifacts that share an in-project `relPath` but resolve to different
+-- `originPath`s must never compare equal.
 #guard
   let mkArtifactPath (origin rel : String) : ArtifactPath :=
     { rawPath := rel, originPath := ⟨origin⟩, relPath := ⟨rel⟩, targetPath := ⟨origin⟩ }
@@ -59,11 +42,9 @@ instance : Std.TransOrd ArtifactPath :=
   let external := mkArtifactPath "/external/lib/Foo.mlg" "Foo.mlg"
   inProject != external && compare inProject external != .eq
 
--- Converse of the above, pinning the property the doc comment above still
--- claims: two `ModuleName`s reached via different traversal routes but
--- naming the same origin file (same `originPath`, different `rawPath`)
--- must still collapse to one artifact -- this is what lets
--- `dedupeByArtifactPath` (#429) treat aliases of one file as one entry.
+-- Conversely, two `ModuleName`s reached via different traversal routes but
+-- naming the same origin file (same `originPath`, different `rawPath`) must
+-- collapse to one artifact.
 #guard
   let mkArtifactPath (rawPath : String) : ArtifactPath :=
     { rawPath, originPath := ⟨"/project/Foo.mlg"⟩, relPath := ⟨"Foo.mlg"⟩
@@ -152,8 +133,7 @@ instance : HasRange ModuleName where
 
 end ModuleName
 
-/-- the `Workspace` static effect: the `.malgo-work` mirror
-directory plus the module-path cache. Carried inside `Ctx`. -/
+/-- The workspace mirror directory plus the module-path cache. -/
 structure Workspace where
   dir : Path .abs .dir
   moduleMap : IO.Ref (Std.TreeMap ModuleName ArtifactPath)
@@ -163,8 +143,8 @@ namespace Workspace
 def workDirName : IO String := do
   return (← IO.getEnv "MALGO_WORK_DIR").getD ".malgo-work"
 
-/-- Compiler behavior: create the work directory under the current
-directory and set up an empty module map. -/
+/-- Create the work directory under the current directory and set up an
+empty module map. -/
 def setup : IO Workspace := do
   let pwd ← IO.currentDir
   let raw := pwd / (← workDirName)
@@ -203,17 +183,16 @@ private def lexicalNormalize (p : System.FilePath) : System.FilePath := Id.run d
     (System.FilePath.pathSeparator.toString ++
       System.FilePath.pathSeparator.toString.intercalate stack.reverse)
 
-/-- the `canonicalizePath`: resolve symlinks when the path
-exists, normalize lexically when it does not (the argument must already
-be absolute, which both call sites guarantee). -/
+/-- Resolve symlinks when the path exists, normalize lexically when it does
+not. The argument must already be absolute. -/
 private def canonicalizePath (p : System.FilePath) : IO System.FilePath := do
   try
     IO.FS.realPath p
   catch _ =>
     return lexicalNormalize p
 
-/-- Resolve a path string relative to the directory containing the
-workspace (the project root). `parseArtifactPathFromPwd`. -/
+/-- Resolve a path string relative to the directory containing the workspace
+(the project root). -/
 def parseArtifactPathFromPwd (ws : Workspace) (path : System.FilePath) : IO ArtifactPath := do
   let pwd := ws.dir.parent
   let originRaw ← canonicalizePath (pwd.toFilePath / path)
@@ -221,8 +200,7 @@ def parseArtifactPathFromPwd (ws : Workspace) (path : System.FilePath) : IO Arti
   let relPath ← IO.ofExcept (pwd.stripProperPrefix originPath |>.mapError IO.userError)
   return { rawPath := path, originPath, relPath, targetPath := ws.dir / relPath }
 
-/-- Resolve a path string relative to the module that mentions it.
-`parseArtifactPath`. -/
+/-- Resolve a path string relative to the module that mentions it. -/
 def parseArtifactPath (ws : Workspace) (from_ : ArtifactPath) (path : System.FilePath) :
     IO ArtifactPath := do
   let base := from_.originPath.parent
@@ -233,7 +211,7 @@ def parseArtifactPath (ws : Workspace) (from_ : ArtifactPath) (path : System.Fil
   return { rawPath := path, originPath, relPath, targetPath := ws.dir / relPath }
 
 /-- Breadth-first search of the workspace mirror for `<name>.mlg`,
-registering the result. `searchAndRegister`. -/
+registering the result. -/
 private partial def searchAndRegister (ws : Workspace) (name : ModuleName) : IO ArtifactPath := do
   match name with
   | .artifact path => return path
@@ -258,20 +236,14 @@ def getModulePath (ws : Workspace) (name : ModuleName) : IO ArtifactPath := do
   | some path => return path
   | none => ws.searchAndRegister name
 
-/-- Resolve every `ModuleName` in `deps` to its `ArtifactPath` (via
-`getModulePath`) and dedupe on THAT, keeping only the first alias
-encountered (in `deps`'s `ModuleName`-sorted iteration order) for each
-distinct file. Multiple `ModuleName`s can denote the same file --
-`.moduleName "Builtin"` (a bare `import Builtin`) and the `.artifact` form
-a relative-path import resolves to both name the identical module -- but
-`ModuleName`'s derived `BEq`/`Ord` treats different constructors as
-always-unequal even when they resolve to the same file (`ArtifactPath`'s
-own equality is `originPath`-only precisely so that traversal-route
-aliases of one `.artifact` collapse, per its doc comment, but that never
-bridges a `.moduleName` alias to an `.artifact` one). `Query.Engine.buildDepsEnv`
-and `Query.Engine.linkDeps` both fold/load once per entry in a dependency set
-reached this way, so both call this to collapse alias-of-the-same-file
-entries into one before doing that work -- see #429. -/
+/-- Resolve every `ModuleName` in `deps` to its `ArtifactPath` and dedupe
+on that, keeping only the first alias encountered (in `deps`'s
+`ModuleName`-sorted iteration order) for each distinct file. `.moduleName
+"Builtin"` and the `.artifact` form of a relative-path import both name the
+identical file but `ModuleName`'s derived `BEq`/`Ord` treats different
+constructors as unequal. `Query.Engine.buildDepsEnv` and
+`Query.Engine.linkDeps` collapse such aliases before folding/loading each
+dependency. -/
 def dedupeByArtifactPath (ws : Workspace) (deps : Std.TreeSet ModuleName) :
     IO (List ModuleName) := do
   let (_, acc) ← deps.toList.foldlM
@@ -283,9 +255,8 @@ def dedupeByArtifactPath (ws : Workspace) (deps : Std.TreeSet ModuleName) :
 
 end Workspace
 
-/-- Artifact (de)serialization. derives this via `binary`;
-the compiler uses the project-defined byte format (JSON via
-`ToJson`/`FromJson` in practice). -/
+/-- Artifact (de)serialization. The compiler uses its own byte format
+(JSON via `ToJson`/`FromJson` in practice). -/
 class Resource (α : Type) where
   toBytes : α → ByteArray
   ofBytes : ByteArray → Except String α

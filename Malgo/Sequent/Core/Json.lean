@@ -397,10 +397,9 @@ private def roundtrips [ToJson α] [FromJson α] [BEq α] (x : α) : Bool :=
 
 -- `Producer`/`Consumer`/`Statement`/`Branch`/`Pattern` have no `BEq` (their
 -- mutual `inductive`s derive none), so these check shape by pattern match
--- instead of `roundtrips`, mirroring the `prog`/`Resource` guards below.
--- Covers every previously-untested tag — a decode arity bug in one of these
--- (`.object`/`.cocase` misrouted to the wrong arity branch) was only caught
--- because a disk-based golden gate happened to exercise it (commit 90410d4b).
+-- instead of `roundtrips`, matching the `prog`/`Resource` guards below.
+-- Covers every tag so a decode arity bug is caught here rather than only by
+-- a disk-based golden test.
 #guard match (fromJson? (toJson (Producer.construct r0 .tuple [.var r0 (nm "x")] [nm "k"])) : Except String Producer) with
   | .ok (.construct _ tag [.var _ name] [k]) => tag == .tuple && name == nm "x" && k == nm "k"
   | _ => false

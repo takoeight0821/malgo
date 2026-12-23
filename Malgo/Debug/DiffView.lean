@@ -6,7 +6,7 @@ its tie-breaking is pinned by the `Malgo.Debug.PrettyIR` golden files.
 
 namespace Malgo.Debug.DiffView
 
-/-! ## Generic Myers diff (behavior for Data.Algorithm.Diff 1.0.2) -/
+/-! ## Generic Myers diff -/
 
 /-- A value is either from the first list, the second, or from both. -/
 inductive PolyDiff (α β : Type) where
@@ -58,8 +58,8 @@ def dstep (cd : Nat → Nat → Bool) (dls : List DL) : List DL :=
   | [] => []
   | hd :: rst => hd :: pairMaxes rst
 
-/-- Mirror of Diff's `concat . iterate (dstep cd) . …`: scan each level in list
-    order for the first `DL` that reached the end, deepening a level otherwise. -/
+/-- Scan each level in list order for the first `DL` that reached the end,
+    deepening a level otherwise. -/
 partial def lcsLoop (cd : Nat → Nat → Bool) (lena lenb : Nat) (dls : List DL) : List DI :=
   match dls.find? (fun dl => dl.poi == lena && dl.poj == lenb) with
   | some dl => dl.path
@@ -153,25 +153,24 @@ def getGroupedDiffBy (eq : α → α → Bool) (as bs : List α) :
 def getGroupedDiff [BEq α] (as bs : List α) : List (PolyDiff (List α) (List α)) :=
   getGroupedDiffBy (· == ·) as bs
 
--- The two documented Diff doctests, pinned as regression checks for the
--- tie-breaking rule (empty ⟹ prefer neither; must match the pinned library).
+-- Regression checks for the tie-breaking rule (empty prefers neither).
 #guard getDiff "abcde".toList "acdf".toList ==
   [PolyDiff.both 'a' 'a', .first 'b', .both 'c' 'c', .both 'd' 'd', .first 'e', .second 'f']
 #guard getGroupedDiff "abcde".toList "acdf".toList ==
   [PolyDiff.both ['a'] ['a'], .first ['b'], .both ['c', 'd'] ['c', 'd'],
    .first ['e'], .second ['f']]
 
-/-! ## compatible `Data.Text` line helpers -/
+/-! ## Line helpers -/
 
-/-- `Data.Text.lines`: split on `'\n'`; a trailing newline does not yield a
-    trailing empty line, and the empty text yields no lines. -/
+/-- Split on `'\n'`; a trailing newline does not yield a trailing empty
+    line, and the empty text yields no lines. -/
 def hsLines (s : String) : List String :=
   if s.isEmpty then []
   else
     let parts := s.splitOn "\n"
     if s.toList.getLast? == some '\n' then parts.dropLast else parts
 
-/-- `Data.Text.unlines`: append `'\n'` after every line. -/
+/-- Append `'\n'` after every line. -/
 def hsUnlines (ls : List String) : String :=
   String.join (ls.map (· ++ "\n"))
 

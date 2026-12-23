@@ -7,18 +7,13 @@ import Malgo.Core.Id
 import Malgo.Core.Module
 import Malgo.Syntax.Extension
 
-/-! Compiler behavior: the module interface consumed by
-Rename pass for imports, plus its on-disk (`.mlgi`) serialization.
+/-! The module interface consumed by Rename for imports, plus its on-disk
+(`.mlgi`) serialization.
 
-The placeholder previously living in `Malgo/Rename/RnEnv.lean` is absorbed
-here; `RnEnv.lean` re-exports `Interface`/`externalFromInterface` into the
-`Malgo.Rename` namespace so the renamer's consumption surface (and the test
-harness's `Malgo.Rename.Interface`) is unchanged.
-
-Serialization uses a deterministic project-defined format
-emits JSON via `Lean.ToJson`/`FromJson`, and the `Std.TreeMap`/`TreeSet`
-fields are written as sorted arrays (`toList` is ascending) so the encoding
-is deterministic. Not wire-compatible with the `.mlgi` — by design. -/
+Serialization uses JSON via `Lean.ToJson`/`FromJson`; `Std.TreeMap`/`TreeSet`
+fields are written as sorted arrays (`toList` is ascending), so the encoding
+is deterministic. `Malgo.Rename` re-exports `Interface` and
+`externalFromInterface`. -/
 
 namespace Malgo
 
@@ -83,9 +78,7 @@ instance : FromJson Syntax.Assoc where
 
 /-! ## Interface -/
 
-/-- Compiler behavior: only the fields that the Rename pass
-consumes for imports (keyed by raw name, matching the
-`buildInterface`'s `Map.mapKeys (·.name)`). -/
+/-- Only the fields that Rename consumes for imports, keyed by raw name. -/
 structure Interface where
   moduleName : ModuleName
   infixInfo : Std.TreeMap String (Syntax.Assoc × Int) := {}
@@ -94,7 +87,7 @@ structure Interface where
   exportedTypeIdentList : List String := []
 
 /-- Turn a raw exported name into its `external` `Id` in the interface's
-module (behavior for `externalFromInterface`). -/
+module. -/
 def externalFromInterface (i : Interface) (name : String) : Id :=
   { name, moduleName := i.moduleName, sort := .external }
 
@@ -134,8 +127,7 @@ instance : Resource Interface where
     | none => .error "Interface: invalid UTF-8"
     | some s => Lean.Json.parse s >>= fromJson?
 
-/-- Load the interface for a module directly from disk:
-`loadInterfaceFromDisk`); bypasses any query cache. -/
+/-- Load a module's interface directly from disk, bypassing any query cache. -/
 def loadInterfaceFromDisk (ws : Workspace) (modName : ModuleName) : IO Interface := do
   let modPath ← ws.getModulePath modName
   Resource.load modPath ".mlgi"

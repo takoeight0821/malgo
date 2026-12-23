@@ -5,19 +5,17 @@ import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Common
 
-/-! Compiler behavior: the sequent-calculus Core IR
-(`Producer`/`Consumer`/`Statement`/`Branch`), with explicit control flow.
+/-! The sequent-calculus Core IR (`Producer`/`Consumer`/`Statement`/`Branch`),
+with explicit control flow.
 
-Keyword-forced renames: `Producer.Do` → `«do»`, `Consumer.Then` → `«then»`.
-`Statement.Ifz`'s `then_`/`else_` branch fields are `thenS`/`elseS`.
-The `Object` field `Map Text (Name, Statement)` becomes
-`List (String × Name × Statement)` in ascending key order (a `Std.TreeMap`
-cannot nest in a recursive inductive); dumps sort with
-`sortAssocAscending` to match `Data.Map`'s ascending `toList`.
+Keyword-forced renames: `Producer.Do` is `«do»`, `Consumer.Then` is
+`«then»`; `Statement.Ifz`'s branch fields are `thenS`/`elseS`. `Object`
+fields are `List (String × Name × Statement)` in ascending key order
+(`Std.TreeMap` cannot nest in a recursive inductive); dumps sort with
+`sortAssocAscending` so golden output is byte-for-byte stable.
 
-`Show`/`Repr` is not derived for the mutually-recursive types (not
-observable; only the `ToSExpr` dumps are, and they are golden-checked).
-`Binary` is skipped. -- TODO(M2): ToJson/FromJson -/
+`Show`/`Repr` is not derived for the mutually recursive types; the `ToSExpr`
+dumps are the golden-checked surface. -/
 
 namespace Malgo.Sequent.Core.Full
 

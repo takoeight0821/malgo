@@ -1,18 +1,12 @@
 import Malgo.Core.Prelude
 
-/-! Megaparsec-mini: the parser-combinator core the CStyle grammar needs,
-with megaparsec's consumed-flag backtracking semantics (`<|>` only tries
-the alternative when the first branch failed without consuming; `attempt`
-is megaparsec `try`). It also provides the lexer layer of
-`Parser/Core` and the `Text.Megaparsec.Char.Lexer` pieces
-CStyle uses (`decimal`, `float`, `charLiteral`).
+/-! The parser-combinator core used by the C-style grammar, with
+consumed-flag backtracking semantics (`<|>` only tries the alternative when
+the first branch failed without consuming; `attempt` ignores consumption).
+It also provides the lexer layer (`decimal`, `float`, `charLiteral`).
 
-The parser is pure: input is a `List Char` (sources are small; the M4
-hyperfine gate guards overall performance). Line/column tracking follows
-megaparsec (1-based, tab stop 8). Error messages are simple
-`unexpected/expecting` reports for now; byte-parity with
-`errorBundlePretty` is milestone M3 and only affects regenerated
-error goldens. -/
+The parser is pure: input is a `List Char`. Line/column tracking is 1-based
+with tab stop 8. Error messages are `unexpected`/`expecting` reports. -/
 
 namespace Malgo.Parser
 
@@ -36,8 +30,8 @@ structure PError where
   expected : List ErrorItem := []
   deriving Repr, Inhabited
 
-/-- Megaparsec keeps the furthest error; at equal offsets, expected
-sets are unioned. -/
+/-- Keep the furthest error; at equal offsets, expected sets are
+unioned. -/
 def PError.merge (a b : PError) : PError :=
   if a.offset > b.offset then a
   else if b.offset > a.offset then b
@@ -63,10 +57,8 @@ structure PState where
   col : Nat
   /-- The last character actually consumed, if any. Every primitive that
   consumes input funnels through `advance`, which keeps this current; it
-  lets a caller recover "was there whitespace right here" *after* a
-  space-swallowing `lexeme`/`symbol` has already run past it, without
-  threading a deferred-space variant through every token parser (see
-  `pAtom` in `CStyle.lean`, #424's follow-up). -/
+  lets a caller recover "was there whitespace right here" after a
+  space-swallowing `lexeme`/`symbol` has already run past it. -/
   prevChar : Option Char
 
 def PState.ofInput (sourceName : String) (input : String) : PState :=
@@ -80,8 +72,8 @@ def PState.errorAt (s : PState) (unexpected : Option ErrorItem)
   { sourceName := s.sourceName, offset := s.offset, line := s.line, col := s.col,
     unexpected, expected }
 
-/-- Advance over one character, tracking line/column like megaparsec
-(newline resets, tab jumps to the next 8-wide stop). -/
+/-- Advance over one character, tracking line/column (newline resets, tab
+jumps to the next 8-wide stop). -/
 def PState.advance (s : PState) (c : Char) (rest : List Char) : PState :=
   let (line, col) :=
     if c == '\n' then (s.line + 1, 1)
@@ -224,7 +216,8 @@ def choice (ps : List (P α)) : P α :=
   | [] => P.fail "empty choice"
   | p :: ps => ps.foldl (fun acc q => acc <|> q) p
 
-/-- the `Malgo.Parser.Core.optional`: note the `try`. -/
+/-- Optional parser: commits via `attempt`, so a partial match yields
+`none`. -/
 def optional (p : P α) : P (Option α) :=
   attempt (some' <$> p) <|> pure none
 where some' (a : α) : Option α := Option.some a
@@ -306,7 +299,7 @@ def letterChar : P Char := satisfy Char.isAlpha [.label "letter"]
 def alphaNumChar : P Char := satisfy Char.isAlphanum [.label "alphanumeric character"]
 def digitChar : P Char := satisfy Char.isDigit [.label "digit"]
 
-/-! ## Lexer layer (behavior for `Malgo.Parser.Core`) -/
+/-! ## Lexer layer -/
 
 /-- Not `private`: `CStyle.lean`'s `pAtom` reuses this to interpret
 `prevChar` (a whitespace `prevChar` means a `lexeme`'s trailing `space`
@@ -326,17 +319,15 @@ private partial def skipBlockComment : P Unit := do
   _ ← string "{-"
   skipRest
 where
-  /-- An unterminated `{-` is a parse error at EOF, like megaparsec's
-  `L.skipBlockComment` (which demands the closing `-}`). -/
+  /-- An unterminated `{-` is a parse error at EOF. -/
   skipRest : P Unit := do
     _ ← takeWhileP (· != '-')
     (do _ ← string "-}"; pure ())
       <|> (do _ ← char '-'; skipRest)
       <|> (do eof; P.fail "unterminated block comment")
 
-/-- `L.space space1 (L.skipLineComment "--") (L.skipBlockComment "{-" "-}")`.
-A consumed failure (e.g. an unterminated block comment) propagates, as in
-megaparsec's `skipMany`. -/
+/-- Skip whitespace, line comments, and block comments. A consumed failure
+(e.g. an unterminated block comment) propagates. -/
 partial def space : P Unit := fun s =>
   match (space1 <|> skipLineComment <|> skipBlockComment) s with
   | .ok _ s' true => space s'
@@ -420,12 +411,10 @@ def captureRange (action : P (Range → β)) : P β := do
   let stop ← getSourcePos
   return result { start, stop }
 
-/-! ## Literal helpers (`Text.Megaparsec.Char.Lexer` pieces CStyle uses) -/
+/-! ## Literal helpers -/
 
-/-- `L.charLiteral`: one possibly-escaped character as it appears inside
-a string literal. Covers the escapes Malgo sources use
-(single-char escapes and decimal codes); extend if a golden demands
-the full `read` syntax. -/
+/-- One possibly-escaped character as it appears inside a string literal.
+Covers single-character escapes and decimal codes. -/
 def charLiteral : P Char :=
   (do
     _ ← char '\\'
@@ -446,10 +435,9 @@ def charLiteral : P Char :=
       if n.isValidChar then pure (Char.ofNat n) else P.fail "invalid character code"))
   <|> satisfy (fun _ => true) [.label "literal character"]
 
-/-- `L.float`: an unsigned float; requires a fractional part and/or
-exponent (megaparsec rejects a bare integer). The value is built with
-`Float.ofScientific` (one correctly-rounded decimal→binary conversion),
-not naive digit arithmetic, so parsing matches the expected formatting to the last ULP. -/
+/-- An unsigned float; requires a fractional part and/or exponent. The value
+is built with `Float.ofScientific` (one correctly-rounded decimal→binary
+conversion) for last-ULP accuracy. -/
 def float : P Float := do
   let intPart ← some digitChar
   let frac ← optional (attempt do

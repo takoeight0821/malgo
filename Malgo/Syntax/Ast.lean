@@ -5,11 +5,7 @@ import Malgo.Core.SExpr
 import Malgo.Syntax.Extension
 import Malgo.Data.Graph
 
-/-! Compiler behavior: the phase-indexed surface AST.
-
-Naming deviations forced by Lean keywords: `Type x` → `Ty p`,
-`Stmt.Let/LetP/With/NoBind` → `letS/letPS/withS/noBind`. Constructor
-names are otherwise the names in lowerCamel. -/
+/-! The phase-indexed surface AST. -/
 
 namespace Malgo.Syntax
 
@@ -17,8 +13,7 @@ inductive BoxKind where
   | boxed
   | unboxed
 
-/-- Unboxed and boxed literal. The `BoxKind` phantom mirrors the
-`Literal Unboxed`/`Literal Boxed` distinction. -/
+/-- Unboxed and boxed literal, indexed by `BoxKind`. -/
 inductive Literal (k : BoxKind) where
   | int32 (i : Int32)
   | int64 (i : Int64)
@@ -136,8 +131,8 @@ structure BindGroup (p : Phase) where
   foreigns : List (Foreign p)
   imports : List (Import p)
 
-/-- the open family `XModule`: parse-phase modules hold raw decl
-lists, renamed modules hold the bind group. -/
+/-- The open family `XModule`: parse-phase modules hold raw declaration
+lists; renamed modules hold the bind group. -/
 abbrev XModule : Phase → Type
   | .parse => ParsedDefinitions .parse
   | .rename => BindGroup .rename
@@ -221,7 +216,7 @@ def Clause.range : Clause p → Range
 
 instance : HasRange (Clause p) := ⟨Clause.range⟩
 
-/-! ## S-expression dumps (the golden contract) -/
+/-! ## S-expression dumps (golden output) -/
 
 private def sym (s : String) : SExpr := .atom (.symbol s)
 
@@ -461,9 +456,8 @@ end
 
 /-! ## Bind groups -/
 
-/-- Compiler behavior: classify decls and split `scDefs` into
-strongly connected groups (SCC order mirrors `Data.Graph`; uniq
-assignment downstream depends on it). -/
+/-- Classify declarations and split `scDefs` into strongly connected groups.
+The SCC order determines uniq assignment downstream. -/
 def makeBindGroup [Ord (XId p)] [BEq (XId p)] (ds : List (Decl p)) : BindGroup p :=
   let scDefList := ds.filterMap fun
     | .scDef x f e => some (x, f, e)

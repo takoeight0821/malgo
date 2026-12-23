@@ -3,7 +3,7 @@ import Malgo.Lint.Rule
 import Malgo.Lint.Traversal
 import Malgo.Syntax.Ast
 
-/-! Compiler behavior: the default set of lint rules.
+/-! The default set of lint rules.
 
 `if` and `case` are ordinary Prelude functions, so every rule is a pure
 AST-shape match. Rules run on the parse-phase AST, where literals and the raw

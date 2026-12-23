@@ -1,15 +1,14 @@
 import Malgo.Core.Prelude
 import Malgo.Debug.Doc
 
-/-! Compiler behavior: diagnostics emitted by the Malgo
-linter. -/
+/-! Diagnostics emitted by the Malgo linter. -/
 
 namespace Malgo.Lint
 
 open Malgo Malgo.Doc
 
 /-- How seriously to take a diagnostic. Only `error` makes `malgo lint` exit
-nonzero; every v1 rule emits `warning`. -/
+nonzero; every current rule emits `warning`. -/
 inductive Severity where
   | warning
   | error
@@ -34,8 +33,7 @@ instance : HasRange Diagnostic := ⟨(·.range)⟩
 def warn [HasRange α] (ruleId : String) (node : α) (message : String) : Diagnostic :=
   { ruleId, severity := .warning, range := range node, message }
 
-/-- Render a diagnostic as `<range>: <severity> [<ruleId>] <message>`,
-matching the layout used by `warningOn`/`errorOn`. -/
+/-- Render a diagnostic as `<range>: <severity> [<ruleId>] <message>`. -/
 def prettyDiagnostic (d : Diagnostic) : Doc :=
   fromString (pretty d.range)
     ++ atom ": "

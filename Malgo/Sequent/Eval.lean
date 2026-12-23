@@ -10,25 +10,18 @@ import Malgo.Core.SExpr
 import Malgo.Sequent.Fun
 import Malgo.Sequent.Core.Join
 
-/-! Compiler behavior: the small-step CPS interpreter for
-the Join IR.
+/-! The small-step CPS interpreter for the Join IR.
 
-The one thing that requires a different representation for the
-`Value.Consumer :: (forall es. … Value -> Eff es ()) -> Value` — a negative
-occurrence, illegal in a Lean inductive. It is defunctionalized into
-`ConsumerK`: the consumer closures that Eval builds are
-(1) `fromConsumer env k` (a syntactic `Consumer` closed over an `Env`),
-(2) the `Mu` producer's `writeIORef ref`, and (3) `matchExpand`'s
-`writeIORef ref . Just`. These become `ConsumerK.run`/`.writeSlot`/
-`.writeSlotOpt`. The IORefs become integer slots in a store held OUTSIDE the
-`Value` inductive (`EvalCtx.slots`), so nothing negative or the-typed
-sits inside `Value`.
+Consumer closures are defunctionalized into `ConsumerK` because a closure
+type would occur negatively in `Value`: the shapes are `run` (`fromConsumer
+env k`), `writeSlot` (the `Mu` producer's slot), `writeSlotOpt`
+(`matchExpand`'s slot), and `bigStep`. Mutable references become integer
+slots in a store held outside `Value` (`EvalCtx.slots`).
 
-Effect mapping: `Reader Env` → an explicit `Env` parameter; `Reader
-Toplevels`/`Reader Handlers`/the IORef store live in `EvalCtx`; `Error
-EvalError` + `IOE` → `EvalM := ReaderT EvalCtx (ExceptT EvalError IO)`. The
-only uniq minted is `finish` in `evalProgram` (in `MalgoM`, before dropping
-into `EvalM`), so no uniq-ordering parity concern exists here. -/
+`EvalM := ReaderT EvalCtx (ExceptT EvalError IO)`: the current `Env` is an
+explicit parameter, while toplevels, handlers, and the store live in
+`EvalCtx`. The only uniq minted is `finish` in `evalProgram` (in `MalgoM`,
+before dropping into `EvalM`). -/
 
 namespace Malgo.Sequent.Eval
 
@@ -74,11 +67,10 @@ inductive ConsumerK where
   | writeSlotOpt (slot : Nat)
   | bigStep (slot : Nat) (env : Env) (k : JConsumer)
 
-/-- the `Env {localBindings :: IntMap Value, externalBindings :: Map
-Name Value}`. `localBindings` keys are Internal/Temporal uniqs (the fast
-path); externals are an ascending assoc list (the bundled `Std.TreeMap`
-cannot nest in an inductive, but its unbundled `.Raw` variant can, so it
-takes `localBindings`' place instead of a hand-rolled structure). -/
+/-- Evaluation environment. `localBindings` keys are Internal/Temporal uniqs
+(the fast path); externals are an ascending assoc list (a bundled
+`Std.TreeMap` cannot nest in an inductive; the unbundled `.Raw` variant is
+used for locals). -/
 inductive Env where
   | mk (localBindings : Std.TreeMap.Raw Nat Value) (externalBindings : List (Id × Value))
 
@@ -89,8 +81,7 @@ instance : Inhabited Env := ⟨.mk {} []⟩
 
 /-! ## Value equality, zero test, text rendering -/
 
-/-- Structural equality on `Immediate`/`Struct` only, `False` otherwise —
-mirrors the hand-written `Eq Value`. -/
+/-- Structural equality on `Immediate`/`Struct` only; `False` otherwise. -/
 partial def valueEq : Value → Value → Bool
   | .immediate a, .immediate b => a == b
   | .struct a as, .struct b bs =>
@@ -106,10 +97,9 @@ def isZeroValue : Value → Bool
   | .immediate (.double n) => n == 0
   | _ => false
 
-/-- Convert any Value to a text representation for printing (the
-`valueToText`). Floats render via `Malgo.showFloat`/
-`Malgo.showFloat32` (the-`show` parity within the goldens'
-decimal range; see their docstrings for limits). -/
+/-- Convert any value to a text representation for printing. Floats render
+via `Malgo.showFloat`/`Malgo.showFloat32` (see their docstrings for
+limits). -/
 partial def valueToText : Value → String
   | .immediate (.int32 n) => toString n.toInt
   | .immediate (.int64 n) => toString n.toInt
@@ -295,7 +285,7 @@ def Env.externalBindings : Env → List (Id × Value)
 def emptyEnv : Env := .mk {} []
 
 /-- Insert into an ascending assoc list keyed by `Id`, overwriting an
-existing key (mirrors `Map.insert`). -/
+existing key. -/
 def insertExternal (k : Id) (v : Value) : List (Id × Value) → List (Id × Value)
   | [] => [(k, v)]
   | (k', v') :: rest =>
@@ -309,8 +299,7 @@ def extendEnv (name : Name) (value : Value) (env : Env) : Env :=
   | some key => .mk (env.localBindings.insert key value) env.externalBindings
   | none => .mk env.localBindings (insertExternal name value env.externalBindings)
 
-/-- Batch extend. `foldr` so the first pair wins on a duplicate key,
-matching the `extendEnv'`. -/
+/-- Batch extend. `foldr` so the first pair wins on a duplicate key. -/
 def extendEnv' (pairs : List (Name × Value)) (env : Env) : Env :=
   pairs.foldr (fun (n, v) e => extendEnv n v e) env
 
@@ -348,7 +337,7 @@ def lookupField (k : String) : List (String × Name × JStatement) → Option (N
   | (k', v) :: rest => if k == k' then some v else lookupField k rest
 
 /-- Ascending intersection of an `Expand` pattern's fields with a record's
-fields (mirrors `Map.intersectionWith (,)` + `Map.toList`). -/
+fields in ascending key order. -/
 def intersectFields :
     List (String × Pattern) → List (String × Name × JStatement) →
     List (String × Pattern × Name × JStatement)
@@ -895,11 +884,11 @@ end
 /-! ## Program entry -/
 
 /-- `evalProgram`/`EvalPass.runPassImpl`. Locates `main` among the
-toplevels (ascending name order, matching the `Map.keys … & find`),
+toplevels (ascending name order),
 mints the single `finish` continuation, and runs the interpreter, bridging
 `EvalError` into `CompileError`.
 
-The synthetic entry statement mirrors the exactly:
+The synthetic entry statement is:
 `Join finish (Finish) (Join return (Apply [Construct Tuple [] []] [finish]) body)`.
 
 Returns the process exit code the CLI should use (0 on normal completion or

@@ -1,5 +1,5 @@
-/-! Compiler behavior: phantom-typed wrappers around
-`System.FilePath` for type-safe path manipulation. -/
+/-! Phantom-typed wrappers around `System.FilePath` for type-safe path
+manipulation. -/
 
 namespace Malgo
 

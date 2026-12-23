@@ -6,19 +6,14 @@ import Malgo.Core.Module
 import Malgo.Core.Interface
 import Malgo.Syntax.Extension
 
-/-! Compiler behavior: the name-resolution environment
-plus a minimal `Interface` used for import handling.
+/-! The name-resolution environment plus the minimal `Interface` used for
+import handling.
 
-Deviations from the:
-- `RenameError` gains an `other` constructor. the signals the
-  non-`RenameError` failures (precedence errors, misplaced `let`/`with`,
-  duplicate pattern variables) through `Malgo.Prelude.errorOn`, which
-  prints to stderr and calls `exitFailure`. The compiler has a single
-  error channel, so those messages become `RenameError.other`.
-- `genBuiltinRnEnv` is pure: builtin primitive types are `external` ids,
-  which carry no uniq, so no `MalgoM` is needed.
-- The lookup functions return `Except RenameError Id` (pure); the pass
-  lifts them into its monad. -/
+`RenameError.other` carries non-rename failures (precedence errors,
+misplaced `let`/`with`, duplicate pattern variables) through the compiler's
+single error channel. `genBuiltinRnEnv` is pure because builtin primitive
+types are `external` ids and carry no uniq. Lookups return
+`Except RenameError Id`; the pass lifts them into its monad. -/
 
 namespace Malgo.Rename
 
@@ -35,7 +30,8 @@ inductive RenameError where
   | notInModule (range : Range) (name : String) (moduleName : ModuleName)
   | duplicateName (range : Range) (name : String)
   | duplicateNames (range : Range) (names : List String)
-  /-- Not in the `RenameError`: carries an `errorOn`-style message. -/
+  /-- Carries an error message for failures not covered by the other
+  constructors. -/
   | other (range : Range) (message : String)
 
 private def candidatesStr (cands : List Resolved) : String :=
@@ -65,17 +61,15 @@ def RenameError.rangeOf : RenameError → Option Range
 instance : Inhabited RenameError :=
   ⟨.other ⟨SourcePos.initial "", SourcePos.initial ""⟩ ""⟩
 
-/-- `RnEnv`. Maps a raw name to every resolved binding it can
-denote (same-module `implicit`, or `explicit` for module-qualified
-imports). the `Map`/`Set` become `Std.TreeMap`/`Std.TreeSet`. -/
+/-- Resolution environment. Maps a raw name to every resolved binding it can
+denote (same-module `implicit`, or `explicit` for module-qualified imports). -/
 structure RnEnv where
   resolvedVarIdentMap : Std.TreeMap String (List Resolved) := {}
   resolvedTypeIdentMap : Std.TreeMap String (List Resolved) := {}
   constructors : Std.TreeSet Id := {}
   moduleNames : Std.TreeSet ModuleName := {}
 
-/-- Prepend the new resolved var bindings, keeping per-key insertion order
-identical to the `foldr (Map.insertWith (<>) k [v])`. -/
+/-- Prepend the new resolved var bindings, preserving order within each key. -/
 def insertVarIdent (newEnv : List (String × Resolved)) (env : RnEnv) : RnEnv :=
   { env with
     resolvedVarIdentMap :=
@@ -128,10 +122,8 @@ def lookupQualifiedVar (env : RnEnv) (pos : Range) (modName : ModuleName) (name 
 
 /-! ## Interface
 
-The real `Interface` (and `externalFromInterface`) now live in
-`Malgo/Core/Interface.lean`. Re-export them into `Malgo.Rename` so the renamer's
-consumption surface — and the test harness's `Malgo.Rename.Interface` —
-stays unchanged. -/
+Re-export `Interface` and `externalFromInterface` from `Malgo` for callers
+that use the renamer's interface types. -/
 
 export Malgo (Interface externalFromInterface)
 

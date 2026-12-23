@@ -1,7 +1,6 @@
 import Std.Data.TreeSet
 
-/-! `Features`. The `Features` effect becomes plain
-data here; the mutable-state accessors live on `Ctx` in `Malgo.Monad`. -/
+/-! Feature flags parsed from source pragmas. -/
 
 namespace Malgo
 
@@ -29,8 +28,7 @@ def ofList (fs : List Feature) : FeatureFlags :=
 
 end FeatureFlags
 
-/-- `parseFeature`; calls `error` on unknown names; the
-Lean implementation surfaces it to the caller. -/
+/-- Parse a feature name, rejecting unknown names. -/
 def parseFeature (name : String) : Except String Feature :=
   if name == "c-style-apply" then .ok .cStyleApply
   else if name == "malgo-2025" then .ok .malgo2025
@@ -41,13 +39,7 @@ def parseFeature (name : String) : Except String Feature :=
 def parseFeatures (names : List String) : Except String FeatureFlags := do
   return FeatureFlags.ofList (← names.mapM parseFeature)
 
-/-! ## Checks (behavior for `test/Malgo/FeaturesSpec`)
-
-wraps these in the `Features` effect and asserts through `runEff`;
-here the flags are plain data (see this file's header), so membership is a
-direct `contains`. `parseFeature`'s unknown-name case is the one real
-behavioural difference: the `error`s, .error is returned `.error`, so the
-the check for `shouldThrow anyErrorCall` becomes a check on the `Except`. -/
+/-! ## Checks -/
 
 private def fCStyle : FeatureFlags := .ofList [.cStyleApply]
 private def fWithExp : FeatureFlags := .ofList [.cStyleApply, .experimental "X"]

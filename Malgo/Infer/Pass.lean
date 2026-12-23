@@ -10,12 +10,12 @@ import Malgo.Syntax.Extension
 import Malgo.Infer.Constraint
 import Malgo.Infer.Unify
 
-/-! Compiler behavior: constraint-based Hindley-Milner inference
-with level-based let-polymorphism and row polymorphism.
+/-! Constraint-based Hindley-Milner inference with level-based
+let-polymorphism and row polymorphism.
 
-`InferPass` (the) takes `(TyEnv, BindGroup .rename)` and returns
-`(BindGroup .rename, TyEnv)` — the bind group passes through unchanged; only
-the `TyEnv` is new. Implemented as `Infer.pass`. -/
+`Infer.pass` takes `(TyEnv, BindGroup .rename)` and returns
+`(BindGroup .rename, TyEnv)`; the bind group passes through unchanged and
+only the `TyEnv` is new. -/
 
 namespace Malgo.Infer
 
@@ -24,7 +24,7 @@ open Malgo Malgo.Syntax
 /-- Type environment mapping identifiers to schemes. -/
 abbrev TyEnv := Std.TreeMap Id Scheme
 
-/-- Left-biased union (the `Map <>`): `a`'s entries win on collision. -/
+/-- Left-biased union: `a`'s entries win on collision. -/
 private def unionEnv (a b : TyEnv) : TyEnv :=
   b.foldl (fun m k v => if m.contains k then m else m.insert k v) a
 
@@ -284,9 +284,8 @@ end
 def inferScGroup (env : TyEnv) (defs : List (ScDef .rename)) : InferM TyEnv := do
   enterLevel
   let freshVars ← defs.mapM fun (_, name, _) => do pure (name, ← freshTyVar)
-  -- the `env <> Map.fromList freshVars`: `Map`'s `Semigroup` is
-  -- left-biased, so `env`'s entry wins on a key collision. Insert only when
-  -- absent, rather than unconditionally overwriting.
+  -- `env` is left-biased, so its entries win on a key collision. Insert a
+  -- fresh binding only when the key is absent.
   let localEnv := freshVars.foldl
     (fun e (name, ty) => if e.contains name then e else e.insert name { vars := [], ty }) env
   for ((pos, _, expr), (_, expectedTy)) in defs.zip freshVars do

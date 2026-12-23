@@ -6,21 +6,17 @@ import Malgo.Core.Module
 import Malgo.Core.Monad
 import Malgo.Syntax.Ast
 
-/-! Compiler behavior: the inference-internal type
-representation, substitutions, constraints, generation state, and the
-inference monad.
+/-! The inference-internal type representation, substitutions, constraints,
+generation state, and the inference monad.
 
-Name-clash note: the surface AST type is `Malgo.Syntax.Ty`; the
-inference-internal type here is `Malgo.Infer.Ty` (different namespace).
-Binders (`tForall`/`tMu`) are nameless — bound occurrences are `tBound`
-with a de Bruijn *index* (0 = innermost binder), so alpha-equivalent types
-are structurally equal under `BEq`/`Ord`.
+The surface AST type is `Malgo.Syntax.Ty`; the inference-internal type here
+is `Malgo.Infer.Ty`. Binders (`tForall`/`tMu`) are nameless: bound
+occurrences are `tBound` with a de Bruijn index (0 = innermost binder), so
+alpha-equivalent types are structurally equal under `BEq`/`Ord`.
 
-Monad design (the `Reader ModuleName`/`State GenState`/`State Uniq`/
-`Reader SynEnv`/`Error InferError` effects): `InferCtx` bundles the fixed
-`moduleName` and the read-only `synEnv` under a single `ReaderT`; `GenState`
-is a `StateT`; `InferError` an `ExceptT`; `State Uniq`/IO come from the
-underlying `MalgoM`. -/
+`InferCtx` bundles the fixed `moduleName` and read-only `synEnv` under a
+`ReaderT`; `GenState` is a `StateT`; `InferError` an `ExceptT`; uniqs and IO
+come from the underlying `MalgoM`. -/
 
 namespace Malgo.Infer
 

@@ -73,24 +73,56 @@ private def restoreUniqState (saved : String × Nat) : MalgoM Unit := do
   ctx.uniqScopeRef.set saved.1
   ctx.uniqRef.set saved.2
 
-/-- Run `act` with a fresh deterministic uniq scope. The counter starts at 0
-and the previous scope/counter are restored afterwards, so nested work
-(loading a dependency interface during Rename, for instance) cannot shift
-the enclosing definition's names. Works in any monad liftable from
-`MalgoM` with its own error layer (`ExceptT` passes included). -/
-def withUniqScope {m : Type → Type} {ε : Type} [Monad m] [MonadLiftT MalgoM m]
-    [MonadExcept ε m] {α : Type} (scope : String) (act : m α) : m α := do
-  let old ← liftM (saveUniqState : MalgoM (String × Nat))
-  liftM (setUniqScopeAndReset scope : MalgoM Unit)
+/-- Run a `MalgoM` action with a fresh deterministic uniq scope. The counter
+starts at 0 and the previous scope/counter are restored on both success and
+`CompileError`, so nested work (loading a dependency interface during
+Rename, for instance) cannot shift the enclosing definition's names. -/
+def withUniqScopeMalgo {α : Type} (scope : String) (act : MalgoM α) : MalgoM α := do
+  let old ← saveUniqState
+  setUniqScopeAndReset scope
   let res ← try
-      let r ← act
-      pure (Except.ok r : Except ε α)
+      pure (Except.ok (← act) : Except CompileError α)
     catch e =>
-      pure (Except.error e : Except ε α)
-  liftM (restoreUniqState old : MalgoM Unit)
+      pure (Except.error e : Except CompileError α)
+  restoreUniqState old
   match res with
   | .ok r => pure r
   | .error e => throw e
+
+/-- Monads that can run an action inside a fresh deterministic uniq scope.
+The base `MalgoM` instance restores on every error path; outer transformer
+layers lift the operation so their own errors (which are values, not thrown
+through `MalgoM`) pass through unchanged while base `CompileError`s still
+restore the scope. -/
+class MonadUniqScope (m : Type → Type) [Monad m] where
+  withUniqScopeImpl : {α : Type} → String → m α → m α
+
+instance (priority := high) : MonadUniqScope MalgoM where
+  withUniqScopeImpl := withUniqScopeMalgo
+
+instance (priority := low) {ε : Type} [Monad m] [MonadUniqScope m] :
+    MonadUniqScope (ExceptT ε m) where
+  withUniqScopeImpl scope act :=
+    ExceptT.mk (MonadUniqScope.withUniqScopeImpl scope act.run)
+
+instance (priority := low) {σ : Type} [Monad m] [MonadUniqScope m] :
+    MonadUniqScope (StateT σ m) where
+  withUniqScopeImpl scope act :=
+    StateT.mk fun s => MonadUniqScope.withUniqScopeImpl scope (act.run s)
+
+instance (priority := low) {ρ : Type} [Monad m] [MonadUniqScope m] :
+    MonadUniqScope (ReaderT ρ m) where
+  withUniqScopeImpl scope act :=
+    fun r => MonadUniqScope.withUniqScopeImpl scope (act r)
+
+/-- Run `act` with a fresh deterministic uniq scope. The counter starts at 0
+and the previous scope/counter are restored afterwards, so nested work
+(loading a dependency interface during Rename, for instance) cannot shift
+the enclosing definition's names. Works in any monad built from `MalgoM`
+with `ReaderT`/`StateT`/`ExceptT` layers. -/
+def withUniqScope {m : Type → Type} [Monad m] [MonadUniqScope m]
+    {α : Type} (scope : String) (act : m α) : m α :=
+  MonadUniqScope.withUniqScopeImpl scope act
 
 /-- Mint a scoped uniq from its origin name and the intra-definition counter. -/
 def freshUniq (name : String) : MalgoM Uniq := do

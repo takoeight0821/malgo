@@ -21,9 +21,12 @@ Scenarios:
 1. Swapping the order of two imports yields the same linked-program dump.
 2. Running with `.mlgi` artifacts present yields the same dump as running
    without them; a fresh `.mlgi` is actually read back, while a stale one
-   (wrong `sourceDigest`) is ignored.
+   (wrong closure digest) is ignored, including an unchanged importer whose
+   dependency source changed.
 3. Adding an unrelated definition does not change the dump of existing
-   definitions. -/
+   definitions.
+4. A base `CompileError` escaping a scoped action still restores the
+   previous uniq scope and counter. -/
 
 namespace Malgo.Test.UniqStability
 
@@ -141,7 +144,7 @@ def run : IO Nat := do
   let sentinel : Interface :=
     { moduleName := baseName,
       exportedIdentList := ["sentinel"],
-      sourceDigest := sourceDigest baseSource }
+      sourceDigest := interfaceDigest baseSource [] }
   Resource.save baseArtifact ".mlgi" sentinel
   let dbFresh ← Malgo.Query.newQueryDB
   let gotFresh ← MalgoM.run flag {} (Malgo.Query.Engine.fetchInterface ws dbFresh baseName)
@@ -180,6 +183,43 @@ def run : IO Nat := do
   let dumpWith := Malgo.sShow pWith
   total := total + 1
   failed := failed + (← check "mlgi-without-vs-with" (dumpWithout == dumpWith))
+
+  -- 2d. An unchanged module's .mlgi is invalidated when a dependency's
+  -- source changes (dependency digests are part of the freshness digest).
+  cleanAll ws
+  writeSources (baseSources mainSourceBaseOther)
+  let _ ← linkedProgram ws mainPath
+  let mainName ← parseModuleName ws mainPath
+  let mainArtifact ← ws.getModulePath mainName
+  let oldMainInf : Interface ← Resource.load mainArtifact ".mlgi"
+  let mainSentinel : Interface := { oldMainInf with exportedIdentList := ["sentinel"] }
+  Resource.save mainArtifact ".mlgi" mainSentinel
+  writeSources [("Base.mlg", baseSource ++ "def extra = { e -> e }\n")]
+  let dbDepChange ← Malgo.Query.newQueryDB
+  let gotDepChange ← MalgoM.run flag {}
+    (Malgo.Query.Engine.fetchInterface ws dbDepChange mainName)
+  total := total + 1
+  failed := failed + (← check "mlgi-dep-stale-ignored"
+    (!gotDepChange.exportedIdentList.contains "sentinel" &&
+      gotDepChange.sourceDigest != mainSentinel.sourceDigest))
+
+  -- 2e. A base CompileError escaping a scoped outer-transformer action
+  -- must still restore the previous scope and counter.
+  let restored ← MalgoM.run flag {} do
+    let before ← freshUniq "before"
+    let inner : ExceptT String MalgoM Unit := withUniqScope "inner" do
+      let _ ← freshUniq "inner"
+      liftM (throw { passName := "test", message := "boom" } : MalgoM Unit)
+    let _ ← try
+        (inner.run : MalgoM (Except String Unit))
+      catch _ =>
+        pure (Except.ok ())
+    let after ← freshUniq "after"
+    pure (before, after)
+  total := total + 1
+  failed := failed + (← check "scope-restored-on-base-error"
+    (restored.1.defn == "" && restored.1.origin == "before_0" &&
+      restored.2.defn == "" && restored.2.origin == "after_1"))
 
   -- 3. Adding an unrelated definition must not disturb existing definitions.
   cleanAll ws

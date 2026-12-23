@@ -20,10 +20,11 @@ import Malgo.Infer.Pass
 invalidation (`reverseDepClosure`, `invalidateModule`, `updateSource`).
 
 - An interface miss first checks the on-disk `.mlgi`: it is reused when its
-  `sourceDigest` matches the current source, and otherwise the module is
-  renamed in-run and a fresh `.mlgi` is written. Because `Uniq` values are
-  scoped deterministically, a reused interface cannot shift an importer's
-  names across invocations.
+  `sourceDigest` matches the current source plus the current source digests
+  of its dependency closure, and otherwise the module is renamed in-run and
+  a fresh `.mlgi` is written. Because `Uniq` values are scoped
+  deterministically, a reused interface cannot shift an importer's names
+  across invocations.
 - `.sqt` linking is self-contained: `fetchLinkedProgram` renders each
   transitive dependency once (memoized), saves its single-module `.sqt`
   before linking, then `linkDeps` loads those `.sqt` files back and
@@ -53,11 +54,17 @@ def fetchSource (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
     let path := modPath.originPath.toFilePath
     return (path, ← IO.FS.readFile path)
 
-/-- Digest of the current source text used to validate `.mlgi` freshness. -/
-private def fetchSourceDigest (ws : Workspace) (db : QueryDB) (modName : ModuleName) :
-    MalgoM String := do
+/-- Digest of the module's own source plus the current source digest of
+its dependency closure, used to validate `.mlgi` freshness. A dependency
+change can alter infix/export information carried by an unchanged module's
+interface, so it must invalidate that module's artifact too. -/
+private def fetchInterfaceDigest (ws : Workspace) (db : QueryDB) (modName : ModuleName)
+    (deps : Std.TreeSet ModuleName) : MalgoM String := do
   let (_, text) ← fetchSource ws db modName
-  pure (sourceDigest text)
+  let depDigests ← deps.toList.mapM fun dep => do
+    let (_, depText) ← fetchSource ws db dep
+    pure (dep.toStr, sourceDigest depText)
+  pure (interfaceDigest text depDigests)
 
 /-- Load a module's `.mlgi` only when it exists and matches the current
 source text. Corrupt or outdated artifacts are ignored (and overwritten on
@@ -81,8 +88,12 @@ private def loadFreshInterface (ws : Workspace) (db : QueryDB) (modName : Module
     match loaded? with
     | none => pure none
     | some inf =>
-      let digest ← fetchSourceDigest ws db modName
-      pure (if inf.sourceDigest == digest then some inf else none)
+      let fresh? ← try
+        let digest ← fetchInterfaceDigest ws db modName inf.dependencies
+        pure (if inf.sourceDigest == digest then some inf else none)
+      catch _ =>
+        pure none
+      pure fresh?
 
 /-- Best-effort `.mlgi` write (see the module note). Only a
 failure to resolve the module path is swallowed; a real `Resource.save`
@@ -121,8 +132,8 @@ partial def fetchRenamedModule (ws : Workspace) (db : QueryDB) (modName : Module
   | some result => return result
   | none =>
     let parsed ← fetchParsedModule ws db modName
-    let digest ← fetchSourceDigest ws db modName
     let result ← Malgo.Rename.pass (fetchInterface ws db) (parsed, genBuiltinRnEnv)
+    let digest ← fetchInterfaceDigest ws db modName result.2.dependencies
     db.cacheRenamedModule.modify (·.insert modName result)
     -- Use the parsed module's own name so External Ids match a direct
     -- compile regardless of the alias the query key used.
@@ -149,7 +160,7 @@ partial def fetchInterface (ws : Workspace) (db : QueryDB) (modName : ModuleName
       match (← db.cacheModuleInterface.get).get? modName with
       | some inf => return inf
       | none =>
-        let digest ← fetchSourceDigest ws db modName
+        let digest ← fetchInterfaceDigest ws db modName rnState.dependencies
         return buildInterface renamed.moduleName rnState digest
 
 end

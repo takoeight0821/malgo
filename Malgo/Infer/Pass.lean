@@ -315,7 +315,8 @@ def inferBindGroup (importedEnv : TyEnv) (bg : BindGroup .rename) : InferM TyEnv
   let foreignEnv ← buildForeignEnv bg
   let env0 := unionEnv (unionEnv (unionEnv importedEnv sigEnv) dataEnv) foreignEnv
   let env ← bg.scDefs.foldlM inferScGroup env0
-  let _ ← solveConstraints
+  let _ ← withUniqScope s!"Infer/{(← read).moduleName.digest}/final" do
+    solveConstraints
   pure env
 
 /-- Entry point: type-check a renamed module. The bind group passes through

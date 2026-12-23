@@ -86,8 +86,9 @@ structure Interface where
   dependencies : Std.TreeSet ModuleName := {}
   exportedIdentList : List String := []
   exportedTypeIdentList : List String := []
-  /-- `sourceDigest` of the module source this interface was built from;
-  an on-disk `.mlgi` is reused only when this matches the current source. -/
+  /-- Freshness digest covering the module source this interface was built
+  from plus the source digests of its dependency closure; an on-disk
+  `.mlgi` is reused only when this matches the current closure. -/
   sourceDigest : String := ""
 
 /-- Turn a raw exported name into its `external` `Id` in the interface's

@@ -73,6 +73,11 @@ For example, the following command evaluates a source file with the interpreter:
 malgo eval examples/malgo/Hello.mlg --target eval
 ```
 
+## Language reference
+
+See [docs/language.md](docs/language.md) for notes on the semantics of the
+surface language, currently covering `label` and `goto`.
+
 ## Examples
 
 The `examples/malgo/` directory contains a variety of example programs demonstrating Malgo's features. Here are some highlights:

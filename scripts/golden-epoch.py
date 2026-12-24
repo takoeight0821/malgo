@@ -4,8 +4,8 @@
 The corpus manifest is emitted by the test binary
 (`lake test -- --golden-manifest`): one `case<TAB>stage<TAB>canonical`
 line per case/stage, canonicalised in Lean (alpha-renamed identifiers,
-collapsed layout). This script hashes the manifest into per-stage
-digests and a Merkle-style root, and enforces the epoch discipline:
+collapsed layout). This script reduces the manifest to a single
+SHA-256 hash (the root) and enforces the epoch discipline:
 
 - `golden_version.txt` holds `epoch`, `root`, `canonical-format`.
   It is a cache of the tail of `golden_log.txt`, which is the
@@ -57,23 +57,20 @@ def read_manifest(path: str) -> dict[tuple[str, str], str]:
     return entries
 
 
-def leaf_hash(case: str, stage: str, text: str) -> bytes:
-    return hashlib.sha256(f"{case}\0{stage}\0{text}".encode()).digest()
+def escape(text: str) -> str:
+    return (text.replace("\\", "\\\\").replace("\n", "\\n")
+            .replace("\t", "\\t").replace("\r", "\\r"))
 
 
-def merkle_root(entries: dict[tuple[str, str], str]) -> str:
-    level = [leaf_hash(case, stage, entries[(case, stage)])
+def corpus_hash(entries: dict[tuple[str, str], str]) -> str:
+    """Single SHA-256 over the sorted manifest lines.
+
+    Each line is `case<TAB>stage<TAB>escaped canonical text`, exactly
+    as emitted in the manifest, so field boundaries are unambiguous.
+    """
+    lines = [f"{case}\t{stage}\t{escape(entries[(case, stage)])}"
              for (case, stage) in sorted(entries)]
-    if not level:
-        return hashlib.sha256(b"").hexdigest()
-    while len(level) > 1:
-        nxt = []
-        for i in range(0, len(level), 2):
-            left = level[i]
-            right = level[i + 1] if i + 1 < len(level) else left
-            nxt.append(hashlib.sha256(left + right).digest())
-        level = nxt
-    return level[0].hex()
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
 def parse_kv(text: str) -> dict[str, str]:
@@ -151,12 +148,12 @@ def digest_lines(base: dict, head: dict) -> tuple[list[str], dict]:
 
 
 def cmd_root(args) -> int:
-    print(merkle_root(read_manifest(args.manifest)))
+    print(corpus_hash(read_manifest(args.manifest)))
     return 0
 
 
 def cmd_init(args) -> int:
-    root = merkle_root(read_manifest(args.manifest))
+    root = corpus_hash(read_manifest(args.manifest))
     write_version(1, root)
     entry = [
         "epoch: 1",
@@ -182,7 +179,7 @@ def cmd_init(args) -> int:
 
 def cmd_check(args) -> int:
     entries = read_manifest(args.manifest)
-    root = merkle_root(entries)
+    root = corpus_hash(entries)
     version = read_version()
     errors = []
     if version.get("root") != root:
@@ -251,8 +248,8 @@ def cmd_digest(args) -> int:
 def cmd_bump(args) -> int:
     base = read_manifest(args.base_manifest)
     head = read_manifest(args.head_manifest)
-    base_root = merkle_root(base)
-    head_root = merkle_root(head)
+    base_root = corpus_hash(base)
+    head_root = corpus_hash(head)
     if base_root == head_root:
         print("FAIL golden-epoch: root unchanged; nothing to bump", file=sys.stderr)
         return 1

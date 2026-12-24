@@ -17,8 +17,8 @@ The canonical text is the stage's `sShow` dump with layout whitespace
 collapsed and internal/temporal identifiers alpha-renamed by first
 occurrence (`#Mod.name_origin` / `$Mod.name_origin` become `#0`, `$1`,
 …), so uniq assignment and pretty-printing layout do not register as
-changes. `scripts/golden-epoch.py` hashes these lines into per-stage
-digests and a Merkle-style root; the root and epoch live in
+changes. `scripts/golden-epoch.py` reduces these lines to a single
+SHA-256 hash (the root); the root and epoch live in
 `golden_version.txt`, and epoch changes are logged in
 `golden_log.txt`.
 

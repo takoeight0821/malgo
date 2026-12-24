@@ -32,8 +32,8 @@ The test binary emits a *canonical corpus manifest*: one
   pretty-printing layout therefore do not register as changes, while
   any change to the structure or to string contents does.
 
-`scripts/golden-epoch.py` hashes each manifest line with SHA-256 and
-combines the leaf hashes into a Merkle-style root. Two files at the
+`scripts/golden-epoch.py` sorts the manifest lines and reduces them
+to a single SHA-256 hash, the root. Two files at the
 repository root record the result:
 
 - `golden_log.txt` is the authoritative, append-only audit log. Each

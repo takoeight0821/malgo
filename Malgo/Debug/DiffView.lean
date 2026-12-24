@@ -1,7 +1,6 @@
 /-
 Line- and word-level diffing between two rendered IR stages for the debug
-trace tool and its golden tests. The line diff uses Myers' O(ND) algorithm;
-its tie-breaking is pinned by the `Malgo.Debug.PrettyIR` golden files.
+trace tool. The line diff uses Myers' O(ND) algorithm.
 -/
 
 namespace Malgo.Debug.DiffView
@@ -170,10 +169,6 @@ def hsLines (s : String) : List String :=
     let parts := s.splitOn "\n"
     if s.toList.getLast? == some '\n' then parts.dropLast else parts
 
-/-- Append `'\n'` after every line. -/
-def hsUnlines (ls : List String) : String :=
-  String.join (ls.map (· ++ "\n"))
-
 /-! ## DiffView data types -/
 
 inductive LineTag where
@@ -293,19 +288,6 @@ def pairedLineDiff (before after : String) : List (LineTag × List Span) :=
     word-level spans inside each changed line. -/
 def unifiedDiff (before after : String) : List DiffLine :=
   (pairedLineDiff before after).map (fun (tag, spans) => ⟨tag, spans⟩)
-
-private def linePrefix : LineTag → String
-  | .unchanged => "  "
-  | .added => "+ "
-  | .removed => "- "
-
-private def renderLine (dl : DiffLine) : String :=
-  linePrefix dl.lineTag ++ String.join (dl.spans.map (·.text))
-
-/-- Render a unified diff as plain text, one line per `DiffLine`, prefixed with
-    `"  "`/`"+ "`/`"- "`. This exact text is pinned by the PrettyIR goldens. -/
-def renderUnifiedDiff (before after : String) : String :=
-  hsUnlines ((unifiedDiff before after).map renderLine)
 
 private def rowFor (b a : String) : SideBySideRow :=
   let (bSpans, aSpans) := diffWords b a

@@ -56,6 +56,7 @@ import Test.Golden
 import Test.Fingerprint
 import Test.MetPage
 import Test.UniqStability
+import Test.GoldenEpoch
 
 /-! Test driver. Parser golden cases run the real C-style parser
 (`Malgo.Parser.pass`) and dump the parsed+resolved module with
@@ -368,6 +369,24 @@ def bigStepEvalCases (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
   names.map fun n =>
     { group := "Malgo.Sequent.BigStepEval", name := s!"golden/{n}", run := bigStepEvalGolden memo n }
 
+/-- BigStepEval parity assertion (#522): the big-step evaluator's stdout
+must equal the small-step evaluator's for every eval case. This replaces
+the BigStepEval golden files, which were byte-identical copies of the
+Eval goldens; the assertion states the guarantee directly. -/
+def runBigStepParity (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
+    (names : List String) : IO Nat := do
+  let mut failed := 0
+  for n in names do
+    let small ← evalGolden memo n
+    let big ← bigStepEvalGolden memo n
+    if small == big then
+      IO.println s!"ok Malgo.Sequent.BigStepEval/parity/{n}"
+    else
+      IO.println s!"FAIL Malgo.Sequent.BigStepEval/parity/{n}: small-step {repr small} != big-step {repr big}"
+      failed := failed + 1
+  IO.println s!"=== bigstep-parity {names.length - failed}/{names.length} passed ==="
+  return failed
+
 /-! ## Panic gate (regression test for malgo#426, not golden — see
 `evalHarnessUnsupported` for why `Panic`/`CondPanic`/`PanicNamedImport` are
 excluded from `evalCases`/`bigStepEvalCases`).
@@ -495,9 +514,15 @@ def parserCases : List GoldenCase :=
     parserCaseAt "Prelude" "runtime/malgo/Prelude.mlg" ] ++
   representatives.map (fun n => parserCaseAt n (testcasePath n))
 
+/-- Golden cases that remain as files after #522: error diagnostics
+(parser/rename/infer errors, lint), Eval/Forth stdout, and the PrettyIR
+representatives as a human-readable specimen. The representative
+Parser/Rename/Elaborate/ToFun dumps, every ToCore Join dump, and the
+flat/join fingerprints are superseded by the golden-epoch corpus
+manifest (`Test.GoldenEpoch`), which pins every case at every stage by
+canonical hash instead of by committed dump text. -/
 def cases : List GoldenCase :=
-  parserCases
-    ++ renameCases ++ elaborateCases ++ toFunCases
+  []
 
 /-! ## Lint gate
 
@@ -1413,6 +1438,8 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln e
     return 2
   | .ok cfg =>
+    if cfg.manifest then
+      return ← Malgo.Test.GoldenEpoch.emitManifest
     let memo ← IO.mkRef ({} : Std.HashMap String Malgo.Driver.AllIR)
     let names ← Malgo.Test.enumerateTestcases
     let evalNames := names.filter (!Malgo.Test.evalHarnessUnsupported.contains ·)
@@ -1425,9 +1452,7 @@ def main (args : List String) : IO UInt32 := do
       ++ Malgo.Test.parserErrorCases parserErrorNames
       ++ Malgo.Test.renameErrorCases renameErrorNames
       ++ Malgo.Test.inferErrorCases inferErrorNames
-      ++ Malgo.Test.toCoreCases memo names
       ++ Malgo.Test.evalCases memo evalNames
-      ++ Malgo.Test.bigStepEvalCases memo evalNames
       ++ Malgo.Test.forthCases memo forthNames
       ++ Malgo.Test.lintCases lintNames
       ++ Malgo.Test.prettyIRCases
@@ -1441,6 +1466,7 @@ def main (args : List String) : IO UInt32 := do
     let panicFailures ← Malgo.Test.PanicGate.run memo
     let primitiveCoverageFailures ← Malgo.Test.PrimitiveCoverage.run
     let uniqStabilityFailures ← Malgo.Test.UniqStability.run
+    let bigStepParityFailures ← Malgo.Test.runBigStepParity memo evalNames
     return (if goldenCode == 0 && inferCode == 0 && inferCliDefaultCode == 0
         && inferErrorCoverageFailures == 0
         && metPageFailures == 0
@@ -1448,4 +1474,5 @@ def main (args : List String) : IO UInt32 := do
         && parserFailures == 0 && panicFailures == 0
         && primitiveCoverageFailures == 0
         && uniqStabilityFailures == 0
+        && bigStepParityFailures == 0
       then 0 else 1)

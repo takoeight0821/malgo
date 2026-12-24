@@ -87,3 +87,13 @@ run = ".lake/build/bin/malgo"
 [tasks.changelog]
 description = "Generate changelog"
 run = "git-chglog -o CHANGELOG.md"
+
+[tasks.golden-manifest]
+description = "Emit the canonical corpus manifest for golden-epoch checking (#522)"
+depends = ["build"]
+run = "lake build test && .lake/build/bin/test --golden-manifest"
+
+[tasks.golden-epoch-check]
+description = "Check golden_version.txt root and golden_log.txt against the current corpus"
+depends = ["build"]
+run = "lake build test && .lake/build/bin/test --golden-manifest > /tmp/head-manifest.tsv && python3 scripts/golden-epoch.py check --manifest /tmp/head-manifest.tsv"

@@ -40,8 +40,8 @@ so every name shares the same qualifier and repeating it is just noise. -/
 def renderName (id : Id) : Doc :=
   match id.sort with
   | .external => fromString id.name
-  | .internal u => fromString id.name ++ atom "#" ++ atom (toString u)
-  | .temporal u => fromString id.name ++ atom "$" ++ atom (toString u)
+  | .internal u => fromString id.name ++ atom "#" ++ atom (pretty u)
+  | .temporal u => fromString id.name ++ atom "$" ++ atom (pretty u)
 
 /-- Surface-syntax identifiers are `String` at the Parse phase and resolved
 `Id`s after Rename. Dispatching through this class means Rename-phase output

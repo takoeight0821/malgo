@@ -13,8 +13,9 @@ pass.
 Constructor renames follow `Full`: `Consumer.Then` is `«then»`. Flat drops
 Full's `Do` producer and adds `Statement.Join`.
 
-`ModuleName` is an explicit parameter and the uniq supply is
-`Malgo.getUniq` inside `MalgoM`. Uniq order is observable in dumps, so
+`ModuleName` is an explicit parameter; fresh names come from
+`Malgo.newTemporalId` inside `MalgoM`, with each definition scoped by
+`withUniqScope`. Entry order within a definition is observable in dumps, so
 control flow runs left-to-right and `Object` fields are traversed in
 ascending key order.
 
@@ -332,8 +333,9 @@ partial def flatZeros (moduleName : ModuleName) (zeros : List Full.Producer) :
 end
 
 def flatDefinition (moduleName : ModuleName) (d : Full.Definition) : MalgoM Definition := do
-  let body ← flatStatement moduleName d.body
-  pure { range := d.range, name := d.name, ret := d.ret, body }
+  withUniqScope s!"Flat/{moduleName.digest}/{d.name.name}" do
+    let body ← flatStatement moduleName d.body
+    pure { range := d.range, name := d.name, ret := d.ret, body }
 
 /-- Flattens a program into one with no nested `Do` producers. -/
 def flatProgram (moduleName : ModuleName) (program : Full.Program) : MalgoM Program := do

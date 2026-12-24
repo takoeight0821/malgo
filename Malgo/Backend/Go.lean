@@ -411,10 +411,11 @@ private def extId (s : String) : Malgo.Id :=
 
 #guard mangleId (extId "main") == "m_T_u46_main"
 -- Distinct sorts cannot collide: `Id.toText` separates them with `#`/`$`.
-#guard mangleId { name := "x", moduleName := .moduleName "T", sort := .internal 3 }
-  == "m_T_u46__u35_x_u95_3"
-#guard mangleId { name := "x", moduleName := .moduleName "T", sort := .temporal 3 }
-  == "m_T_u46__u36_x_u95_3"
+private def d3 : Malgo.Uniq := { defn := "d", origin := "o_3" }
+#guard mangleId { name := "x", moduleName := .moduleName "T", sort := .internal d3 }
+  == "m_T_u46__u35_x_u95_d_u46_o_u95_3"
+#guard mangleId { name := "x", moduleName := .moduleName "T", sort := .temporal d3 }
+  == "m_T_u46__u36_x_u95_d_u46_o_u95_3"
 #guard escapeGoString "a\"b\\c" == "a\\\"b\\\\c"
 #guard escapeGoString "β" == "\\u03b2"
 #guard compileLiteral (.int32 (-5)) == "mkInt32(-5)"

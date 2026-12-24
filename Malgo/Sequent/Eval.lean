@@ -1,5 +1,6 @@
 import Std.Data.HashMap
 import Std.Data.TreeMap
+import Std.Data.TreeSet
 import Std.Data.TreeMap.Raw
 import Malgo.Core.Prelude
 import Malgo.Core.Id
@@ -67,17 +68,18 @@ inductive ConsumerK where
   | writeSlotOpt (slot : Nat)
   | bigStep (slot : Nat) (env : Env) (k : JConsumer)
 
-/-- Evaluation environment. `localBindings` keys are Internal/Temporal uniqs
-(the fast path); externals are an ascending assoc list (a bundled
-`Std.TreeMap` cannot nest in an inductive; the unbundled `.Raw` variant is
-used for locals). -/
+/-- Evaluation environment. `localBindings` keys are dense `Nat` indices
+interned from the program's `Id`s at link time (the fast path); externals
+are an ascending assoc list (a bundled `Std.TreeMap` cannot nest in an
+inductive; the unbundled `.Raw` variant is used for locals). -/
 inductive Env where
   | mk (localBindings : Std.TreeMap.Raw Nat Value) (externalBindings : List (Id × Value))
+       (keys : Std.TreeMap Name Nat)
 
 end
 
 instance : Inhabited Value := ⟨.struct .tuple []⟩
-instance : Inhabited Env := ⟨.mk {} []⟩
+instance : Inhabited Env := ⟨.mk {} [] {}⟩
 
 /-! ## Value equality, zero test, text rendering -/
 
@@ -270,19 +272,22 @@ abbrev EvalM := ReaderT EvalCtx (ExceptT EvalError IO)
 
 /-! ## Environment -/
 
-def nameToIntKey (n : Name) : Option Nat :=
-  match n.sort with
-  | .internal u => some u
-  | .temporal u => some u
-  | .external => none
-
 def Env.localBindings : Env → Std.TreeMap.Raw Nat Value
-  | .mk l _ => l
+  | .mk l _ _ => l
 
 def Env.externalBindings : Env → List (Id × Value)
-  | .mk _ e => e
+  | .mk _ e _ => e
 
-def emptyEnv : Env := .mk {} []
+def Env.keys : Env → Std.TreeMap Name Nat
+  | .mk _ _ k => k
+
+def Env.nameKey (env : Env) (n : Name) : Option Nat :=
+  match n.sort with
+  | .internal _ => env.keys.get? n
+  | .temporal _ => env.keys.get? n
+  | .external => none
+
+def emptyEnv (keys : Std.TreeMap Name Nat := {}) : Env := .mk {} [] keys
 
 /-- Insert into an ascending assoc list keyed by `Id`, overwriting an
 existing key. -/
@@ -295,20 +300,23 @@ def insertExternal (k : Id) (v : Value) : List (Id × Value) → List (Id × Val
     | .gt => (k', v') :: insertExternal k v rest
 
 def extendEnv (name : Name) (value : Value) (env : Env) : Env :=
-  match nameToIntKey name with
-  | some key => .mk (env.localBindings.insert key value) env.externalBindings
-  | none => .mk env.localBindings (insertExternal name value env.externalBindings)
+  match env.nameKey name with
+  | some key => .mk (env.localBindings.insert key value) env.externalBindings env.keys
+  | none => .mk env.localBindings (insertExternal name value env.externalBindings) env.keys
 
 /-- Batch extend. `foldr` so the first pair wins on a duplicate key. -/
 def extendEnv' (pairs : List (Name × Value)) (env : Env) : Env :=
   pairs.foldr (fun (n, v) e => extendEnv n v e) env
 
 def lookupEnv (env : Env) (range : Range) (name : Name) : EvalM Value :=
-  match nameToIntKey name with
+  match env.nameKey name with
   | some key =>
     match env.localBindings.get? key with
     | some v => pure v
-    | none => throw (.undefinedVariable range name)
+    | none =>
+      match env.externalBindings.find? (fun (k, _) => k == name) with
+      | some (_, v) => pure v
+      | none => throw (.undefinedVariable range name)
   | none =>
     match env.externalBindings.find? (fun (k, _) => k == name) with
     | some (_, v) => pure v
@@ -887,6 +895,59 @@ partial def matchExpand (renv : Env) :
 
 end
 
+/-! ## Link-time environment-key interning -/
+
+/-- Collect every `Id` that can be bound or looked up in a Join program. -/
+private partial def collectPattern (p : Pattern) (acc : Std.TreeSet Name) : Std.TreeSet Name :=
+  match p with
+  | .pvar _ n => acc.insert n
+  | .pliteral .. => acc
+  | .destruct _ _ ps => ps.foldl (fun a p => collectPattern p a) acc
+  | .expand _ fields => fields.foldl (fun a (_, p) => collectPattern p a) acc
+
+mutual
+
+private partial def collectProducer (p : JProducer) (acc : Std.TreeSet Name) : Std.TreeSet Name :=
+  match p with
+  | .var _ n => acc.insert n
+  | .literal .. => acc
+  | .construct _ _ ps cs => cs.foldl (fun a n => a.insert n) (ps.foldl (fun a p => collectProducer p a) acc)
+  | .lambda _ names s => collectStatement s (names.foldl (fun a n => a.insert n) acc)
+  | .object _ fields => fields.foldl (fun a (_, n, s) => collectStatement s (a.insert n)) acc
+  | .mu _ n s => collectStatement s (acc.insert n)
+
+private partial def collectConsumer (c : JConsumer) (acc : Std.TreeSet Name) : Std.TreeSet Name :=
+  match c with
+  | .label _ n => acc.insert n
+  | .apply _ ps cs => cs.foldl (fun a n => a.insert n) (ps.foldl (fun a p => collectProducer p a) acc)
+  | .project _ _ ret => acc.insert ret
+  | .«then» _ n s => collectStatement s (acc.insert n)
+  | .finish _ => acc
+  | .select _ branches => branches.foldl (fun a b => collectBranch b a) acc
+
+private partial def collectStatement (s : JStatement) (acc : Std.TreeSet Name) : Std.TreeSet Name :=
+  match s with
+  | .cut p c => (collectProducer p acc).insert c
+  | .join _ n c s => collectStatement s (collectConsumer c (acc.insert n))
+  | .primitive _ _ ps ret => (ps.foldl (fun a p => collectProducer p a) acc).insert ret
+  | .invoke _ n ret => (acc.insert n).insert ret
+  | .externalCall _ _ ps ret => (ps.foldl (fun a p => collectProducer p a) acc).insert ret
+  | .binOp _ _ l r ret => (collectProducer r (collectProducer l acc)).insert ret
+  | .ifz _ cond t e => collectStatement e (collectStatement t (collectProducer cond acc))
+
+private partial def collectBranch (b : JBranch) (acc : Std.TreeSet Name) : Std.TreeSet Name :=
+  match b with
+  | .branch _ pat s => collectStatement s (collectPattern pat acc)
+
+end
+
+/-- Intern all internal/temporal `Id`s in a linked program to dense keys,
+sorted by `Id` so the assignment is deterministic. -/
+def buildEnvKeys (program : JProgram) (extra : Name) : Std.TreeMap Name Nat :=
+  let names := program.definitions.foldl (fun acc d =>
+    collectStatement d.body (acc.insert d.ret |>.insert d.name)) (Std.TreeSet.empty.insert extra)
+  names.toList.zipIdx.foldl (fun m (n, i) => m.insert n i) {}
+
 /-! ## Program entry -/
 
 /-- `evalProgram`/`EvalPass.runPassImpl`. Locates `main` among the
@@ -908,7 +969,8 @@ def evalProgram (moduleName : ModuleName) (handlers : Handlers) (program : JProg
   match toplevels.toList.find? (fun (k, _) => k.name == "main") with
   | none => pure 0  -- No main function
   | some (_, (ret, statement)) => do
-    let finish ← newTemporalId moduleName "finish"
+    let finish ← withUniqScope s!"Eval/{moduleName.digest}" do
+      newTemporalId moduleName "finish"
     let slots ← IO.mkRef (∅ : Std.HashMap Nat Value)
     let nextSlot ← IO.mkRef 0
     let ctx : EvalCtx := { slots, nextSlot, handlers, toplevels }
@@ -916,7 +978,8 @@ def evalProgram (moduleName : ModuleName) (handlers : Handlers) (program : JProg
     let entry : JStatement :=
       .join r finish (.finish r)
         (.join r ret (.apply r [.construct r .tuple [] []] [finish]) statement)
-    let result ← MalgoM.io (((evalStatement emptyEnv entry).run ctx).run)
+    let keys := buildEnvKeys program finish
+    let result ← MalgoM.io (((evalStatement (emptyEnv keys) entry).run ctx).run)
     match result with
     | .ok () => pure 0
     | .error .exitSuccess => pure 0  -- malgo_exit_success: clean termination

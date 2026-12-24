@@ -44,7 +44,7 @@ def newQueryDB : IO QueryDB := do
     sourceMap := ← IO.mkRef {} }
 
 /-- A `QueryDB` sharing an existing interface cache, so prebuilt interfaces
-(and the uniq order they imply) are preserved. -/
+are preserved. -/
 def QueryDB.ofInterfaceCache (cache : IO.Ref (Std.TreeMap ModuleName Interface)) : IO QueryDB := do
   return {
     cacheParsedModule := ← IO.mkRef {},
@@ -56,11 +56,13 @@ def QueryDB.ofInterfaceCache (cache : IO.Ref (Std.TreeMap ModuleName Interface))
 
 /-- Project the renamer's final `RnState` into the `Interface` importers
 consume. `infixInfo` is re-keyed from resolved `Id` to raw name. -/
-def buildInterface (moduleName : ModuleName) (rnState : RnState) : Interface :=
+def buildInterface (moduleName : ModuleName) (rnState : RnState)
+    (sourceDigest : String := "") : Interface :=
   { moduleName,
     infixInfo := rnState.infixInfo.foldl (fun acc id v => acc.insert id.name v) {},
     dependencies := rnState.dependencies,
     exportedIdentList := rnState.exportedIdentifiers,
-    exportedTypeIdentList := rnState.exportedTypeIdentifiers }
+    exportedTypeIdentList := rnState.exportedTypeIdentifiers,
+    sourceDigest }
 
 end Malgo.Query

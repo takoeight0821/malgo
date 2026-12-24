@@ -55,6 +55,7 @@ import Malgo.Debug.Doc
 import Test.Golden
 import Test.Fingerprint
 import Test.MetPage
+import Test.UniqStability
 
 /-! Test driver. Parser golden cases run the real C-style parser
 (`Malgo.Parser.pass`) and dump the parsed+resolved module with
@@ -101,8 +102,8 @@ private def parserErrorCase (name : String) : GoldenCase :=
 /-! ## Rename golden cases
 
 Each case runs `Malgo.Driver.compileToRenamed` and dumps `sShow` of the
-renamed module. Builtin/Prelude interfaces are pre-built once in
-uniq-isolated runs so a testcase's own `Id`s start at uniq 0. -/
+renamed module. Builtin/Prelude interfaces are pre-built once and shared
+through the interface cache. -/
 
 /-- Test flag, matching the `TestUtils.flag`. -/
 def flag : Flag :=
@@ -111,8 +112,7 @@ def flag : Flag :=
 initialize prebuiltRef : IO.Ref (Option (Std.TreeMap ModuleName Malgo.Rename.Interface)) ←
   IO.mkRef none
 
-/-- Pre-build (once) the Builtin then Prelude interfaces, each in its own
-`MalgoM.run` so their uniqs never leak into a testcase's numbering. -/
+/-- Pre-build (once) the Builtin then Prelude interfaces. -/
 def getPrebuilt : IO (Std.TreeMap ModuleName Malgo.Rename.Interface) := do
   match ← prebuiltRef.get with
   | some c => return c
@@ -278,8 +278,8 @@ def toCoreCases (memo : IO.Ref (Std.HashMap String Malgo.Driver.AllIR))
 /-! ## Eval gate (captured stdout)
 
 Linking is `builtin <> prelude <> program`
-(Builtin/Prelude Join programs come from the same uniq-isolated lowerings
-the ToCore gate validated), stdin is the fixed `"Hello\n"` of
+(Builtin/Prelude Join programs come from the same lowerings the ToCore
+gate validated), stdin is the fixed `"Hello\n"` of
 `setupTestStdin`, and the golden is the captured stdout. -/
 
 /-- Testcases excluded from `evalCases`/`bigStepEvalCases` (and therefore
@@ -1438,10 +1438,12 @@ def main (args : List String) : IO UInt32 := do
     let parserFailures ← Malgo.Test.ParserSurface.run
     let panicFailures ← Malgo.Test.PanicGate.run memo
     let primitiveCoverageFailures ← Malgo.Test.PrimitiveCoverage.run
+    let uniqStabilityFailures ← Malgo.Test.UniqStability.run
     return (if goldenCode == 0 && inferCode == 0 && inferCliDefaultCode == 0
         && inferErrorCoverageFailures == 0
         && metPageFailures == 0
         && irFailures == 0
         && parserFailures == 0 && panicFailures == 0
         && primitiveCoverageFailures == 0
+        && uniqStabilityFailures == 0
       then 0 else 1)

@@ -84,8 +84,8 @@ instance : FromJson Range where
 instance : ToJson IdSort where
   toJson
     | .external => Json.arr #[Json.str "e"]
-    | .internal u => Json.arr #[Json.str "i", toJson u]
-    | .temporal u => Json.arr #[Json.str "t", toJson u]
+    | .internal u => Json.arr #[Json.str "i", Json.str u.defn, Json.str u.origin]
+    | .temporal u => Json.arr #[Json.str "t", Json.str u.defn, Json.str u.origin]
 
 instance : FromJson IdSort where
   fromJson? j := do
@@ -93,9 +93,9 @@ instance : FromJson IdSort where
     | [tag] => match ← tag.getStr? with
       | "e" => return .external
       | other => .error s!"IdSort: bad nullary tag {other}"
-    | [tag, u] => match ← tag.getStr? with
-      | "i" => return .internal (← u.getNat?)
-      | "t" => return .temporal (← u.getNat?)
+    | [tag, defn, origin] => match ← tag.getStr? with
+      | "i" => return .internal { defn := ← defn.getStr?, origin := ← origin.getStr? }
+      | "t" => return .temporal { defn := ← defn.getStr?, origin := ← origin.getStr? }
       | other => .error s!"IdSort: bad unary tag {other}"
     | _ => .error "IdSort: unexpected shape"
 
@@ -378,7 +378,8 @@ private def r0 : Range := ⟨SourcePos.initial "t", SourcePos.initial "t"⟩
 private def nm (s : String) : Name := { name := s, moduleName := .moduleName "t", sort := .external }
 private def ap : ArtifactPath :=
   { rawPath := "a/B.mlg", originPath := ⟨"/root/a/B.mlg"⟩, relPath := ⟨"a/B.mlg"⟩, targetPath := ⟨"/root/.w/a/B.mlg"⟩ }
-private def artId : Name := { name := "x", moduleName := .artifact ap, sort := .internal 7 }
+private def artId : Name :=
+  { name := "x", moduleName := .artifact ap, sort := .internal { defn := "d", origin := "o_7" } }
 
 private def roundtrips [ToJson α] [FromJson α] [BEq α] (x : α) : Bool :=
   match fromJson? (toJson x) with

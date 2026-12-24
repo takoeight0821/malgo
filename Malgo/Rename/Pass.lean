@@ -489,45 +489,55 @@ partial def rnStmts : NEList (Stmt .parse) → RnM (NEList (Stmt .rename))
 registered in the env by `genToplevelEnv`; infix decls already in state. -/
 partial def rnDecl : Decl .parse → RnM (Decl .rename)
   | .scDef pos name expr => do
-    let resolvedName ← lookupVarName pos name
-    registerExportedIdent resolvedName
-    pure (.scDef pos resolvedName (← rnExpr expr))
+    let mn := (← read).moduleName
+    withUniqScope s!"Rename/{mn.digest}/def/{name}" do
+      let resolvedName ← lookupVarName pos name
+      registerExportedIdent resolvedName
+      pure (.scDef pos resolvedName (← rnExpr expr))
   | .scSig pos name typ => do
-    let tyVars := (getTyVars typ).toList
-    let tyVars' ← tyVars.mapM resolveName  -- uniq: type variables, ascending
-    let resolvedName ← lookupVarName pos name
-    registerExportedIdent resolvedName
-    localEnv (insertTypeIdent (tyVars.zip (tyVars'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
-      pure (.scSig pos resolvedName (← rnType typ))
+    let mn := (← read).moduleName
+    withUniqScope s!"Rename/{mn.digest}/sig/{name}" do
+      let tyVars := (getTyVars typ).toList
+      let tyVars' ← tyVars.mapM resolveName  -- uniq: type variables, ascending
+      let resolvedName ← lookupVarName pos name
+      registerExportedIdent resolvedName
+      localEnv (insertTypeIdent (tyVars.zip (tyVars'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
+        pure (.scSig pos resolvedName (← rnType typ))
   | .dataDef pos name params cs => do
-    let params' ← params.mapM (fun p => resolveName p.2)  -- uniq: type params
-    let resolvedName ← lookupTypeName pos name
-    registerExportedTypeIdent resolvedName
-    let paramsR := (params.zip params').map (fun (rp, p') => (rp.1, p'))
-    localEnv (insertTypeIdent ((params.map (·.2)).zip (params'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
-      let cs' ← cs.mapM (fun (crange, cname, types) => do
-        let resolvedCName ← lookupVarName pos cname
-        registerExportedIdent resolvedCName
-        let types' ← types.mapM rnType
-        pure (crange, resolvedCName, types'))
-      pure (.dataDef pos resolvedName paramsR cs')
+    let mn := (← read).moduleName
+    withUniqScope s!"Rename/{mn.digest}/data/{name}" do
+      let params' ← params.mapM (fun p => resolveName p.2)  -- uniq: type params
+      let resolvedName ← lookupTypeName pos name
+      registerExportedTypeIdent resolvedName
+      let paramsR := (params.zip params').map (fun (rp, p') => (rp.1, p'))
+      localEnv (insertTypeIdent ((params.map (·.2)).zip (params'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
+        let cs' ← cs.mapM (fun (crange, cname, types) => do
+          let resolvedCName ← lookupVarName pos cname
+          registerExportedIdent resolvedCName
+          let types' ← types.mapM rnType
+          pure (crange, resolvedCName, types'))
+        pure (.dataDef pos resolvedName paramsR cs')
   | .typeSynonym pos name params typ => do
-    let params' ← params.mapM resolveName  -- uniq: type params
-    let resolvedName ← lookupTypeName pos name
-    registerExportedTypeIdent resolvedName
-    localEnv (insertTypeIdent (params.zip (params'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
-      pure (.typeSynonym pos resolvedName params' (← rnType typ))
+    let mn := (← read).moduleName
+    withUniqScope s!"Rename/{mn.digest}/type/{name}" do
+      let params' ← params.mapM resolveName  -- uniq: type params
+      let resolvedName ← lookupTypeName pos name
+      registerExportedTypeIdent resolvedName
+      localEnv (insertTypeIdent (params.zip (params'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
+        pure (.typeSynonym pos resolvedName params' (← rnType typ))
   | .«infix» pos assoc prec name => do
     let resolvedName ← lookupVarName pos name
     registerExportedIdent resolvedName
     pure (.«infix» pos assoc prec resolvedName)
   | .foreign pos name typ => do
-    let tyVars := (getTyVars typ).toList
-    let tyVars' ← tyVars.mapM resolveName  -- uniq: type variables, ascending
-    let resolvedName ← lookupVarName pos name
-    registerExportedIdent resolvedName
-    localEnv (insertTypeIdent (tyVars.zip (tyVars'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
-      pure (.foreign (pos, name) resolvedName (← rnType typ))
+    let mn := (← read).moduleName
+    withUniqScope s!"Rename/{mn.digest}/foreign/{name}" do
+      let tyVars := (getTyVars typ).toList
+      let tyVars' ← tyVars.mapM resolveName  -- uniq: type variables, ascending
+      let resolvedName ← lookupVarName pos name
+      registerExportedIdent resolvedName
+      localEnv (insertTypeIdent (tyVars.zip (tyVars'.map (fun i => (⟨.implicit, i⟩ : Resolved))))) do
+        pure (.foreign (pos, name) resolvedName (← rnType typ))
   | .«import» pos modName importList => do
     let ctx ← read
     let interface ← ctx.loadInterface modName

@@ -270,8 +270,9 @@ partial def joinBranch (moduleName : ModuleName) : Flat.Branch → MalgoM Branch
 end
 
 def joinDefinition (moduleName : ModuleName) (d : Flat.Definition) : MalgoM Definition := do
-  let body ← runJoin (joinStatement moduleName d.body)
-  pure { range := d.range, name := d.name, ret := d.ret, body }
+  withUniqScope s!"Join/{moduleName.digest}/{d.name.name}" do
+    let body ← runJoin (joinStatement moduleName d.body)
+    pure { range := d.range, name := d.name, ret := d.ret, body }
 
 def joinProgram (moduleName : ModuleName) (program : Flat.Program) : MalgoM Program := do
   let definitions ← program.definitions.mapM (joinDefinition moduleName)

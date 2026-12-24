@@ -5,6 +5,7 @@ import Malgo.Core.Prelude
 import Malgo.Core.Path
 import Malgo.Core.Id
 import Malgo.Core.Module
+import Malgo.Core.Digest
 import Malgo.Syntax.Extension
 
 /-! The module interface consumed by Rename for imports, plus its on-disk
@@ -85,6 +86,10 @@ structure Interface where
   dependencies : Std.TreeSet ModuleName := {}
   exportedIdentList : List String := []
   exportedTypeIdentList : List String := []
+  /-- Freshness digest covering the module source this interface was built
+  from plus the source digests of its dependency closure; an on-disk
+  `.mlgi` is reused only when this matches the current closure. -/
+  sourceDigest : String := ""
 
 /-- Turn a raw exported name into its `external` `Id` in the interface's
 module. -/
@@ -99,12 +104,13 @@ instance : ToJson Interface where
         Json.arr #[Json.str k, toJson a, toJson p]).toArray),
       Json.arr ((i.dependencies.toList.map toJson).toArray),
       toJson i.exportedIdentList,
-      toJson i.exportedTypeIdentList ]
+      toJson i.exportedTypeIdentList,
+      Json.str i.sourceDigest ]
 
 instance : FromJson Interface where
   fromJson? j := do
     match (← j.getArr?).toList with
-    | [mn, infixJ, depsJ, idents, tyIdents] =>
+    | [mn, infixJ, depsJ, idents, tyIdents, digest] =>
       let infixInfo ← (← infixJ.getArr?).toList.foldlM (init := ({} : Std.TreeMap String (Syntax.Assoc × Int)))
         fun acc (e : Json) => do
           match (← e.getArr?).toList with
@@ -117,8 +123,9 @@ instance : FromJson Interface where
         infixInfo,
         dependencies,
         exportedIdentList := ← fromJson? idents,
-        exportedTypeIdentList := ← fromJson? tyIdents }
-    | _ => .error "Interface: expected a 5-element array"
+        exportedTypeIdentList := ← fromJson? tyIdents,
+        sourceDigest := ← digest.getStr? }
+    | _ => .error "Interface: expected a 6-element array"
 
 instance : Resource Interface where
   toBytes i := (toJson i).compress.toUTF8

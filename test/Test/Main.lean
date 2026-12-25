@@ -530,22 +530,22 @@ def lintCases (names : List String) : List GoldenCase := names.map lintCase
 
 /-! ## PrettyIR trace gate
 
-Every `.mlg` file under `test/testcases/malgo/` and `examples/malgo/` gets one
-golden covering the whole trace: every pipeline stage's rendered text, plus
-the unified diff between each adjacent pair. One golden per source file (not
-per file-per-stage) keeps the corpus-wide sweep bounded. -/
+Only the representative testcases (the same 17 Rename/Elaborate/ToFun use)
+and a small set of representative examples get a PrettyIR golden, covering
+every pipeline stage's rendered text. Pinning the full trace for every
+testcase and example made any pass change rewrite tens of thousands of
+golden lines (see #520); every testcase is still pinned by its flat/join
+fingerprints, its Join dump, and its Eval golden. The stage-to-stage diff
+is not pinned either: it is a pure function of the stage texts above it,
+and `malgo debug-trace` regenerates it on demand. -/
 
 private def examplesDir : System.FilePath := System.FilePath.mk "examples/malgo"
 
 private def traceReport (srcPath : System.FilePath) : IO String := do
   let stages ← Malgo.Debug.Pipeline.runTrace srcPath false false
   let heading (label : String) : String := s!"=== {label} ==="
-  let stageSection := String.intercalate "\n\n"
+  return String.intercalate "\n\n"
     (stages.map fun s => heading s.name ++ "\n" ++ s.rendered)
-  let diffSection := String.intercalate "\n\n"
-    ((stages.zip stages.tail).map fun (a, b) =>
-      heading s!"{a.name} -> {b.name}" ++ "\n" ++ Malgo.Debug.DiffView.renderUnifiedDiff a.rendered b.rendered)
-  return stageSection ++ "\n\n" ++ heading "DIFFS" ++ "\n\n" ++ diffSection
 
 private def prettyIRGolden (srcPath : System.FilePath) : IO String := do
   try traceReport srcPath
@@ -556,16 +556,19 @@ explicit `/` in the name. -/
 private def prettyIRCase (subdir name : String) (srcPath : System.FilePath) : GoldenCase :=
   { group := "Malgo.Debug.PrettyIR", name := s!"{subdir}/{name}", run := prettyIRGolden srcPath }
 
-/-- Base names of `examples/malgo/*.mlg`, sorted for stable output. -/
-def enumerateExamples : IO (List String) := do
-  let entries ← examplesDir.readDir
-  let names := entries.toList.filterMap fun e =>
-    if e.fileName.endsWith ".mlg" then (System.FilePath.mk e.fileName).fileStem else none
-  return (names.toArray.qsort (· < ·)).toList
+/-- Representative examples for the PrettyIR gate, chosen for feature
+coverage at small size: Hello (minimal IO program), Record (record type
+synonym), Fib (infix operator + recursion), BinaryTree (recursive ADT),
+LazyList (codata-typed field), Vector (foreign import). The remaining
+examples are still linted (`scripts/lint-sources.sh` scans all of
+`examples/malgo/`), and Forth — whose trace alone was ~9.8k lines without
+diffs — is compiled and evaluated by the Forth gate above. -/
+def exampleRepresentatives : List String :=
+  ["Hello", "Record", "Fib", "BinaryTree", "LazyList", "Vector"]
 
-def prettyIRCases (testcaseNames exampleNames : List String) : List GoldenCase :=
-  testcaseNames.map (fun n => prettyIRCase "testcases" n (testcasePath n)) ++
-  exampleNames.map (fun n => prettyIRCase "examples" n (examplesDir / s!"{n}.mlg"))
+def prettyIRCases : List GoldenCase :=
+  representatives.map (fun n => prettyIRCase "testcases" n (testcasePath n)) ++
+  exampleRepresentatives.map (fun n => prettyIRCase "examples" n (examplesDir / s!"{n}.mlg"))
 
 /-! ## Debug-trace page gate -/
 
@@ -1415,7 +1418,6 @@ def main (args : List String) : IO UInt32 := do
     let evalNames := names.filter (!Malgo.Test.evalHarnessUnsupported.contains ·)
     let forthNames ← Malgo.Test.enumerateForthTestcases
     let lintNames ← Malgo.Test.enumerateLintCases
-    let exampleNames ← Malgo.Test.enumerateExamples
     let parserErrorNames ← Malgo.Test.enumerateParserErrorCases
     let renameErrorNames ← Malgo.Test.enumerateRenameErrorCases
     let inferErrorNames ← Malgo.Test.enumerateInferErrorCases
@@ -1428,7 +1430,7 @@ def main (args : List String) : IO UInt32 := do
       ++ Malgo.Test.bigStepEvalCases memo evalNames
       ++ Malgo.Test.forthCases memo forthNames
       ++ Malgo.Test.lintCases lintNames
-      ++ Malgo.Test.prettyIRCases names exampleNames
+      ++ Malgo.Test.prettyIRCases
     let goldenCode ← Malgo.Test.runSuite cfg allCases
     let inferCode ← Malgo.Test.runInferGate cfg names
     let inferCliDefaultCode ← Malgo.Test.runInferGateCliDefault cfg names

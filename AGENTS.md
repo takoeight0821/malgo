@@ -13,7 +13,8 @@ mise run setup            # Install elan (toolchain pinned by lean-toolchain)
 mise run build            # lake build
 mise run test             # Run the test suite
 mise run test -- --match Parser   # Run cases matching "Parser"
-mise run test -- --update # Regenerate golden outputs in place
+mise run test -- --update # Regenerate remaining file goldens in place
+mise run golden-epoch-check # Check corpus root/epoch against current result
 mise run exec -- eval examples/malgo/Hello.mlg
 ```
 
@@ -44,7 +45,11 @@ The compiler lands at `.lake/build/bin/malgo`.
 - `runtime/go/runtime.go` - the Go backend's runtime
 - `examples/malgo/` - Sample `.mlg` programs
 - `test/testcases/` - Shared backend and self-hosting test corpus
-- `.golden/` - Golden test outputs
+- `.golden/` - Remaining file goldens (error diagnostics, Lint, Eval/Forth
+  stdout, PrettyIR representatives); IR dumps are pinned by the golden
+  epoch instead (see `docs/golden-epoch.md`)
+- `golden_version.txt` / `golden_log.txt` - Golden epoch, corpus root, and
+  the append-only audit log of compilation-result changes
 
 ## Compilation Pipeline Architecture
 
@@ -192,7 +197,13 @@ EVAL_BIN=.malgo-work/malgoc L2_CASES=Fib bash scripts/selfhost-level2.sh
 ## Testing
 
 - One executable: `test/Test/Main.lean`, run by `mise run test`.
-- Golden tests under `.golden/`, as
+- Compilation results for the whole corpus are pinned by the golden
+  epoch (`golden_version.txt`, `golden_log.txt`,
+  `scripts/golden-epoch.py`): if the canonical result changes, bump the
+  epoch with a rationale instead of regenerating dumps. See
+  `docs/golden-epoch.md`. The epoch check is local-only for now
+  (`mise run golden-epoch-check`); it is not yet a CI gate.
+- Remaining file goldens under `.golden/`, as
   `<Group>/<Case>/golden`. `mise run test -- --update` rewrites them;
   a mismatch also drops an `actual` next to the `golden`.
 - Filter with `-- --match PATTERN` (matches `Group/Case`).

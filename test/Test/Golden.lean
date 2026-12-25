@@ -45,6 +45,7 @@ def checkGolden (update : Bool) (c : GoldenCase) : IO Outcome := do
 structure Config where
   match? : Option String := none
   update : Bool := false
+  manifest : Bool := false
 
 def parseArgs : List String → Except String Config
   | [] => .ok {}
@@ -52,10 +53,13 @@ def parseArgs : List String → Except String Config
   | "--update" :: rest => do
     let cfg ← parseArgs rest
     return { cfg with update := true }
+  | "--golden-manifest" :: rest => do
+    let cfg ← parseArgs rest
+    return { cfg with manifest := true }
   | "--match" :: pat :: rest => do
     let cfg ← parseArgs rest
     return { cfg with match? := some pat }
-  | arg :: _ => .error s!"unknown argument: {arg} (usage: [--match PATTERN] [--update])"
+  | arg :: _ => .error s!"unknown argument: {arg} (usage: [--match PATTERN] [--update] [--golden-manifest])"
 
 def runSuite (cfg : Config) (cases : List GoldenCase) : IO UInt32 := do
   let root ← repoRoot

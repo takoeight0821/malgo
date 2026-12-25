@@ -45,7 +45,9 @@ test/
   Test/                # Lean test modules and test runner
   fixtures/malgo/      # Focused Malgo inputs for compiler tests
   testcases/           # Shared backend and self-hosting test corpus
-.golden/              # Expected output for golden tests
+.golden/              # Remaining file goldens (diagnostics, Lint, Eval/Forth stdout, PrettyIR specimens)
+golden_version.txt    # Golden epoch and corpus root (cache of golden_log.txt tail)
+golden_log.txt        # Append-only audit log of compilation-result changes
 docs/                 # Documentation and references
 examples/malgo/       # Example Malgo source files
 runtime/malgo/        # Runtime, standard library, and self-hosted compiler
@@ -188,12 +190,22 @@ Run these with `mise run <task>`:
 - `exec` — Run the compiler (`-- eval examples/malgo/Hello.mlg`).
 - `cli-gate` — Drive the CLI over the whole corpus.
 - `go-golden` — Compare backend output with the interpreter.
+- `golden-epoch-check` — Check the corpus root and epoch log against the current compilation result.
+- `golden-manifest` — Emit the canonical corpus manifest used by golden-epoch checking.
+- `golden-update`, `golden-update-match` — Regenerate the remaining file goldens under `.golden/`.
 - `selfhost-golden`, `selfhost-level2` — Run the two self-hosting levels.
 - `lint-sources` — Lint every `.mlg` under `examples/`, `test/testcases/` and `runtime/`.
 - `go-deep-recursion` — Verify backend recursion behavior.
 - `changelog` — Generate the changelog using `git-chglog`.
 
 See `mise.toml` for more details and customization.
+
+### Golden epoch
+
+Compilation results for the whole testcase/example corpus are pinned by a
+hash root and an epoch, not by stored IR dumps: a change to the result must
+be declared by bumping the epoch and appending a digest to `golden_log.txt`.
+See [docs/golden-epoch.md](docs/golden-epoch.md) for the workflow.
 
 ## Release Workflow
 

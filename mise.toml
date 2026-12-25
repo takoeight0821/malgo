@@ -35,7 +35,7 @@ depends = ["build"]
 run = "lake test --"
 
 [tasks.golden-update]
-description = "Regenerate and commit golden test files"
+description = "Regenerate and commit the remaining file goldens under .golden/ (see docs/golden-epoch.md)"
 depends = ["build"]
 run = """
 lake test -- --update
@@ -44,7 +44,7 @@ git commit -m 'chore: regenerate golden files'
 """
 
 [tasks.golden-update-match]
-description = "Regenerate only golden files matching PATTERN, without committing (mise run golden-update-match PATTERN)"
+description = "Regenerate only remaining file goldens matching PATTERN, without committing (mise run golden-update-match PATTERN)"
 depends = ["build"]
 usage = 'arg "<pattern>" help="Substring matched against Group/Case"'
 run = 'lake test -- --update --match "$usage_pattern"'
@@ -87,3 +87,13 @@ run = ".lake/build/bin/malgo"
 [tasks.changelog]
 description = "Generate changelog"
 run = "git-chglog -o CHANGELOG.md"
+
+[tasks.golden-manifest]
+description = "Emit the canonical corpus manifest for golden-epoch checking (#522)"
+depends = ["build"]
+run = "lake build test && .lake/build/bin/test --golden-manifest"
+
+[tasks.golden-epoch-check]
+description = "Check golden_version.txt root and golden_log.txt against the current corpus"
+depends = ["build"]
+run = "lake build test && .lake/build/bin/test --golden-manifest > /tmp/head-manifest.tsv && python3 scripts/golden-epoch.py check --manifest /tmp/head-manifest.tsv"
